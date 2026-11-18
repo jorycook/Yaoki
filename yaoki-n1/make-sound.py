@@ -2,6 +2,8 @@
 and project/sound-mock.js (the first mini mock and the sound check, as base64 text).
 
 usage: python3 make-sound.py            (from this folder; the first run takes a while, later runs only redo what changed)
+       python3 make-sound.py --check    (makes nothing: reads every piece for numbers the voice would misread, and lists
+                                         the clips a run would make; needs misaki[ja] and UniDic, not the voice model)
 Needs Python 3.10 to 3.12 with kokoro 0.9.4, misaki[ja] and numpy, the UniDic dictionary (python3 -m unidic download,
 about 500 MB) and ffmpeg on the path. The voice model (hexgrad/Kokoro-82M, Apache-2.0) is fetched from Hugging Face
 on first use.
@@ -14,16 +16,16 @@ says nothing about the level, so it is the same clip as in the N5 to N2 app.
 Where the text-to-speech would misread a word, the spoken text spells it out (SAY) and the screen keeps
 the written form. A number is said together with its choice, as one sentence: said alone, いち comes out unclear.
 Kokoro's Japanese front end leaves out 、 and 。, so the text is cut at them and the model's own pause marks are put
-back between the pieces."""
+back between the pieces. Before anything is made, every piece is read as the front end reads it, and the run stops
+on a number it would say wrong (misread(): 一か月 as いちかげつ, 年に一度 as いっど); a readings.json entry fixes it."""
 import base64
 import os
 import re
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
-
-from kokoro import KPipeline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT = os.path.join(HERE, 'project')
@@ -39,7 +41,16 @@ if os.path.exists(_readings):
     import json as _json
     SAY.update(_json.load(open(_readings, encoding='utf-8')))
 
-pipe = KPipeline(lang_code='j', repo_id='hexgrad/Kokoro-82M')
+_pipe = None
+
+
+def pipeline():
+    """the voice, loaded on first use (--check needs none)"""
+    global _pipe
+    if _pipe is None:
+        from kokoro import KPipeline
+        _pipe = KPipeline(lang_code='j', repo_id='hexgrad/Kokoro-82M')
+    return _pipe
 
 
 PAUSE = {'、': ',', '。': '.', '？': '?', '！': '!'}
@@ -49,22 +60,84 @@ def phonemes(sentence):
     out = ''
     for piece, mark in re.findall(r'([^、。？！]*)([、。？！]?)', sentence):
         if piece.strip():
-            out += pipe.g2p(piece)[0].strip()
+            out += pipeline().g2p(piece)[0].strip()
         if mark:
             out = out.rstrip() + PAUSE[mark] + ' '
     return out.strip()
 
 
-def speak(text, voice, speed):
+def said(text):
+    """the text with the fixed readings (SAY): what the voice is given"""
     for k, v in SAY.items():
         text = text.replace(k, v)
+    return text
+
+
+def speak(text, voice, speed):
+    text = said(text)
+    pipe = pipeline()
     pack = pipe.load_voice(voice)
     # one sentence at a time, each with its commas
-    audio = np.concatenate([KPipeline.infer(pipe.model, phonemes(s), pack, speed).audio.numpy()
+    audio = np.concatenate([type(pipe).infer(pipe.model, phonemes(s), pack, speed).audio.numpy()
                             for s in re.findall(r'[^。？！]+[。？！]?', text) if s.strip()])
     # trim the model's own silence: the clip timing is set by the gaps below
     on = np.where(np.abs(audio) > 0.01)[0]
     return audio[max(0, on[0] - int(0.03 * SR)):on[-1] + int(0.08 * SR)]
+
+
+# ---------- numbers the voice would misread ----------
+# The front end (misaki) reads each piece with UniDic, which takes a number as a word of its own. In some sentences it
+# then misses the sound change before a counter (一か月 said いちかげつ, 一回 いちかい, 一周 いちしゅう, 一審 いちしん) or
+# makes one where there is none (年に一度 said いっど), and it may say 十 as じっ, heard as 実. misread() finds these the
+# way the front end reads, piece by piece; the author then adds a content/readings.json entry that writes the number in
+# kana (順番待ちが一か月ほど -> 順番待ちがいっかげつほど), or, where the reading is right after all, adds the number and the
+# word after it to READ_OK.
+# A number, its reading when nothing changes, and the sounds that change it (the next word's first consonant; h is said
+# p after the change: いっぱい): 一 and 八 before k, s, t, h, p; 六 and 百 before k, h, p only (ろくさい, ひゃくとう).
+CHANGES = {'一': ('イチ', 'kstph'), '六': ('ロク', 'khp'), '八': ('ハチ', 'kstph'), '百': ('ヒャク', 'khp')}
+NUMERALS = '一二三四五六七八九十百千'
+READ_OK = {'一から'}  # 一から (from scratch) keeps いち
+_ROW = {}
+for _row, _kana in (('k', 'カキクケコ'), ('s', 'サシスセソ'), ('t', 'タチツテト'), ('h', 'ハヒフヘホ'), ('p', 'パピプペポ')):
+    for _k in _kana:
+        _ROW[_k] = _row
+_tagger = None
+
+
+def misread(text):
+    """the numbers the voice would say wrong in a text it is given (after SAY), as messages"""
+    global _tagger
+    if _tagger is None:
+        from misaki.cutlet import Cutlet  # the front end's own reader: the same dictionary and the same clean-up
+        _tagger = Cutlet()
+    import jaconv
+    out = []
+    for piece in re.split(r'[、。？！]', text):
+        if not piece.strip():
+            continue
+        words = list(_tagger.tagger(_tagger._normalize_text(piece)))
+        for w, n in zip(words, words[1:]):
+            if w.surface not in NUMERALS:
+                continue
+            read = w.feature.pron or w.feature.kana or w.surface
+            nread = jaconv.hira2kata(n.feature.pron or n.feature.kana or n.surface)
+            row = _ROW.get(nread[:1], '')
+            pair = w.surface + n.surface
+            loan = re.match(r'[ァ-ヺー]{2}', n.surface)  # ページ, メートル: no change (いちページ)
+            what = None
+            if pair in READ_OK:
+                continue
+            if w.surface in CHANGES and read == CHANGES[w.surface][0] and row and row in CHANGES[w.surface][1] and not loan:
+                what = 'no small っ'
+            elif read.endswith('ッ') and row not in ('k', 's', 't', 'p'):
+                what = 'a small っ before %s' % nread[:1]
+            elif w.surface == '十' and read == 'ジッ':
+                what = 'じっ (say じゅっ)'
+            elif w.surface == '十' and read in ('ジュウ', 'ジュー') and row and n.feature.pos2 != '数詞' and not loan:
+                what = 'no small っ (say じゅっ)'
+            if what:
+                out.append('%s read %s+%s, %s, in 「%s」' % (pair, read, nread, what, piece))
+    return out
 
 
 def silence(sec):
@@ -120,9 +193,7 @@ def spoken(text):
     """what the voice is given for a text with markup: the furigana instead of its kanji, no 【】, and the fixed readings"""
     text = re.sub(r'[一-鿿々〆ヶ]+《([^》]+)》', r'\1', text)
     text = text.replace('【', '').replace('】', '')
-    for k, v in SAY.items():
-        text = text.replace(k, v)
-    return text
+    return said(text)
 
 
 def lesson_clips(lesson):
@@ -137,7 +208,8 @@ def lesson_clips(lesson):
         out.append(('w.%s.%d' % (lid, n), [(NARR, w['r'] + '。'), 0.6, (NARR, spoken(w['ex']['ja']))]))
     t = lesson['listening']
     other = WOMAN if t['who'] == '男' else MAN
-    parts = [(VOICE[t['who']], spoken(t['line']))] + numbered(other, t['replies'])
+    # the replies as said, so that a readings.json entry for a reply changes the clip's signature too
+    parts = [(VOICE[t['who']], spoken(t['line']))] + numbered(other, [spoken(r) for r in t['replies']])
     out.append(('l.%s' % lid, parts))
     # the slower take, for the 0.8x button
     out.append(('l.%s.slow' % lid, parts, 0.8))
@@ -177,18 +249,39 @@ def mock_clips(mock):
     return out
 
 
+def signature(parts, speed):
+    import hashlib
+    import json
+    return hashlib.sha1(json.dumps([parts, speed], ensure_ascii=False).encode('utf-8')).hexdigest()[:12]
+
+
+def known_clips():
+    import json
+    known_path = os.path.join(AUDIO, 'clips.json')
+    return json.load(open(known_path, encoding='utf-8')) if os.path.exists(known_path) else {}
+
+
+def stale(items, known):
+    """the keys of the items whose file is missing or says something else"""
+    out = []
+    for key, parts, *rest in items:
+        speed = rest[0] if rest else 1.0
+        if not (key in known and known[key]['sig'] == signature(parts, speed) and os.path.exists(os.path.join(AUDIO, key + '.mp3'))):
+            out.append(key)
+    return out
+
+
 def make_files(items):
     """items: (key, parts). Writes the MP3 files that are missing or out of date, and audio/clips.js"""
-    import hashlib
     import json
     os.makedirs(AUDIO, exist_ok=True)
     known_path = os.path.join(AUDIO, 'clips.json')
-    known = json.load(open(known_path, encoding='utf-8')) if os.path.exists(known_path) else {}
+    known = known_clips()
     keep = {}
     made = 0
     for key, parts, *rest in items:
         speed = rest[0] if rest else 1.0
-        sig = hashlib.sha1(json.dumps([parts, speed], ensure_ascii=False).encode('utf-8')).hexdigest()[:12]
+        sig = signature(parts, speed)
         f = os.path.join(AUDIO, key + '.mp3')
         if key in known and known[key]['sig'] == sig and os.path.exists(f):
             keep[key] = known[key]
@@ -197,8 +290,7 @@ def make_files(items):
         open(f, 'wb').write(mp3(audio))
         keep[key] = {'sig': sig, 'ms': int(round(len(audio) / SR * 100)) * 10}
         made += 1
-        if made % 25 == 0:
-            print('  %d clips made' % made, flush=True)
+        print('  made %s (%d ms)' % (key, keep[key]['ms']), flush=True)
     for f in os.listdir(AUDIO):
         if f.endswith('.mp3') and f[:-4] not in keep:
             os.remove(os.path.join(AUDIO, f))
@@ -245,15 +337,17 @@ TALK10 = [
 ]
 TALK11 = '「最近の若者は本を読まない」とよく言われます。確かに、紙の本の売り上げは年々減っています。ところが、調査を見ると、若い人たちが一日に読む文字の量は、むしろ増えているんです。スマートフォンでニュースや記事を読み、友人と長い文章をやり取りしている。問題は、読む量ではなく、一つの文章とじっくり向き合う時間が減っていることではないでしょうか。'
 CHOICES11 = ['紙の本の売り上げが減っている理由', '若者が読む量と、読み方の変化', 'スマートフォンで読書をする利点', '若者に本を読ませるための方法']
-mock = [
-    ('m10_q', clip([(NARR, '会社で、女の人と男の人が、取引先での発表について話しています。' + Q10)])),
-    ('m10_talk', clip([x for t in TALK10 for x in (0.5, t)][1:])),
-    ('m10_q2', clip([(NARR, Q10)])),
-    ('m11_talk', clip([(NARR, 'ラジオで、大学の先生が話しています。'), 0.8, (MAN, TALK11)])),
-    ('m11_q', clip([(NARR, '先生は、何について話していますか。')] + numbered(NARR, CHOICES11))),
-    ('m12_line', clip([(WOMAN, '部長、お言葉を返すようですが、その計画には少々無理があるかと存じます。')])),
-    ('m12_replies', clip(numbered(MAN, ['いや、言葉は返さなくていいよ。', 'うん、無理をしないで進めてくれ。', 'そうか。どこが気になるのか聞かせてくれ。'])[1:])),
+# (key, parts) of the first mini mock's clips, kept in sound-mock.js
+MOCK1 = [
+    ('m10_q', [(NARR, '会社で、女の人と男の人が、取引先での発表について話しています。' + Q10)]),
+    ('m10_talk', [x for t in TALK10 for x in (0.5, t)][1:]),
+    ('m10_q2', [(NARR, Q10)]),
+    ('m11_talk', [(NARR, 'ラジオで、大学の先生が話しています。'), 0.8, (MAN, TALK11)]),
+    ('m11_q', [(NARR, '先生は、何について話していますか。')] + numbered(NARR, CHOICES11)),
+    ('m12_line', [(WOMAN, '部長、お言葉を返すようですが、その計画には少々無理があるかと存じます。')]),
+    ('m12_replies', numbered(MAN, ['いや、言葉は返さなくていいよ。', 'うん、無理をしないで進めてくれ。', 'そうか。どこが気になるのか聞かせてくれ。'])[1:]),
 ]
+
 
 def mocks_in_order():
     import json
@@ -261,7 +355,33 @@ def mocks_in_order():
     return [json.load(open(os.path.join(d, f), encoding='utf-8')) for f in sorted(os.listdir(d)) if f.endswith('.json')]
 
 
-make_files([c for lesson in lessons_in_order() for c in lesson_clips(lesson)] + [c for m in mocks_in_order() for c in mock_clips(m)])
-check = re.search(r"c\['m_check'\] = \{[^}]*\};", open(os.path.join(N2_PROJECT, 'sound-mock.js'), encoding='utf-8').read()).group(0)
-write('sound-mock.js', 'Yaoki prototype sound data, N1: the mini mock listening section and its sound check. Synthetic voices, MP3 as base64.',
-      [check] + [entry(k, a) for k, a in mock])
+def misreadings(items):
+    """every misread number in these clips, as 'key: message'"""
+    out = []
+    for key, parts, *rest in items:
+        for p in parts:
+            if not isinstance(p, (int, float)):
+                out += ['%s: %s' % (key, m) for m in misread(said(p[1]))]
+    return list(dict.fromkeys(out))
+
+
+def main():
+    items = [c for lesson in lessons_in_order() for c in lesson_clips(lesson)] + [c for m in mocks_in_order() for c in mock_clips(m)]
+    wrong = misreadings(items + MOCK1)
+    for m in wrong:
+        print('misread: ' + m)
+    if '--check' in sys.argv[1:]:
+        todo = stale(items, known_clips())
+        print('%d clips read, %d misread number(s); a run would make %d clip(s)%s' % (
+            len(items) + len(MOCK1), len(wrong), len(todo), (': ' + ' '.join(todo)) if todo else ''))
+        sys.exit(1 if wrong else 0)
+    if wrong:
+        sys.exit('%d misread number(s): add a content/readings.json entry for each (or the pair to READ_OK), then run again' % len(wrong))
+    make_files(items)
+    check = re.search(r"c\['m_check'\] = \{[^}]*\};", open(os.path.join(N2_PROJECT, 'sound-mock.js'), encoding='utf-8').read()).group(0)
+    write('sound-mock.js', 'Yaoki prototype sound data, N1: the mini mock listening section and its sound check. Synthetic voices, MP3 as base64.',
+          [check] + [entry(k, clip(parts)) for k, parts in MOCK1])
+
+
+if __name__ == '__main__':
+    main()
