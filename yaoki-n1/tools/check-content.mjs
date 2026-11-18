@@ -18,6 +18,27 @@ const len = (s) => [...visible(s)].length;
 const BLANK = '（　　）';
 const norm = (p) => String(p).replace(/[（(][^）)]*[）)]/g, '').replace(/[〜～\s]/g, '');
 
+/* furigana that read only part of their kanji: the reading in 《》 stands for the whole run of kanji before it (n1.js
+   segs() sets it over the run, make-sound.py spoken() says it instead of the run), so a reading with fewer kana than
+   the run has kanji, or a run of three or more kanji whose reading has no more kana than kanji, leaves some out
+   (観光三昧《ざんまい》 put ざんまい over all four kanji, and the voice dropped 観光). check-mocks.mjs checks the same. */
+const shortFurigana = (s) => [...String(s).matchAll(/([一-鿿々〆ヶ]+)《([^》]*)》/g)]
+  .filter((f) => { const k = [...f[1]].length, r = [...f[2]].length; return r < k || (k >= 3 && r <= k); })
+  .map((f) => f[0]);
+
+/* a 言い換え類義 question whose underline leaves out what the options replace: the right option, put in place of the
+   【underline】, would say the particle or the する after it twice (弟は【ずぼら】で、 with だらしなくて gives だらしなくてで).
+   The underline takes it in instead: 弟は【ずぼらで】、. check-banks.mjs checks the same. */
+const underlineShort = (q) => {
+  const m = /【([^】]+)】(.*)$/.exec((q && q.ja) || '');
+  const right = q && Array.isArray(q.options) ? String(q.options[q.answer - 1] || '') : '';
+  if (!m || !right) return false;
+  const after = m[2];
+  /* a noun ending in と (こと), or a ず form before だ (向こう見ずだ), reads on well */
+  if (/こと$/.test(right) || (/ず$/.test(right) && /^だ/.test(after))) return false;
+  return /[てでくにとず]$/.test(right) && /^(で|に|と|さ|し|す|な|だ|の|て)/.test(after) && !/[てでくにとず]$/.test(m[1]);
+};
+
 let problems = 0;
 function check(file) {
   const where = path.basename(file);
@@ -39,6 +60,7 @@ function check(file) {
     if (opts.noMark && (open || /《/.test(v))) bad(`${label}: no markup here`);
     if (opts.blank && !v.includes(BLANK)) bad(`${label}: needs the blank （　　）`);
     if (/《/.test(v) && !/[一-鿿々]《/.test(v)) bad(`${label}: 《》 must follow kanji`);
+    for (const f of shortFurigana(v)) bad(`${label}: ${f}: the reading must cover the whole run of kanji before 《》`);
     if (opts.ja && /[,.!?()]/.test(visible(v).replace(/[0-9]+[.,][0-9]+/g, ''))) bad(`${label}: use Japanese punctuation (、。！？（）)`);
     return true;
   };
@@ -66,7 +88,15 @@ function check(file) {
   const ck = c.check || {};
   str(ck.scene, 'compare.check.scene', 7, { noMark: true });
   str(ck.ja, 'compare.check.ja', 21, { blank: true, ja: true });
-  if (arr(ck.options, 'compare.check.options', 3)) { ck.options.forEach((o, j) => str(o, `compare.check.options[${j}]`, 6, { noMark: true })); distinct(ck.options, 'compare.check'); }
+  if (arr(ck.options, 'compare.check.options', 3)) {
+    ck.options.forEach((o, j) => {
+      str(o, `compare.check.options[${j}]`, 8, { noMark: true });
+      if (/…|\.\.\./.test(o)) bad(`compare.check.options[${j}]: write the form in full, not cut with …: ${o}`);
+    });
+    distinct(ck.options, 'compare.check');
+    const all = ck.options.reduce((n, o) => n + len(o), 0);
+    if (all > 20) bad(`compare.check.options: ${all} characters in all, at most 20 (the three share one row)`);
+  }
   num(ck.answer, 'compare.check.answer', 1, 3);
   if (arr(ck.notes, 'compare.check.notes', 3)) ck.notes.forEach((n, j) => {
     str(n, `compare.check.notes[${j}]`, 75);
@@ -112,7 +142,11 @@ function check(file) {
       const q = v.q || {};
       types.add(q.type);
       if (q.type === '文脈規定') { str(q.ja, `${at}.q.ja`, 36, { blank: true, ja: true }); if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 8, { noMark: true })); }
-      else if (q.type === '言い換え類義') { str(q.ja, `${at}.q.ja`, 36, { mark: true, ja: true }); if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 10, { noMark: true })); }
+      else if (q.type === '言い換え類義') {
+        str(q.ja, `${at}.q.ja`, 36, { mark: true, ja: true });
+        if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 10, { noMark: true }));
+        if (underlineShort(q)) bad(`${at}.q.ja: the options replace more than the underline: take the particle or する after 】 into 【】`);
+      }
       else if (q.type === '用法') { if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 24, { noMark: true, ja: true })); }
       else bad(`${at}.q.type: 文脈規定, 言い換え類義 or 用法`);
       distinct(q.options, `${at}.q`);
