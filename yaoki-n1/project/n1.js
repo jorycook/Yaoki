@@ -261,7 +261,8 @@
      the days stay unbroken; when the old plan ended before today (its exam has passed), a new calendar starts today.
      - Today under way (a part started) stays whole, its unfinished parts too, so a lesson half done is finished today
        (engine-4). A day before today, or one opened early, gives back what is not done; a lesson started on it takes
-       its steps (p.g) to the day it now falls on.
+       its steps (p.g) to the day it now falls on. A day ahead with nothing finished on it (a lesson part-way, or the
+       steps a lesson brought with it) keeps nothing and takes new work, so no day ahead is left with nothing on it.
      - Days past a new, earlier exam leave the plan; what was done on them is kept as a credit in plan.past, as a new
        calendar keeps what the old one taught, so progress() still counts it (engine-5).
      - The review days laid out now re-serve reading and listening (journey-1); the days kept keep theirs.
@@ -305,8 +306,8 @@
     var start = fresh || !plan.days.length ? t : plan.start;
     var from = keep.length ? add(keep[keep.length - 1].d, 1) : start;
     var rest = calendar(start, exam).filter(function (x) { return x.d >= from; });
-    /* a day ahead of today already worked on (opened early) stays as it is, with only what was done on it;
-       the others take what is left */
+    /* a day ahead of today already worked on (opened early) stays as it is, with only what was done on it (one with
+       nothing finished on it is laid out again); the others take what is left */
     var early = {};
     if (!fresh) plan.days.forEach(function (x) { if (x.d >= from && started(x)) early[x.d] = x; });
     var free = [];
@@ -315,6 +316,10 @@
       if (!e || e.t !== x.t) { free.push(x); return x; }
       var k = JSON.parse(JSON.stringify(e));
       if (k.t === 0) giveBack(k, carry);
+      /* nothing finished on it (only a lesson part-way, which goes on with its steps, or steps a lesson brought with it
+         to this day): it keeps nothing, so it takes new work like any day ahead, rather than stay on the path as a day
+         with nothing on it */
+      if (empty(k)) { free.push(x); return x; }
       k.kept = 1;
       return k;
     });

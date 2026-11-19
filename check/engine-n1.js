@@ -4,7 +4,7 @@
 // every item laid out when the time allows, what was learnt kept as a credit) and each review finding the engine
 // fixes: engine-1 to engine-8 and engine-11, journey-1, journey-5, journey-6 and journey-15, content-5 (its n1.js
 // part). Then that older plans and callers still work, and that the sample plan's days are as they were.
-// Run: node check/engine-n1.js (about half a minute). It ends with ENGINE N1 PASS, or ENGINE N1 FAIL and the count.
+// Run: node check/engine-n1.js (a few seconds). It ends with ENGINE N1 PASS, or ENGINE N1 FAIL and the count.
 'use strict';
 
 process.env.YK_LEVEL = process.env.YK_LEVEL || 'N1';
@@ -366,6 +366,28 @@ test('engine-4: Change the plan in the middle of today\'s lesson keeps it on tod
   const r3 = E.replan(e, { pace: 30 });
   const elands = r3.days.findIndex((x) => x.t === 0 && x.g === eg);
   assert.ok(elands >= 0 && r3.days[elands].p.g === 1 && r3.days[ei].r === e.days[ei].r, 'a day opened early keeps its reading; its lesson moves on with p.g 1');
+  /* one opened early with only its teach pages read keeps nothing: it takes new work, and its lesson keeps the step */
+  let o = E.make({ start: '2026-11-18', exam: '2027-07-04', pace: 45 });
+  const oi = o.days.findIndex((x, j) => j > 3 && x.t === 0 && x.g >= 0);
+  o = E.mark(o, oi, { g: 1 });
+  const o1 = E.replan(o, { pace: 45 });
+  assert.ok(!N.empty(o1.days[oi]), 'the day opened early is not left with nothing on it: ' + JSON.stringify(o1.days[oi]));
+  const ol = o1.days.findIndex((x) => x.t === 0 && x.g === o.days[oi].g);
+  assert.ok(ol >= 0 && o1.days[ol].p.g === 1, 'its lesson keeps its teach pages read: day ' + ol);
+  no(planIssues(N, o1), 'its shape');
+  /* a lesson part-way on the day before the week test, re-planned on the test day: it goes on tomorrow with its steps.
+     Made again the same day, the plan is the same: the day it came to is not taken for a day opened early and emptied */
+  let w = E.make({ start: '2026-11-18', exam: '2027-07-04', pace: 45 });
+  const wl = [5, 4, 3, 2, 1, 0].find((j) => w.days[j].g >= 0);
+  for (let j = 0; j < 6; j++) w = E.mark(w, j, j === wl ? { g: 2, k: 1, r: 1, l: 1 } : { g: 3, k: 1, r: 1, l: 1 });
+  const T = at(w.days[6].d);
+  const w1 = T.replan(w, {});
+  assert.ok(w1.days[7].g === w.days[wl].g && w1.days[7].p.g === 2, 'the lesson goes on the next day with its steps: ' + JSON.stringify(w1.days[7]));
+  const w2 = T.replan(w1, {});
+  same(w2.days, w1.days, 'made again the same day: the same days');
+  const w3 = T.replan(w2, { pace: 60 });
+  assert.ok(w3.days.every((x) => !(x.d >= w.days[6].d && x.t === 0 && N.empty(x))), 'and at another pace, no day ahead with nothing on it');
+  assert.ok(w3.days.some((x) => x.t === 0 && x.g === w.days[wl].g && x.p.g === 2), 'the lesson still has its steps');
 });
 
 /* ---------- engine-5: an earlier exam after working ahead ---------- */
@@ -420,6 +442,9 @@ test('a plan made again (missed days, days ahead, other times and dates) keeps i
     const r2 = at(t).replan(r, o);
     no(planIssues(N, r2), name + ', made again');
     same(learnt(r2), learnt(r), name + ': the same credit made again');
+    /* a study day from today on always holds something: a lesson part-way that moved on with its steps does not make
+       the day it came to look opened early, to be emptied when the plan is made again */
+    [r, r2].forEach((x, n) => no(x.days.map((y, i) => (y.d >= t && y.t === 0 && N.empty(y) ? `day ${i} (${y.d}) has nothing on it` : '')).filter(Boolean), name + (n ? ', made again' : '')));
   });
 });
 

@@ -138,8 +138,9 @@ stamped if it is done later.
 
 Change the plan (`N.replan`) keeps today whole once it is under way (a lesson half done stays on today with its steps),
 and a day before today, or one opened early, with only what was done on it: a lesson started there moves on with its
-steps (`p.g`) to the day it now falls on. What is not done is laid out again from today. Days past a new, earlier exam
-leave the plan, and what was done on them joins the credit (`plan.past`).
+steps (`p.g`) to the day it now falls on. A day ahead with nothing finished on it keeps nothing and takes new work, so
+no day ahead is left empty. What is not done is laid out again from today. Days past a new, earlier exam leave the
+plan, and what was done on them joins the credit (`plan.past`).
 
 `N.progress(plan)` counts what has been learnt so far, part by part: `{ g, k, w, r, l }` (grammar lessons with all three
 steps, kanji and words with their quiz, reading, listening), the credit a re-planned plan keeps from an earlier calendar
@@ -213,9 +214,11 @@ The engine (`n1.js`) took these fixes first; each screen's side is small. Strike
 - **WeekTest** (journey-6): `N.testFor(at.plan, at.i, app.mistakes)`, worked out once as now, and a line on the intro
   that some questions come back from the week, the missed ones first.
 - **Goal** (engine-2): in re-plan mode, `N.sessions(undefined, plan.exam)` in the constructor and in `renderVals`, so
-  the plan's exam is listed and chosen while it is ahead. In `reCard` (engine-4), skip the days whose date was started
-  in the old plan rather than the days of the new plan that are started: a lesson that moved on with its steps starts
-  its new day with `p.g`, and is new.
+  the plan's exam is listed and chosen while it is ahead. In `reCard` (engine-4), count on the days from today on only
+  the parts not done (a lesson below `g` 3, kanji and words without `k`, a reading or listening item without `r` or
+  `l`) rather than leave out every day that is started: a lesson that moved on with its steps starts its new day with
+  `p.g` and is still to finish, today under way keeps its unfinished parts, and a day opened early with nothing
+  finished on it takes new work. `N.progress(plan)` and that count then add up to all the new plan holds.
 - **Main** (engine-1): the red line passes a day `N.passed` gives (`!N.passed(plan, i)` beside `!done && !skip`). Its
   "days behind" already follows `N.current`.
 - **Readiness** (engine-1): `allDone` counts `N.passed(plan, i)` days as passed over. Its "met so far" can stay, or sum
