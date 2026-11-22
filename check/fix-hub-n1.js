@@ -22,11 +22,12 @@
 //     p-hub-12 (K3): no Japanese on the hub or Eyes without lang="ja" (the why line, the weak counts, the notes, the
 //       need lines); p-hub-14: day 1's top card; p-hub-6: the top card of a day done early;
 //     p-hi-3, p-hi-4, p-ka-1: the start sheet: a set that cannot be dealt is closed with its need line and はじめる off;
-//       the length chips say what the round holds (飛び石 Unit 1: 3, 5, 6); karuta's first day of words starts at 8;
+//       the length chips say what the round holds (飛び石 Unit 1: 3, 5, 6 "of 8"); karuta's first day of words starts at
+//       8, its chips 4 "of 5", 4 "of 8", 4 "of 12";
 //     p-hi-9, p-hub-11 (layout): a closed set's need is one run of text; '· n of 9' never breaks;
 //     p-ka-13: the settings sheet says what しずか and 読み上げを待つ do;
-//     p-a11y-3 (K7): each of the hub's three sheets takes focus as it opens, keeps Tab inside, closes on Escape and gives
-//       focus back to its opener, the hub behind it inert;
+//     p-a11y-3 (K7): each of the hub's three sheets takes focus as it opens (the weak sheet on its heading), keeps Tab
+//       inside, closes on Escape and gives focus back to its opener, the hub behind it inert;
 //     p-hub-9, p-a11y-4 (K7): after 合格した or 今回はだめだった focus is on 次の目標; p-hub-5 (K4): a second tap 120 ms
 //       after 今回はだめだった does not open Goal;
 //     p-hub-10 (K6): a round asked for from 'Settings' goes back to the hub.
@@ -252,9 +253,11 @@ const KW = { 'w.u1l1.15': [1, 0, '2026-11-10'], 'w.u1l1.18': [1, 0, '2026-11-11'
   const byWord = {};
   D.pairs.forEach((k) => { const q = N.item(k); if (q) byWord[q.word] = k; });
   const apart = new Set(D.apart.map((p) => p.slice().sort().join('|')));
-  const need = [['早急', '間髪を入れず'], ['早急', '迅速'], ['間髪を入れず', '迅速'], ['判然としない', 'うやむや'], ['果敢', 'いっそ'], ['得体の知れない', 'うさんくさい'], ['揉み消す', '隠蔽'], ['寝食を忘れる', 'ひたすら'], ['無意識', 'おのずと'], ['日増しに', 'じわじわ'], ['格段に', '群を抜く']];
+  /* the play-test's pairs, then those of the review's own reading (彼は知らん顔をしてばかりだった, 判定は適切だった …) */
+  const need = [['早急', '間髪を入れず'], ['早急', '迅速'], ['間髪を入れず', '迅速'], ['判然としない', 'うやむや'], ['果敢', 'いっそ'], ['得体の知れない', 'うさんくさい'], ['揉み消す', '隠蔽'], ['寝食を忘れる', 'ひたすら'], ['無意識', 'おのずと'], ['日増しに', 'じわじわ'], ['格段に', '群を抜く'],
+    ['そっぽを向く', 'とぼける'], ['行き詰まる', '停滞'], ['妥当', '公正'], ['相次ぐ', '再三'], ['相次ぐ', 'ひっきりなし'], ['奮起', '意気込む']];
   const left = need.filter(([a, b]) => !(byWord[a] && byWord[b] && apart.has([byWord[a], byWord[b]].sort().join('|'))));
-  ok(!left.length && D.apart.length >= 341, 'p-dk-1: the play-test\'s synonym pairs never share a round (' + D.apart.length + ' never together), left: ' + J(left));
+  ok(!left.length && D.apart.length >= 347, 'p-dk-1: the play-test\'s synonym pairs never share a round (' + D.apart.length + ' never together), left: ' + J(left));
   /* 早急's field can no longer hold すぐさま: no deal on any plan puts 間髪を入れず beside 早急 */
   const dk = W.__ykGameData.daruma;
   const kb = W.__ykN1.kanji;
@@ -366,6 +369,8 @@ const noLang = (page) => page.evaluate(() => {
     let st = await hub(page);
     ok(st.sheet === 'start' && st.can && st.size === 4 && st.req.len === 8, 'p-ka-1: karuta\'s start sheet on the first day of words can start at 8 (a round of 4), got ' + J({ can: st.can, size: st.size, req: st.req }));
     ok(J(st.chips.map((c) => c.label + (c.off ? '(off)' : ''))) === J(['4', '4', '4']), 'p-ka-1: each length says the 4 it would deal, got ' + J(st.chips));
+    /* three chips of 4 are still told apart: each says its length under the count */
+    ok(J(st.chips.map((c) => c.sub)) === J(['of 5', 'of 8', 'of 12']), 'p-ka-1: under each 4, "of" its length, got ' + J(st.chips.map((c) => c.sub)));
     await page.locator('[data-yk-chip="mode-set"]').click();
     await page.waitForTimeout(150);
     st = await hub(page);
@@ -381,7 +386,7 @@ const noLang = (page) => page.evaluate(() => {
     await page.locator('[data-yk-chip="mode-set"]').click();
     await page.waitForTimeout(150);
     let st = await hub(page);
-    ok(st.req.set === 'u1' && J(st.chips.map((c) => c.label)) === J(['3', '5', '6']) && /6 a round for now/.test(st.chips[2].aria), 'p-hi-4: 飛び石 Unit 1\'s chips say 3, 5 and 6, the last named for what it is, got ' + J(st.chips));
+    ok(st.req.set === 'u1' && J(st.chips.map((c) => c.label)) === J(['3', '5', '6']) && J(st.chips.map((c) => c.sub)) === J(['', '', 'of 8']) && st.chips[2].aria === '6 a round (8 where there are enough)', 'p-hi-4: 飛び石 Unit 1\'s chips say 3, 5 and 6, the last named for what it is, got ' + J(st.chips));
     await look(page, 'ishi-u1-chips', '飛び石 Unit 1, its chips');
     for (let k = 0; k < 4; k++) { await page.locator('[data-yk-step="next"]').click(); await page.waitForTimeout(120); }
     st = await hub(page);
@@ -411,6 +416,8 @@ const noLang = (page) => page.evaluate(() => {
     const page2 = await open(browser, { name: 'daruma kai weak', games: { weak: { daruma: { 'k.0.0': [1, 0, '2026-11-10'], 'k.1.0': [1, 0, '2026-11-11'] }, kai: { 'w.u1l1.2': [1, 0, '2026-11-12'] } } } });
     st = await hub(page2);
     ok(st.weak.tile === '3 · practise from 3' && !st.weak.can && (await page2.locator('[data-yk-status="weak"]').evaluate((el) => getComputedStyle(el).color)) === 'rgb(90, 99, 130)', 'p-dk-12: 2 in Daruma and 1 in 貝あわせ: no 練習する, in grey, got ' + J(st.weak.tile));
+    const wAria = await page2.locator('[data-yk-tile="weak"]').getAttribute('aria-label');
+    ok(wAria === 'Weak spots: 3 from your rounds; you can practise them once one game has 3. Opens the list', 'p-dk-12: the tile\'s name says when practice opens, got ' + J(wAria));
     await page2.close();
     const KW3 = Object.assign({ 'w.u1l1.12': [1, 0, '2026-11-12'] }, KW);
     const page3 = await open(browser, { name: 'karuta weak 3', games: { weak: { karuta: KW3 } } });
@@ -482,6 +489,8 @@ const noLang = (page) => page.evaluate(() => {
       await page.waitForTimeout(350);
       const f0 = await focused(page);
       ok(f0.endsWith('|' + sheet) && !/\|$/.test(f0), sheet + ' sheet: focus goes into it as it opens, got ' + J(f0));
+      /* the weak sheet is a list to read: it opens on its heading, not on the notebook at its foot (nothing to practise) */
+      if (sheet === 'weak') ok(f0 === 'H2|weak', 'weak sheet: it opens on its heading, got ' + J(f0));
       const under = await page.evaluate(() => ['[data-d="head"]', '[data-d="list"]', 'nav[aria-label="Main"]'].map((s) => document.querySelector('[data-yk-hub] ' + s).inert));
       ok(under.every(Boolean), sheet + ' sheet: the hub behind it is inert, got ' + J(under));
       let out = 0;

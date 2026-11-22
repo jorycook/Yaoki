@@ -179,7 +179,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div role="dialog" aria-modal="true" aria-label="Weak spots" data-yk-sheet="weak" style="padding: 10px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; animation: yk-up 240ms ease-out">
 <div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font-size: 18px; font-weight: 800; line-height: 24px"><span lang="ja">苦手</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">Weak spots</span></h2>
+<h2 tabindex="-1" data-yk-focus="1" style="margin: 0; font-size: 18px; font-weight: 800; line-height: 24px; outline: none"><span lang="ja">苦手</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">Weak spots</span></h2>
 <div style="font-size: 12px; font-weight: 500; line-height: 17px; color: #5A6382">What you missed in your rounds. Get one right first time, three times in a row, and it leaves the list.</div>
 </div>
 <sc-for list="{{ ws.rows }}" as="w" hint-placeholder-count="3">
@@ -211,12 +211,13 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
      one the rings of the set played last, or the count of its sets with a はなまる and the best of its mix (never a
      best of 0). An open tile opens the start sheet: the stage (karuta), the mode (おまかせ / セット / 苦手, 苦手 only
      with 3 weak spots or more), the set (a stepper; a set the engine cannot deal at the length set shows its need line
-     instead of its rings), the length (each chip saying how many the round would hold, off where it would hold none)
-     and はじめる. Open means dealt: the engine's sets() and deal() (C3 K2).
+     instead of its rings), the length (each chip saying how many the round would hold, with "of" its length under a
+     smaller count, off where it would hold none) and はじめる. Open means dealt: the engine's sets() and deal() (C3 K2).
    - ⚙ opens the settings sheet (effects, length, hints, wait for me, with a note under the two that need one), each
      change written at once (ykGames.write); the 苦手 tile opens the weak sheet: each game's weak spots, each counted
      once (ykGames.weakKeys), 苦手を練習, and the notebook, which keeps its own. Each sheet is modal for a keyboard:
-     focus goes into it, Tab stays in it, Escape closes it and focus goes back to what opened it (K7).
+     focus goes into it (the weak sheet's on its heading), Tab stays in it, Escape closes it and focus goes back to
+     what opened it (K7).
    - A note leads to Today while the plan's open day is not done, is not after today and the exam is still ahead (a
      nudge, never a block); an earlier day than today is called so.
    With no plan the games run on the earlier levels alone; on a canvas board alone the sample plan is shown, and the
@@ -268,7 +269,9 @@ this.yk.look(0.4, 0.9);
    sheet's; local: the games' records on a canvas board alone, where there is nothing to save to */
 this.state = { sheet: '', game: '', stage: '', mode: 'mix', set: 0, local: null };
 /* a sheet is modal for a keyboard (K7, p-a11y-3): while it is up the hub behind it is inert; as it opens its first
-   control takes focus, Tab stays inside it, Escape closes it, and as it closes focus goes back to what opened it */
+   control takes focus (the weak sheet's heading, [data-yk-focus]: it is a list to read, and with nothing to practise
+   its first control is the notebook at its foot), Tab stays inside it, Escape closes it, and as it closes focus goes
+   back to what opened it */
 this.over = null;
 this.back = '';
 this.rootRef = (el) => { this.root = el || null; };
@@ -276,7 +279,7 @@ this.sheetRef = (el) => {
 if (el) {
 if (this.over === el) return;
 this.over = el;
-const first = el.querySelector('[role="dialog"] ' + FOCUSABLE.split(', ').join(', [role="dialog"] '));
+const first = el.querySelector('[role="dialog"] [data-yk-focus]') || el.querySelector('[role="dialog"] ' + FOCUSABLE.split(', ').join(', [role="dialog"] '));
 if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
 return;
 }
@@ -299,7 +302,8 @@ if (e.key !== 'Tab') return;
 const list = Array.prototype.slice.call(this.over.querySelectorAll(FOCUSABLE)).filter((x) => x.offsetParent !== null || x === document.activeElement);
 if (!list.length) return;
 const at = list.indexOf(document.activeElement);
-if (at < 0) { e.preventDefault(); list[0].focus(); return; }
+/* from the heading (inside the sheet, out of the Tab order) Tab goes on in the page's order; from outside, in */
+if (at < 0) { if (this.over.contains(document.activeElement)) return; e.preventDefault(); list[0].focus(); return; }
 if (e.shiftKey && at === 0) { e.preventDefault(); list[list.length - 1].focus(); }
 else if (!e.shiftKey && at === list.length - 1) { e.preventDefault(); list[0].focus(); }
 };
@@ -558,7 +562,7 @@ const weakAll = readyPer.reduce((n, p) => n + p.weak, 0);
 const canPractise = readyPer.some((p) => p.ids.some((sid) => p.st[sid].weak >= MIN_WEAK));
 const weakTile = {
 ja: weakAll ? weakAll + (canPractise ? ' · 練習する' : '') : 'まだなし', en: weakAll ? (canPractise ? 'Practise' : 'practise from 3') : 'None yet', ink: weakAll && canPractise ? '#2F4FD0' : '#5A6382',
-aria: 'Weak spots: ' + (weakAll ? weakAll + ' from your rounds' + (canPractise ? '' : ', practised from 3 in one game') : 'none yet') + '. Opens the list',
+aria: 'Weak spots: ' + (weakAll ? weakAll + ' from your rounds' + (canPractise ? '' : '; you can practise them once one game has 3') : 'none yet') + '. Opens the list',
 tap: () => this.openSheet('weak'),
 };
 const wsRows = readyPer.map((p) => {
@@ -644,7 +648,8 @@ if (mode === 'set') { const x = L === len ? set : this.setsAt(p, stage, L, app, 
 return 'not enough met yet';
 };
 /* each length chip says how many the round holds at that length for what is chosen (6 where a unit holds six
-   sentences, not 8); a length that would deal nothing, where another would, is off, with why in its name (p-hi-4).
+   sentences, not 8, and its name says both: "6 a round (8 where there are enough)"; a 飛び石 unit never holds more);
+   a length that would deal nothing, where another would, is off, with why in its name (p-hi-4).
    What deals at no length at all (a set still to open: its need line says why) leaves the chips as they are, the
    length for every game */
 const sizes = LENS.map((L) => sizeAt(L));
@@ -652,8 +657,9 @@ const any = sizes.some((n) => n > 0);
 const lenChips = LENS.map((L, i) => {
 const n = sizes[i];
 const full = scale(L);
-const aria = !any ? full + ' a round' : n ? n + ' a round' + (n < full ? ' for now (the length ' + full + ')' : '') : full + ' a round: ' + offWhy(L);
-return chip('len-' + L, String(n || full), '', len === L, any && !n, () => this.write((g) => { g.settings.len = L; return g; }), { lang: null, size: '17px', aria });
+const aria = !any ? full + ' a round' : n ? n + ' a round' + (n < full ? ' (' + full + ' where there are enough)' : '') : full + ' a round: ' + offWhy(L);
+/* a count under its length says so in a second line ("4" over "of 8"), so chips that all hold 4 are still 5, 8 and 12 */
+return chip('len-' + L, String(n || full), n && n < full ? 'of ' + full : '', len === L, any && !n, () => this.write((g) => { g.settings.len = L; return g; }), { lang: null, size: '17px', aria });
 });
 const rowsBottom = [{ ja: '長さ', en: 'Length', cols: cols(3), chips: lenChips }];
 let cur = null;
@@ -686,7 +692,7 @@ start: (e) => { if (can && this.props.go && G.play(this.props, req, 'Games') && 
 this.lastReq = req;
 this.lastCan = !!can;
 this.lastSize = size;
-this.lastChips = lenChips.map((c) => ({ key: c.key, label: c.ja, on: !!c.on, off: !!c.off, aria: c.aria }));
+this.lastChips = lenChips.map((c) => ({ key: c.key, label: c.ja, sub: c.en || '', on: !!c.on, off: !!c.off, aria: c.aria }));
 }
 
 /* the settings sheet: o = [value, ja, en, a number chip, its name for a screen reader]; note: what a row does where

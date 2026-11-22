@@ -79,6 +79,10 @@ const READ = [
   /* again and again; holding back */
   ['再三', 'ひっきりなし'], ['再三', 'やたらに'], ['しきりに', 'ひっきりなし'], ['しきりに', 'やたらに'], ['先送り', '渋る'],
   ['渋る', '躊躇'],
+  /* a third reading, at the review of those fixes: one shell reads rightly in the other's sentence (彼は知らん顔をして
+     ばかりだった; 交渉は半年前から先に進めなくなった; 判定は適切だった; 苦情が何度も / 絶え間なく寄せられた; チームは張り切っている) */
+  ['そっぽを向く', 'とぼける'], ['行き詰まる', '停滞'], ['妥当', '公正'], ['相次ぐ', '再三'], ['相次ぐ', 'ひっきりなし'],
+  ['奮起', '意気込む'],
 ];
 /* a word's stem as an inflected form keeps it: a verb or an adjective loses its last kana (捗る → 捗, 著しい → 著し) */
 function stemOf(w) { const a = Array.from(w); return KANA.test(a[a.length - 1]) && a.length > 1 ? a.slice(0, -1).join('') : w; }
