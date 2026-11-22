@@ -466,7 +466,7 @@ const ahead = !free(ai);
 /* a week test before its week is taught (p-day-3): which days are not done, what that means, and a way to the first */
 const left = leftOf(ai);
 const lead = left.length && free(left[0]) ? left[0] : -1;
-const leftLine = left.length ? dayList(left) + (left.length === 1 ? ' is' : ' are') + ' not done yet: what ' + (left.length === 1 ? 'it teaches' : 'they teach') + ' is in this test. A miss on it does not go into your notebook.' : '';
+const leftLine = left.length ? dayList(left) + (left.length === 1 ? ' is' : ' are') + ' not done yet: what ' + (left.length === 1 ? 'it teaches' : 'they teach') + ' is in this test. Mistakes on it stay out of your notebook.' : '';
 ask = {
 ja: ahead ? 'この日を先に開く' : '週テストの前に',
 en: ahead ? 'Open day ' + v.dow + ' early?' : 'Before the week test',
