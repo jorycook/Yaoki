@@ -124,7 +124,11 @@ MEANINGS = {
     '酌': ['pour (sake)', 'serve drinks', 'take into account'], '凸': ['convex', 'bulging', 'uneven'],
     '朽': ['decay', 'rot'], '喝': ['shout', 'scold', 'threaten'], '隆': ['high', 'rise', 'prosperity'],
     '舎': ['house', 'building', 'lodging'], '顕': ['clear', 'manifest', 'appear'], '駄': ['pack horse', 'trivial', 'worthless'],
-    '丈': ['length', 'height', 'stature'],
+    '丈': ['length', 'height', 'stature'], '憤': ['indignation', 'resent', 'anger'],
+    '陪': ['accompany', 'attend on', 'follow'], '彰': ['clear', 'make known', 'commend'], '熟': ['ripen', 'mature', 'skilled'],
+    '至': ['reach', 'arrive', 'utmost'], '妖': ['bewitching', 'supernatural', 'calamity'], '肪': ['fat', 'grease'],
+    '慨': ['lament', 'sigh', 'deplore'], '篤': ['sincere', 'kind', 'serious (illness)'], '伎': ['skill', 'performing art'],
+    '鑑': ['model', 'judge', 'appreciate'], '凄': ['tremendous', 'uncanny', 'dreadful'],
     # the review kanji (the games read the first)
     '対': ['opposite', 'versus', 'pair'], '経': ['pass through', 'sutra', 'longitude'], '性': ['nature', 'gender', 'sex'],
     '機': ['machine', 'opportunity', 'mechanism'], '第': ['number (ordinal)', 'order'],
