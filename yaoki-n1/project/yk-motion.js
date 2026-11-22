@@ -8,7 +8,8 @@
  *  - html.yk-still (test mode, set by yk-app.js unless the address has &motion=1): endless idle loops stay off.
  *
  * ykMotion.group() is a set of animations and timers that belong together (a board, a round): finish() snaps all of them
- * to their end (a tap in the middle of a motion), cancel() stops all of them for good (the screen goes). Its anim()
+ * to their end (a tap in the middle of a motion; finish(true) without the short rush after it, for a tap that answers),
+ * cancel() stops all of them for good (the screen goes). Its anim()
  * resolves when the animation ends, is finished or is cancelled; it never rejects. At the end the animated values are
  * written into the element's inline style (commitStyles) and the animation is dropped, so no fill stacks up.
  * Use it only on elements the template leaves alone (inside a ref'd board element, the fly layer, a component's own
@@ -101,9 +102,11 @@
       clear: function (t) { clearTimeout(t); drop(timers, t); },
       /* is anything of the group moving (an endless loop does not count)? */
       busy: function () { return anims.some(function (a) { var t = a.effect && a.effect.getTiming ? a.effect.getTiming() : null; return !t || t.iterations !== Infinity; }) || waits.length > 0; },
-      /* every running animation of the group to its end state, every pause over: a tap in the middle of a motion */
-      finish: function () {
-        rushUntil = Date.now() + 160;
+      /* every running animation of the group to its end state, every pause over: a tap in the middle of a motion. With
+         soft true there is no rush after it: a tap that answers ends what was moving (a bubble, a word) and the answer's
+         own motion, which starts at once (a right answer's hold), plays in full */
+      finish: function (soft) {
+        if (!soft) rushUntil = Date.now() + 160;
         anims.slice().forEach(function (a) {
           var t = a.effect && a.effect.getTiming ? a.effect.getTiming() : null;
           if (t && t.iterations === Infinity) return;

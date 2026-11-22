@@ -133,6 +133,11 @@
     now = { src: now.src, field: now.field, stamp: '' };
     var m = api.motion;
     var M = window.ykMotion;
+    /* what only decorates (the shells sliding in, the card's fade, Yaoki's own acts and looks, a clam joining the rim)
+       runs in a group of the board's own, as Daruma's does: Round finishes its own group when an answer comes while it
+       is busy, and a quick right answer during the slide-in then keeps its whole hold (p-dk-2); a tap mid-motion still
+       finishes both (finish()) */
+    var deco = M ? M.group() : m;
     var Y = api.yaoki;
     var W = api.w;
     var H = api.h;
@@ -146,7 +151,7 @@
     svgEl('rect', svg, { x: 6, y: 6, width: W - 12, height: H - 12, rx: 11, fill: 'none', stroke: '#D9705F', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' });
     /* Yaoki the reader */
     var ride = svgEl('g', svg, {});
-    var y = Y.draw(ride, { scale: 0.6, x: 50, y: H - 9, look: 'sticker', eyes: 1, bubble: api.bubble, motion: m });
+    var y = Y.draw(ride, { scale: 0.6, x: 50, y: H - 9, look: 'sticker', eyes: 1, bubble: api.bubble, motion: deco });
     y.idle(true);
     /* the 貝桶: its dark mouth, the clams inside it, its front (three facets, gold trim and crest), its lid */
     var BX = 270;
@@ -182,7 +187,7 @@
     function toPile() {
       var k = clams - 1;
       var c = clam(pile, 254 + (k % 4) * 11 + (Math.floor(k / 4) % 2) * 5, 56 - Math.floor(k / 4) * 5, 0.46, '', false);
-      if (!api.reduced) m.anim(c.g, [{ transform: 'scale(0)' }, { transform: 'scale(1.2)', offset: 0.6 }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+      if (!api.reduced) deco.anim(c.g, [{ transform: 'scale(0)' }, { transform: 'scale(1.2)', offset: 0.6 }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
     }
     /* the shells slide in from the left and right edges in turn (only by 20 px, so nothing leaves the frame) */
     function slideIn() {
@@ -193,10 +198,10 @@
         for (var k = 0; k < 6; k++) {
           var b = api.option(k);
           if (!b) break;
-          m.anim(b, [{ transform: 'translateX(' + (k % 2 ? 20 : -20) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, delay: k * 50, easing: 'ease-out' });
+          deco.anim(b, [{ transform: 'translateX(' + (k % 2 ? 20 : -20) + 'px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, delay: k * 50, easing: 'ease-out' });
         }
         var card = api.find('[data-d="head"]');
-        if (card) m.anim(card, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+        if (card) deco.anim(card, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
       });
     }
     /* a take: the clam appears open (a pearl in it for a clean answer), closes as the copy lands on the underline, and
@@ -230,7 +235,7 @@
       show: function (slot, info) {
         now.stamp = '';
         y.mood('talk');
-        m.later(function () { if (y.state().mood === 'talk') y.mood(info.comeback ? 'firm' : 'idle'); }, 600);
+        deco.later(function () { if (y.state().mood === 'talk') y.mood(info.comeback ? 'firm' : 'idle'); }, 600);
         y.look(0.3, 0.9);
         if (info.i === info.of - 1 && info.of > 1) y.say(Y.LINES.last, 900);
         /* the first read's shells slid in with the intro */
@@ -287,8 +292,8 @@
         return m.anim(lid, [{ transform: OPEN }, { transform: 'none' }], { duration: 300, easing: M.ease.inOut })
           .then(function () { if (!gone) m.anim(box, [{ transform: 'none' }, { transform: 'scale(1.05, .94)', offset: 0.4 }, { transform: 'none' }], { duration: 160, easing: 'ease-out' }); return react(); });
       },
-      finish: function () { m.finish(); },
-      destroy: function () { gone = true; slid += 1; y.destroy(); if (svg.parentNode) svg.parentNode.removeChild(svg); },
+      finish: function () { m.finish(); if (deco !== m) deco.finish(); },
+      destroy: function () { gone = true; slid += 1; y.destroy(); if (deco !== m) deco.cancel(); if (svg.parentNode) svg.parentNode.removeChild(svg); },
       state: function () {
         return { clams: clams, field: (now.field || []).map(function (f) { return { label: f.label, right: f.right, src: f.src }; }), src: now.src, stamp: now.stamp, lid: lidOpen ? 'open' : 'closed', yaoki: y.name() };
       },
@@ -296,8 +301,15 @@
     return board;
   }
 
-  var SETS = [];
-  for (var u = 1; u <= 8; u++) SETS.push({ id: 'u' + u, ja: 'ユニット' + u, en: 'Unit ' + u, min: 6 });
+  /* the eight units by their topics, as the other games name them (ja the topic, en "Unit n: topic"); a unit opens with
+     six pairs met. needMore: what to meet when its pairs are met but no round can be dealt yet (two pairs whose shells
+     could stand in for each other never share a round) */
+  var MORE = { ja: 'あと1組で開きます', en: '1 more word pair to meet' };
+  function setsOf(N) {
+    var units = (N && (N.units || (N.bank && N.bank.units))) || [];
+    if (!units.length) { units = []; for (var u = 1; u <= 8; u++) units.push({ n: u, ja: 'ユニット' + u, en: '' }); }
+    return units.map(function (x) { return { id: 'u' + x.n, ja: x.ja, en: 'Unit ' + x.n + (x.en ? ': ' + x.en : ''), min: 6, needMore: MORE }; });
+  }
   /* the hub's tile: a hamaguri valve, its beak and its growth lines */
   var ICON = '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3.5C19 3.5 25 10.5 25 16.5C25 22 20 25 14 25C8 25 3 22 3 16.5C3 10.5 9 3.5 14 3.5Z" fill="#FFFBF0" stroke="#1B2440" stroke-width="2" stroke-linejoin="round"/><path d="M6.5 18.5C10 21.5 18 21.5 21.5 18.5M8.5 13C11.5 15.2 16.5 15.2 19.5 13M11 8.2C13 9.4 15 9.4 17 8.2" fill="none" stroke="#EFA79A" stroke-width="1.6" stroke-linecap="round"/><path d="M12.2 3.9L14 6.4L15.8 3.9" fill="none" stroke="#1B2440" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
@@ -305,8 +317,9 @@
     id: 'kai', ja: '貝あわせ', en: 'Shell match', skill: { ja: '言い換え', en: 'Same meaning' }, ready: true, hidden: false,
     icon: ICON, stages: null, boardH: 120,
     skin: { option: { bg: CREAM, border: '2px solid ' + INK, radius: '28px 24px 14px 14px', shadow: '0 3px 0 ' + INK, ring: 'inset 0 0 0 4px ' + CREAM + ', inset 0 0 0 6px #F8D3CB', ink: INK, weight: 600 } },
-    sets: function () { return SETS; },
-    need: function (n) { return { ja: 'あと' + n + '組', en: n === 1 ? '1 more pair' : n + ' more pairs' }; },
+    sets: function (ctx) { return setsOf(ctx && ctx.N); },
+    /* one pattern in every game (C3 K2): あと{n}{counter}で開きます · {n} more {thing} to meet */
+    need: function (n) { return { ja: 'あと' + n + '組で開きます', en: n + (n === 1 ? ' more word pair' : ' more word pairs') + ' to meet' }; },
     items: function (ctx) {
       var met = ctx.met && ctx.met.w;
       return base(ctx.N).list.map(function (b) { return Object.assign({}, b, { at: met && met.has(b.wi) ? met.get(b.wi) : null }); });
@@ -340,7 +353,7 @@
           var state = 'idle';
           if (done && i === st.picked) state = st.outcome === 'right' ? 'right' : 'wrong';
           else if (st.outcome === 'miss' && f.right) state = 'glow';
-          return { label: f.label, sub: '', state: state, badge: '', aria: f.label + (state === 'right' ? ', right' : state === 'wrong' ? ', not this one' : state === 'glow' ? ', the shell that fits' : '') };
+          return { label: f.label, sub: '', state: state, badge: '', say: state === 'right' ? 'right' : state === 'wrong' ? 'not this one' : state === 'glow' ? 'the shell that fits' : '' };
         }),
         action: null,
         play: null,

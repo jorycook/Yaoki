@@ -109,6 +109,15 @@
   }
 
   /* ---------- the items ---------- */
+  /* how many readings that differ are among the words met (a mat needs six) */
+  function readingsMet(ctx) {
+    var B = bank(ctx.N);
+    var met = ctx.met || { w: new Map(), q: new Map() };
+    var hs = {};
+    var n = 0;
+    B.words.forEach(function (w) { if (met.w.has(w.wi) && !hs[w.h]) { hs[w.h] = 1; n += 1; } });
+    return n;
+  }
   function itemsOf(ctx) {
     var B = bank(ctx.N);
     var met = ctx.met || { w: new Map(), q: new Map() };
@@ -119,9 +128,7 @@
       });
     }
     /* a mat needs six readings that differ: until six are met, no word is open */
-    var hs = {};
-    var n = 0;
-    B.words.forEach(function (w) { if (met.w.has(w.wi) && !hs[w.h]) { hs[w.h] = 1; n += 1; } });
+    var n = readingsMet(ctx);
     return B.words.map(function (w) {
       var at = n >= SIX ? met.w.get(w.wi) || null : null;
       return { src: w.key, key: w.key, set: 'u' + w.unit, at: at, wi: w.wi, li: w.li, clip: w.key, w: w.w, r: w.h, kana: w.kana, en: w.en };
@@ -246,19 +253,29 @@
     k.poll = 0;
     k.again = 0;
     if (k.playing && ctx.sound) { try { ctx.sound.stop(); } catch (e) {} }
-    if (k.playing) talk(false);
+    /* the clip is stopped, so the effects may sound at once: the 900 ms guard ends with it (p-ka-2) */
+    if (k.playing) { G.sound.voice(0); talk(false); }
     k.playing = false;
   }
-  /* the read shown as text: counted once a showing (音なし) */
-  function asText(ctx) {
+  /* the read shown as text: counted once a showing (音なし). why: 'offline' when the clip is not on the phone and the
+     phone is offline (CONTRACTS 6's words), else '' (no sound) */
+  function asText(ctx, why) {
     var sh = ctx.sh;
     if (!sh) return;
     hush(ctx);
     sh.set(function (st) {
       if (!st || st.outcome) return st;
       if (!st.nosound) sh.noSound();
-      return Object.assign({}, st, { text: true, nosound: true, playing: false, sounding: false, live: true, owed: false });
+      return Object.assign({}, st, { text: true, nosound: true, playing: false, sounding: false, live: true, owed: false, cut: false, textWhy: why || st.textWhy || '' });
     });
+  }
+  /* a clip that could not be fetched or decoded in this visit (sound.js), and is the phone offline? */
+  function failed(snd, key) { try { return !!(snd && snd.failed && snd.failed(key)); } catch (e) { return false; } }
+  function offline() { try { return typeof navigator !== 'undefined' && navigator.onLine === false; } catch (e) { return false; } }
+  /* the read waits for きく, free (owed): the quit sheet is up (ctx.held, set by Round), or a read was stopped there */
+  function owe(ctx) {
+    if (ctx.keep) ctx.keep.held = true;
+    if (ctx.sh) ctx.sh.set(function (st) { return st && !st.outcome ? Object.assign({}, st, { owed: true, playing: false, sounding: false }) : st; });
   }
   /* play the read of the showing up now */
   function read(item, ctx) {
@@ -267,8 +284,12 @@
     if (!sh) return;
     var k = ctx.keep;
     hush(ctx);
+    /* the quit sheet is up: nothing plays under it; the read is owed to きく, and comes after つづける (p-ka-7) */
+    if (ctx.held) { owe(ctx); return; }
     var sp = span(item, ctx.stage, ctx.data);
     if (!snd || !sp || !snd.has(sp.key)) { asText(ctx); return; }
+    /* a clip that failed in this visit goes to text at once, never after seconds of silence (p-ka-3) */
+    if (failed(snd, sp.key)) { asText(ctx, offline() ? 'offline' : ''); return; }
     var ok = false;
     try { ok = !!snd.tap(sp.key, sp.from, sp.until); } catch (e) { ok = false; }
     if (!ok) { asText(ctx); return; }
@@ -283,6 +304,7 @@
       var on = false;
       try { on = !!snd.on(); at = snd.at(); } catch (e) { on = false; at = -1; }
       if (!heard) {
+        if (failed(snd, sp.key)) { asText(ctx, offline() ? 'offline' : ''); return; }
         /* the clock has moved past where the clip was started from: it is heard */
         if (on && at > sp.from + 20) {
           heard = true;
@@ -296,17 +318,19 @@
       } else {
         var over = -1;
         try { over = snd.over(); } catch (e) { over = -1; }
-        /* it came to its end (or its cut), or stopped after it had started (a call, the app put aside) */
+        /* it came to its end (or its cut), or stopped after it had started (a call, the app put aside): a read cut off
+           so is owed again, and きく plays it free (p-ka-7) */
         if (over >= 0 || at < 0 || !on) {
+          var cut = over < 0;
           k.playing = false;
           talk(false);
-          sh.set(function (st) { return st ? Object.assign({}, st, { playing: false, sounding: false }) : st; });
+          sh.set(function (st) { return st ? Object.assign({}, st, { playing: false, sounding: false }, cut && !st.outcome ? { owed: true, cut: true } : {}) : st; });
           return;
         }
       }
       k.poll = sh.later(tick, POLL, false);
     };
-    sh.set(function (st) { return st ? Object.assign({}, st, { reads: (st.reads || 0) + 1, playing: true, sounding: false, owed: false }) : st; });
+    sh.set(function (st) { return st ? Object.assign({}, st, { reads: (st.reads || 0) + 1, playing: true, sounding: false, owed: false, cut: false }) : st; });
     k.poll = sh.later(tick, POLL, false);
   }
 
@@ -357,7 +381,9 @@
     }
     if (st.tries.length) return { tone: 'wrong', ja: 'おてつき！', en: st.text ? 'Not that one. Try another card.' : wait ? 'Not that one. Tap play to hear it again.' : 'Not that one. Listen again.', why: '' };
     if (st.hinted) return stage === 'reply' ? { tone: 'info', ja: 'ヒント', en: 'The line, written', why: item.who + '：' + item.line } : { tone: 'info', ja: 'ヒント', en: 'Its meaning', why: item.en };
-    if (st.text) return { tone: 'info', ja: '音が出ないので、文字で出します', en: 'No sound: shown as text', why: '' };
+    if (st.replayed) return { tone: 'info', ja: 'ヒント', en: 'Heard again: counts as a hint', why: '' };
+    if (st.cut && st.owed) return { tone: 'info', ja: '読み上げが止まりました', en: 'The read was cut off. Tap play to hear it, free.', why: '' };
+    if (st.text) return st.textWhy === 'offline' ? { tone: 'info', ja: '音声を再生できません', en: 'This recording is not on the phone yet: shown as text', why: '' } : { tone: 'info', ja: '音が出ないので、文字で出します', en: 'No sound: shown as text', why: '' };
     if (st.owed && !st.reads) return { tone: 'info', ja: '再生ボタンを押すと読み上げます', en: 'Tap play to hear the card', why: '' };
     return null;
   }
@@ -580,10 +606,16 @@
        set opens with six met words (a mat's worth) or four met lines (the engine deals four at least) */
     sets: function (ctx) {
       var lines = ctx.stage === 'reply';
-      return ctx.N.units.map(function (u) { return { id: 'u' + u.n, ja: 'ユニット' + u.n, en: 'Unit ' + u.n + ': ' + u.en, min: lines ? 4 : SIX, lines: lines }; });
+      /* gate (C3 K2, p-hub-7): until six readings that differ are met no word is open, and the need line counts down to
+         them; needMore: what to meet when a unit's items are met but deal no round yet */
+      var gate = lines ? 0 : Math.max(0, SIX - readingsMet(ctx));
+      var more = lines ? { ja: 'あと1問で開きます', en: '1 more question to meet' } : { ja: 'あと1語で開きます', en: '1 more word to meet' };
+      return ctx.N.units.map(function (u) { return { id: 'u' + u.n, ja: u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: lines ? 4 : SIX, lines: lines, gate: gate, needMore: more }; });
     },
+    /* one pattern in every game (C3 K2): あと{n}{counter}で開きます · {n} more {thing} to meet; a reply line is one of
+       the course's quick-response questions */
     need: function (n, s) {
-      return s && s.lines ? { ja: 'あと' + n + '問で開きます', en: n + (n === 1 ? ' more line to meet' : ' more lines to meet') } : { ja: 'あと' + n + '語で開きます', en: n + (n === 1 ? ' more word to meet' : ' more words to meet') };
+      return s && s.lines ? { ja: 'あと' + n + '問で開きます', en: n + (n === 1 ? ' more question' : ' more questions') + ' to meet' } : { ja: 'あと' + n + '語で開きます', en: n + (n === 1 ? ' more word' : ' more words') + ' to meet' };
     },
     items: function (ctx) { return itemsOf(ctx); },
     /* two words read the same never meet in a round (or on its mat) */
@@ -626,7 +658,7 @@
       k.introDone = true;
       var lead = LEAD + (n ? FLY + (n - 1) * STAGGER : 0);
       if (ctx.sh) ctx.sh.later(function () {
-        /* still no tap when the read is due: it waits for きく */
+        /* still no tap when the read is due: it waits for きく (under the quit sheet, read() owes it) */
         if (owes(item, ctx)) ctx.sh.set(function (s2) { return s2 && !s2.outcome && !s2.reads ? Object.assign({}, s2, { owed: true }) : s2; });
         else read(item, ctx);
       }, lead, true);
@@ -641,17 +673,18 @@
       var prompt = { kind: 'read', state: done ? 'done' : st.text ? 'text' : st.sounding ? 'play' : 'wait', who: reply ? item.who : '', text: '', reading: '', en: '' };
       if (done) { if (reply) prompt.reading = line; else { prompt.text = item.w; prompt.reading = item.kana !== item.w ? item.kana : ''; } }
       else if (st.text) { if (reply) prompt.reading = line; else prompt.text = item.kana; }
+      /* a card is named by its own word (Japanese); its state in English words after it (C3 K3, p-ka-5) */
       var options = st.cards.map(function (c, i) {
         var label = c.label;
         var state = 'idle';
-        var aria = label;
-        if (i === st.gone) { label = ''; state = 'used'; aria = 'Taken'; }
-        else if (!label) { state = 'used'; aria = 'An empty place'; }
-        else if (done && i === st.picked) { state = st.outcome === 'right' ? 'right' : 'wrong'; aria = label + (st.outcome === 'right' ? ', taken: right' : ', not this one'); }
-        else if (st.outcome === 'miss' && i === st.right) { state = 'glow'; aria = label + ', the card read'; }
-        else if (st.tries.indexOf(i) >= 0) { state = 'used'; aria = label + ', お手つき'; }
+        var say = '';
+        if (i === st.gone) { label = ''; state = 'used'; say = 'Taken'; }
+        else if (!label) { state = 'used'; say = 'An empty place'; }
+        else if (done && i === st.picked) { state = st.outcome === 'right' ? 'right' : 'wrong'; say = st.outcome === 'right' ? 'taken: right' : 'not this one'; }
+        else if (st.outcome === 'miss' && i === st.right) { state = 'glow'; say = reply ? 'the reply that fits' : 'the card read'; }
+        else if (st.tries.indexOf(i) >= 0) { state = 'used'; say = 'お手つき, a false touch'; }
         else if (!st.live || done) state = 'off';
-        return { label: label, sub: '', state: state, badge: '', aria: aria };
+        return { label: label, sub: '', state: state, badge: '', say: say };
       });
       var canPlay = audible(item, ctx);
       return {
@@ -661,7 +694,8 @@
         options: options,
         action: null,
         /* a read owed to 読み上げを待つ keeps きく ready even if its clip has since failed: the tap then shows it as text */
-        play: { on: st.playing || st.owed, aria: st.owed && !st.reads ? 'Play the card' : 'Play the read again', enabled: (canPlay || (st.owed && !!ctx.sound)) && !st.playing && (st.owed || st.reads > 0 || st.text) && st.outcome !== 'right' },
+        /* a replay counts as a hint, and says so before it is tapped (p-ka-14); a read owed (cut off, held) is free */
+        play: { on: st.playing || st.owed, aria: st.owed && !st.reads ? 'Play the card' : st.owed || st.outcome || st.replayed || st.hinted || st.text ? 'Play the read again' : 'Play the read again (counts as a hint)', enabled: (canPlay || (st.owed && !!ctx.sound)) && !st.playing && (st.owed || st.reads > 0 || st.text) && st.outcome !== 'right' },
         hintable: !done && st.live && !st.hinted,
         hinted: st.hinted,
         feedback: feedback(item, st, ctx),
@@ -698,7 +732,22 @@
       var free = st.owed || !!st.outcome;
       /* in the tap, so the sound starts in it; the read has set the showing's state already (st null: Round keeps it) */
       read(item, ctx);
+      /* heard again: it costs the clean mark, and the feedback says so (p-ka-14) */
+      if (!free && ctx.sh) ctx.sh.set(function (s2) { return s2 && !s2.outcome ? Object.assign({}, s2, { replayed: true }) : s2; });
       return { st: null, hint: !free };
+    },
+    /* the quit sheet opened (on) or closed: a read playing or about to come again stops and is owed to きく, free; after
+       つづける a read the sheet held comes by itself (unless 読み上げを待つ keeps it for きく) (p-ka-7) */
+    hold: function (item, st, ctx, on) {
+      var k = ctx.keep || {};
+      if (on) {
+        if (st && !st.outcome && (k.playing || k.again)) { hush(ctx); k.held = true; return { st: Object.assign({}, st, { owed: true, playing: false, sounding: false }) }; }
+        return null;
+      }
+      if (!k.held) return null;
+      k.held = false;
+      if (st && st.owed && !st.outcome && !owes(item, ctx) && ctx.sh) ctx.sh.later(function () { read(item, ctx); }, LEAD, true);
+      return null;
     },
     answer: function (item, st) { return st.right >= 0 ? [st.right] : []; },
     /* the notebook asks a quick-response line as Listening does; a word heard has no question there */

@@ -24,7 +24,23 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const { chromium } = require('playwright');
-const H = require('./games-helpers.js');
+const H0 = require('./games-helpers.js');
+/* Round counts a tap on an option only once the item is asked and settled (C3 K4: the second press of a double tap never
+   answers what replaced the first; 350 ms at real speed, scaled in tests): every answer here waits for that first */
+const settled = (page) => page.waitForFunction(() => window.ykGame && window.ykGame.state().ready, null, { timeout: 8000, polling: 10 }).catch(() => {});
+const H = Object.assign({}, H0, {
+  answer: async (page, right) => { await settled(page); return H0.answer(page, right); },
+  playOut: async (page, pattern) => {
+    let s = null;
+    for (const c of pattern) {
+      await H0.waitPhase(page, ['ask']);
+      await settled(page);
+      await H0.answer(page, c === 'r');
+      s = c === 'r' ? await H0.waitPhase(page, ['ask', 'end', 'result']) : await H0.waitPhase(page, ['fb']).then(() => H0.gotIt(page));
+    }
+    return s;
+  },
+});
 
 const TODAY = '2026-11-18';
 const MODE = process.env.NOSOUND ? 'NOSOUND' : process.env.BADCLIPS ? 'BADCLIPS' : process.env.HELDBACK ? 'HELDBACK' : '';
@@ -59,10 +75,14 @@ const formsOf = (v) => [v.w, v.r, hira(v.r), stem(v.w), stem(v.r), stem(hira(v.r
 /* every clip start, with when, offset and duration as given */
 const logStarts = (page) => page.addInitScript(() => {
   window.__starts = [];
+  /* only the reads are counted: a decoded clip. The effects (sfx.js) play noise made in the page (createBuffer), and since
+     a card taken ends the clip's guard (p-ka-2) they sound right after a take or a miss */
+  const B = window.BaseAudioContext || window.AudioContext;
+  if (B && B.prototype.createBuffer) { const make = B.prototype.createBuffer; B.prototype.createBuffer = function (...a) { const b = make.apply(this, a); try { b.__made = true; } catch (e) {} return b; }; }
   const P = window.AudioBufferSourceNode && window.AudioBufferSourceNode.prototype;
   if (!P) return;
   const start = P.start;
-  P.start = function (...a) { window.__starts.push({ n: a.length, when: a[0], offset: a[1], duration: a[2], t: Math.round(performance.now()) }); return start.apply(this, a); };
+  P.start = function (...a) { if (!(this.buffer && this.buffer.__made)) window.__starts.push({ n: a.length, when: a[0], offset: a[1], duration: a[2], t: Math.round(performance.now()) }); return start.apply(this, a); };
 });
 const starts = (page) => page.evaluate(() => window.__starts || []);
 /* the round's own record of the item up now (Round's test hook owner) */

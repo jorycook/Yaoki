@@ -18,7 +18,23 @@ const vm = require('vm');
 const path = require('path');
 const { chromium } = require('playwright');
 const { openBoard, inspect, BASE } = require('./rt-check.js');
-const H = require('./games-helpers.js');
+const H0 = require('./games-helpers.js');
+/* Round counts a tap on an option only once the item is asked and settled (C3 K4: the second press of a double tap never
+   answers what replaced the first; 350 ms at real speed, scaled in tests): every answer here waits for that first */
+const settled = (page) => page.waitForFunction(() => window.ykGame && window.ykGame.state().ready, null, { timeout: 8000, polling: 10 }).catch(() => {});
+const H = Object.assign({}, H0, {
+  answer: async (page, right) => { await settled(page); return H0.answer(page, right); },
+  playOut: async (page, pattern) => {
+    let s = null;
+    for (const c of pattern) {
+      await H0.waitPhase(page, ['ask']);
+      await settled(page);
+      await H0.answer(page, c === 'r');
+      s = c === 'r' ? await H0.waitPhase(page, ['ask', 'end', 'result']) : await H0.waitPhase(page, ['fb']).then(() => H0.gotIt(page));
+    }
+    return s;
+  },
+});
 
 const TODAY = '2026-11-18';
 let fails = 0;
@@ -73,6 +89,8 @@ async function measure(browser) {
 /* tap option idx and wait for the next showing to be asked: the ms it took, or -1 */
 function nextTook(page, idx) {
   return page.evaluate(async (k) => {
+    /* an answer counts once the item has settled (Round's guard against a second press, C3 K4): wait for it first */
+    for (let n = 0; n < 200 && !window.ykGame.state().ready; n++) await new Promise((r) => setTimeout(r, 5));
     const s0 = window.ykGame.state().i;
     const t0 = performance.now();
     document.querySelectorAll('[data-k="choice"]')[k].click();
@@ -115,7 +133,7 @@ function nextTook(page, idx) {
     ok(H.clean(info), 'the round in ask: ' + J(info.issues.concat(info.errors)));
     if (info.pad.length) note('PAD WARNING ' + J(info.pad));
     ok(await page.locator('[data-yk-game="probe"]').count() === 1 && await page.locator('[data-d="bar"] button[aria-label="Quit the round"]').count() === 1, 'the root carries data-yk-game; the HUD has its quit button');
-    ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('[data-k="choice"]')), 'focus is on the first option');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('[data-d="head"]')), 'focus is on the question card, which says the item (a second press of the key that answered lands there, not on an answer: C3 K4)');
     // a right answer: clean 1, the next item within 100 ms. In the app the round opens from a tap (the hub's はじめる),
     // which wakes both sound outputs (ykGames.play); opened by its address it has not had one, so it is done here first
     await page.evaluate(() => window.ykGames.sound.wake(window.ykGame.owner.app()));
@@ -138,7 +156,7 @@ function nextTook(page, idx) {
     const live = (await page.locator('[aria-live]').allTextContents()).join(' ');
     ok(/Not this one/.test(live) && /It comes back after two more\./.test(live), 'the live region says Not this one and when it comes back, got ' + J(live));
     ok(s.falls === 1 && s.options.length === 4, 'a miss counts a fall');
-    const marks = await page.evaluate(() => [...document.querySelectorAll('[data-k="choice"]')].map((b) => b.getAttribute('aria-label')));
+    const marks = await page.evaluate(() => [...document.querySelectorAll('[data-k="choice"]')].map((b) => (b.hasAttribute('aria-label') ? '(aria-label) ' : '') + b.textContent));
     ok(marks.some((m) => /, the right reading$/.test(m)) && marks.some((m) => /, not this one$/.test(m)), 'the right reading glows and the wrong one is marked, in words too: ' + J(marks));
     info = await H.snap(page, 'round-n1-fb');
     ok(H.clean(info), 'the round in fb: ' + J(info.issues.concat(info.errors)));

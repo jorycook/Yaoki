@@ -106,8 +106,14 @@
     for (var i = 0; i < s.length; i++) w += /[　-鿿＀-￯]/.test(s.charAt(i)) ? 13 : 7.4;
     return w <= 312 ? s : item.r;
   }
-  /* a reading's size in a 171 px option (147 px free): Round's own size, or smaller for a reading of 11 kana or more */
-  function sizeOf(label) { return label.length >= 11 ? Math.floor(147 / label.length) : 0; }
+  /* one size for every reading of a showing (p-dk-15), from its longest: the size that keeps it on one line of a 171 px
+     option (147 px free; Round's grid2 sizes), and from ten kana on 16 px over two lines (the option is 64 px high), so
+     no reading is drawn smaller than its neighbours or under 16 px */
+  function sizeOf(labels) {
+    var n = 0;
+    labels.forEach(function (l) { n = Math.max(n, Array.from(String(l)).length); });
+    return n <= 6 ? 22 : n <= 7 ? 20 : n <= 8 ? 18 : 16;
+  }
   function lenOf(ctx) {
     var L = Number(ctx.req && ctx.req.len);
     if (!(L >= 3 && L <= 12)) L = Number(ctx.settings && ctx.settings.len);
@@ -198,7 +204,9 @@
       var z = Math.min(total, s * 100);
       out.push({ id: 'k' + s, ja: '漢字 ' + a + '〜' + z, en: 'Kanji ' + a + ' to ' + z, min: 10 });
     }
-    out.push({ id: 'n2', ja: 'N2漢字', en: 'N2 kanji', min: 4 });
+    out.push({ id: 'n2', ja: '復習 N2漢字', en: 'Review: N2 kanji', min: 4 });
+    /* needMore: what to meet when a set's words are met but no round can be dealt (one word of a kanji a round) */
+    out.forEach(function (x) { x.needMore = { ja: 'あと1字で開きます', en: '1 more kanji to meet' }; });
     return out;
   }
 
@@ -213,6 +221,18 @@
       parts.push(c + ' ‘' + b.gloss[c] + '’');
     });
     return '読み方を選んでください。A word meaning ‘' + item.en + '’' + (parts.length ? ': kanji ' + parts.join(', ') : '') + '.';
+  }
+
+  /* does a word missed on both its showings go to the notebook (p-dk-3)? Only a word the notebook asks with the same
+     options (nb), and only the round's first three (yk-games.js finish(): at most three a round, in the order they went
+     out); otherwise it stays a weak spot and comes back in a later round */
+  function toNotebook(item, ctx) {
+    if (item.nb !== 1) return false;
+    var R = ctx && ctx.R;
+    if (!R || !R.items) return true;
+    var before = 0;
+    R.items.forEach(function (s) { if (s && s.out === 'out' && s.item && s.item.nb === 1 && s.item.key !== item.key) before += 1; });
+    return before < 3;
   }
 
   /* ---------- the proof (Node: the engine test; no dictionary there) ---------- */
@@ -693,7 +713,8 @@
     icon: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" focusable="false"><rect x="5.5" y="21.5" width="17" height="5" rx="1.6" fill="#E2452B" stroke="#1B2440" stroke-width="1.5"/><rect x="5.5" y="16.5" width="17" height="5" rx="1.6" fill="#0B7A6B" stroke="#1B2440" stroke-width="1.5"/><rect x="5.5" y="11.5" width="17" height="5" rx="1.6" fill="#F2B43A" stroke="#1B2440" stroke-width="1.5"/><path d="M14 1.6c3.7 0 5.6 2.7 5.6 5.7 0 2.5-2.3 3.7-5.6 3.7s-5.6-1.2-5.6-3.7c0-3 1.9-5.7 5.6-5.7z" fill="#E2452B" stroke="#1B2440" stroke-width="1.5"/><ellipse cx="14" cy="6.3" rx="3.1" ry="2.5" fill="#FFF6EA"/><circle cx="15.2" cy="6.2" r=".95" fill="#1B2440"/></svg>',
     stages: null, boardH: 264, hintAfter: 8000,
     sets: sets,
-    need: function (n) { return { ja: 'あと' + n + '語で開きます', en: n + (n === 1 ? ' more word' : ' more words') }; },
+    /* one pattern in every game (C3 K2): あと{n}{counter}で開きます · {n} more {thing} to meet */
+    need: function (n) { return { ja: 'あと' + n + '語で開きます', en: n + (n === 1 ? ' more word' : ' more words') + ' to meet' }; },
     items: items,
     warm: warm,
     clash: function (item, chosen) { return chosen.some(function (c) { return c.group === item.group; }); },
@@ -702,13 +723,13 @@
       var shows = slot && slot.shows > 0 ? slot.shows : 1;
       return { picked: -1, outcome: '', hinted: false, shows: shows, order: ctx.N.order(item.opts, item.src + ':' + shows) };
     },
-    view: function (item, st) {
+    view: function (item, st, ctx) {
       var L = labels(item);
       var done = st.outcome === 'right' || st.outcome === 'miss';
       var why = item.w + ' is read ' + item.r + ': ' + item.en + '.';
       var fb = null;
       if (st.outcome === 'right') fb = { tone: 'right', ja: 'せいかい', en: 'Right', why: why };
-      else if (st.outcome === 'miss') fb = { tone: 'wrong', ja: 'ちがいます', en: 'Not this one', why: st.shows >= 2 ? why + ' Missed twice, so it will come back in a later round.' : why };
+      else if (st.outcome === 'miss') fb = { tone: 'wrong', ja: 'ちがいます', en: 'Not this one', why: st.shows >= 2 ? why + (toNotebook(item, ctx) ? ' Missed twice, so it goes to your notebook.' : ' Missed twice, so it will come back in a later round.') : why };
       else if (st.hinted) fb = { tone: 'info', ja: 'ヒント', en: 'Its meaning', why: 'It means ‘' + item.en + '’.' };
       return {
         kicker: { ja: '漢字読み', en: 'Choose the reading' },
@@ -716,10 +737,11 @@
         layout: 'grid2',
         options: st.order.map(function (k, i) {
           var label = L[k];
+          var size = sizeOf(L);
           var state = 'idle';
           if (done && i === st.picked) state = st.outcome === 'right' ? 'right' : 'wrong';
           else if (st.outcome === 'miss' && k === 0) state = 'glow';
-          return { label: label, sub: '', state: state, badge: '', size: sizeOf(label), aria: label + (state === 'right' ? ', right' : state === 'wrong' ? ', not this one' : state === 'glow' ? ', the right reading' : '') };
+          return { label: label, sub: '', state: state, badge: '', size: size, say: state === 'right' ? 'right' : state === 'wrong' ? 'not this one' : state === 'glow' ? 'the right reading' : '' };
         }),
         action: null,
         play: null,
