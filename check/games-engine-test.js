@@ -265,11 +265,11 @@ for (const [ctxName, g, n] of [['app', G, N], ['synthetic', SG, SN]]) {
           }
           const wb = g.weakCount(id, app, today, stage, true);
           ok(!(wb >= 3) || !!g.deal(id, { mode: 'weak', stage }, app, today), where + ': the pick\'s ' + wb + ' weak spots deal a weak round');
-          /* 飛び石: a set shown open always deals a round at the shortest length (its unit sets' need covers the one
-             sentence a lesson of its clash). (Not yet so for every game: a set of はんこ open on one lesson's questions,
-             two at most a round, or one whose items were all met today, a third at most, shows open and deals nothing
-             at length 5; the hub's start sheet asks the deal first) */
-          if (ctxName === 'app' && id === 'ishi') for (const s of g.sets(id, app, today, stage)) if (s.open) ok(!!g.deal(id, { mode: 'set', set: s.id, stage, len: 5 }, app, today), where + ' set ' + s.id + ': shown open (' + s.n + ' open, ' + s.min + ' needed), it deals no round of the shortest length');
+          /* 飛び石: a set shown open always deals a round, at every length (its unit sets' need covers the one sentence
+             a lesson of its clash: four lessons, four sentences at 8 and 12, three at 5). (Not yet so for every game: a
+             set of はんこ open on one lesson's questions, two at most a round, or one whose items were all met today, a
+             third at most, shows open and deals nothing; the hub's start sheet asks the deal first) */
+          if (ctxName === 'app' && id === 'ishi') for (const s of g.sets(id, app, today, stage)) for (const L of [5, 8, 12]) if (s.open) ok(!!g.deal(id, { mode: 'set', set: s.id, stage, len: L }, app, today), where + ' set ' + s.id + ': shown open (' + s.n + ' open, ' + s.min + ' needed), it deals no round of length ' + L);
           for (const s of def.sets(c0)) { checkDeal(g, n, id, { mode: 'set', set: s.id, stage, len: 5 }, app, today, where + ' set ' + s.id); deals++; }
           if (def.warm && d > 0) { checkDeal(g, n, id, { mode: 'day', day: plan.days[d - 1].d }, app, today, where + ' day'); deals++; }
         }
@@ -526,6 +526,10 @@ function playRounds(g, n, id, stage, plan, today, label) {
   const three = open.filter((x) => pairs.slice(0, 3).indexOf(x.group) >= 0);
   const r3 = G.deal('ishi', { mode: 'set', set: three[0].set, len: 5 }, app, TODAY);
   ok(r3 && r3.items.length === 3 && new Set(r3.items.map((e) => e.item.group)).size === 3, 'ishi: a round of length 5 deals three sentences of three lessons, got ' + J(r3 && r3.items.map((e) => e.item.src)));
+  /* but three lessons deal no round of the default length (8: five sentences, four at least), so a unit opens on four:
+     every set shown open deals at every length (u3 here, on three lessons, stays shut) */
+  const shut = G.sets('ishi', app, TODAY).filter((s) => s.open && [5, 8, 12].some((L) => !G.deal('ishi', { mode: 'set', set: s.id, len: L }, app, TODAY)));
+  ok(shut.length === 0, 'ishi: every set shown open on the sample plan deals at lengths 5, 8 and 12, got ' + J(shut.map((s) => [s.id, s.n, s.min])));
   /* two weak spots of one lesson (its ★ and its x2) and one of another: they clash, so a weak round takes two, which
      is none; weakCount used to count three, and the hub and pick() offered a weak round that dealt nothing */
   const [a, b] = byLesson[pairs[0]];

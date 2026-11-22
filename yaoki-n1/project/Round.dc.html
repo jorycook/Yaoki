@@ -163,7 +163,7 @@ html:not(.yk-still) [data-yk-game] [data-yk-wave="play"] i{animation:yk-g-wave 6
 </div>
 <div data-d="act" style="display: flex; gap: 8px; flex-shrink: 0">
 <button data-k="go" onClick="{{ res.again }}" style="flex: 1 1 0; min-width: 0; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px"><span lang="ja">もう一度</span>　Again</button>
-<sc-if value="{{ res.weakOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ res.weak }}" style="flex: 1 1 0; min-width: 0; height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 16px"><span lang="ja">苦手を練習</span>　Weak spots</button></sc-if>
+<sc-if value="{{ res.weakOn }}" hint-placeholder-val="{{ false }}"><button onClick="{{ res.weak }}" style="flex: 1 1 0; min-width: 0; height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 16px"><span lang="ja">苦手を練習</span>　<span style="white-space: nowrap">Weak spots</span></button></sc-if>
 </div>
 <a href="{{ backHref }}" onClick="{{ back }}" data-k="close" style="height: 48px; flex-shrink: 0; box-sizing: border-box; border-radius: 14px; color: #1B2440; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back</a>
 </div>

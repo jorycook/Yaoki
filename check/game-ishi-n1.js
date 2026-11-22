@@ -87,11 +87,14 @@ async function playRight(page) {
     const bad = DEF.selfCheck(W.ykGames.ctx('ishi', {}, { plan: N.demo() }, TODAY));
     ok(bad.length === 0, 'selfCheck: ' + J(bad.slice(0, 4)));
     const sets = W.ykGames.sets('ishi', { plan: N.demo() }, TODAY);
-    ok(sets.length === 9 && sets[8].id === 'rv' && sets[8].open && sets[0].open && sets[2].open && sets[2].n === 6 && !sets[3].open && sets[3].need && sets[3].need.n === 5, 'sets: units u1 to u8 and rv; on the sample plan u1 open, u3 open on three lessons met (six sentences), u4 five sentences short, got ' + J(sets.map((x) => [x.id, x.n, x.open])));
-    /* a unit open on three lessons deals the shortest round (three sentences, one a lesson); five need four lessons */
+    ok(sets.length === 9 && sets[8].id === 'rv' && sets[8].open && sets[0].open && !sets[2].open && sets[2].n === 6 && sets[2].need && sets[2].need.n === 1 && !sets[3].open && sets[3].need && sets[3].need.n === 7, 'sets: units u1 to u8 and rv; on the sample plan u1 open, u3 (three lessons met, six sentences) one short of seven, u4 seven short, got ' + J(sets.map((x) => [x.id, x.n, x.open])));
+    /* three lessons (u3) deal the shortest round, three sentences, one a lesson, but not the default length's (five need
+       four lessons at least), so a unit opens at seven sentences, four lessons: every set shown open deals at every length */
     const app0 = { plan: N.demo(), mistakes: [], games: null };
     const u3 = W.ykGames.deal('ishi', { mode: 'set', set: 'u3', len: 5 }, app0, TODAY);
     ok(u3 && u3.items.length === 3 && new Set(u3.items.map((e) => e.item.group)).size === 3 && W.ykGames.deal('ishi', { mode: 'set', set: 'u3', len: 8 }, app0, TODAY) === null, 'u3 on three lessons: three sentences at length 5, none at 8, got ' + J(u3 && u3.items.map((e) => e.item.src)));
+    const shut = sets.filter((x) => x.open && [5, 8, 12].some((L) => !W.ykGames.deal('ishi', { mode: 'set', set: x.id, len: L }, app0, TODAY)));
+    ok(shut.length === 0, 'every set shown open deals a round at lengths 5, 8 and 12, got ' + J(shut.map((x) => x.id)));
   }
 
   // ---------- 1. set rv: right, a tile taken back, a slip, right after it ----------

@@ -71,11 +71,12 @@
     cacheData = data;
     return out;
   }
-  /* a unit opens with five of its sentences met: a round takes one sentence of a lesson (clash) and a lesson has two
-     (its ★ and its x2), so five is the least that always holds three lessons, the three sentences of the shortest round
-     (length 5); SPEC 3.3's min 4 could be two lessons, a unit shown open that then deals nothing. A longer round (5 or 8
-     sentences) is dealt from four lessons on: the hub's start sheet asks the deal before it offers one */
-  var UNIT_MIN = 5;
+  /* a unit opens with seven of its sentences met: a round takes one sentence of a lesson (clash) and a lesson has two
+     (its ★ and its x2), so seven is the least that always holds four lessons, and four deal a round at every length
+     (the three sentences of length 5; at 8 and 12 the engine needs four, yk-games.js dealWith). Three lessons deal only
+     the shortest round, so a unit shown open on them could not be started at the default length (8); SPEC 3.3's min 4
+     could be two lessons, which deal nothing at all */
+  var UNIT_MIN = 7;
   function setsOf(N) {
     var units = N.units || (N.bank && N.bank.units) || [];
     return units.map(function (u) { return { id: 'u' + u.n, ja: 'ユニット' + u.n + ' ' + u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: UNIT_MIN }; })
@@ -589,9 +590,8 @@
     stages: null,
     boardH: 140,
     hintAfter: HINT_AFTER,
-    /* five, eight or twelve on the length setting are four, five or eight sentences. SPEC 3.3 asks three for five, but
-       the engine deals no round of fewer than four outside the weak spots (yk-games.js dealWith, SPEC 2.3 step 6), so
-       three would never be dealt: four until the engine takes min(4, len) there */
+    /* five, eight or twelve on the length setting are three, five or eight sentences (SPEC 3.3); the engine deals a
+       round shorter than four when its length is (yk-games.js dealWith: min(4, len)) */
     lenScale: function (len) { return len <= 5 ? 3 : len <= 8 ? 5 : 8; },
     sets: function (ctx) { return setsOf(ctx.N); },
     need: function (n) { return { ja: 'あと' + n + '問で開きます', en: n + (n === 1 ? ' more question' : ' more questions') + ' to meet first' }; },
