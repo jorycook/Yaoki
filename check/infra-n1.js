@@ -148,7 +148,7 @@ async function startOver(browser) {
     await click(page, 'button:has-text("Start over")', 120);
     const t = await text(page);
     const want = app.kind === 'n1'
-      ? ['最初からやり直しますか', 'This erases your progress on this phone, and it cannot be undone', 'your plan for the exam on 6 December 2026, with 17 days stamped and 1 mini mock', '2 mistakes in the notebook', '3 kanji and 1 word written by hand', 'the games\' records', 'Your time setting stays']
+      ? ['最初からやり直しますか', 'This erases your progress on this phone, and it cannot be undone', 'your plan for the exam on 6 December 2026, with 17 days stamped and 1 mini mock', '2 mistakes in the notebook', '3 kanji and 1 word written by hand', 'the games\' records', 'Your time and game settings stay']
       : ['最初からやり直しますか', 'This erases your progress on this phone, at every level', 'your N2 plan, with 2 days done and 1 week test', '1 full mock result', '1 mistake in the notebook', '2 kanji written by hand'];
     for (const w of want) ok(t.includes(w), `${app.key}: Start over should say "${w}", got: ` + t.slice(t.indexOf('最初から'), t.indexOf('最初から') + 400));
     ok(!/today's lessons/.test(t), `${app.key}: Start over should no longer speak of "today's lessons"`);

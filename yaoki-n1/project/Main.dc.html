@@ -37,7 +37,7 @@ html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]) circle{transfor
 <div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 44px; flex-shrink: 0">
-<button aria-label="Level N1, open the menu" onClick="{{ openMenu }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 2px solid #1B2440; background: #FFFFFF; font-weight: 800; font-size: 16px">N1</button>
+<button aria-label="Level N1, open the menu" onClick="{{ menu }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 2px solid #1B2440; background: #FFFFFF; font-weight: 800; font-size: 16px">N1</button>
 <div style="flex-grow: 1"></div>
 <div role="img" aria-label="{{ stampsLabel }}" style="display: flex; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 22px; background: #FFFFFF; border: 2px solid #DDE1EC">
 <div lang="ja" style="width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C7361E; color: #C7361E; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-10deg)">済</div>
@@ -162,7 +162,7 @@ html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]) circle{transfor
 <div role="dialog" aria-modal="true" aria-label="{{ ask.en }}" style="padding: 10px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
 <div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font-size: 18px; font-weight: 800"><span lang="ja">この日を先に開く</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">{{ ask.en }}</span></h2>
+<h2 style="margin: 0; font-size: 18px; font-weight: 800"><span lang="ja">{{ ask.ja }}</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">{{ ask.en }}</span></h2>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">{{ ask.note }}</div>
 </div>
 <div style="padding: 12px 14px; border-radius: 16px; border: 2px solid #DDE1EC; background: #F4F5F9; display: flex; flex-direction: column; gap: 2px; min-width: 0">
@@ -170,9 +170,12 @@ html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]) circle{transfor
 <div lang="ja" style="font-size: 16px; font-weight: 800; line-height: 22px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere">{{ ask.title }}</div>
 <div lang="{{ ask.subLang }}" style="font-size: 12px; font-weight: 700; color: #5A6382; line-height: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere">{{ ask.sub }}</div>
 </div>
+<sc-if value="{{ ask.first }}" hint-placeholder-val="{{ false }}">
+<a href="Today.dc.html" onClick="{{ ask.first.open }}" data-yk-first="1" style="height: 48px; box-sizing: border-box; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; color: #2F4FD0; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ ask.first.ja }}</span>　{{ ask.first.en }}</a>
+</sc-if>
 <div style="display: flex; gap: 10px">
 <button onClick="{{ closeAsk }}" style="flex: 1 1 0; height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; color: #1B2440; font-weight: 800; font-size: 16px"><span lang="ja">やめる</span>　Cancel</button>
-<a href="{{ ask.href }}" onClick="{{ ask.open }}" data-press style="flex: 1 1 0; height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center"><span lang="ja">開く</span>　Open</a>
+<a href="{{ ask.href }}" onClick="{{ ask.open }}" data-press style="flex: 1 1 0; height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ ask.goJa }}</span>　{{ ask.goEn }}</a>
 </div>
 </div>
 </div>
@@ -250,6 +253,18 @@ const askAt = (i) => (e) => { if (e && e.preventDefault) e.preventDefault(); thi
 const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
 /* a day ahead of today asks first, unless it is already the opened one */
 const free = (i) => days[i].d <= t || N.done(days[i]) || (plan.open === i && opened);
+/* a week test whose week still has study days with something not taught yet asks first too, even on its own day: what
+   those days teach is in the test (p-day-3). Their places in the plan; none once the test is done or opened */
+const leftOf = (i) => (days[i] && days[i].t === 1 && !N.done(days[i]) && !(plan.open === i && opened) && N.weekLeft ? N.weekLeft(plan, Math.floor(i / 7) + 1) : []);
+/* "Day 3", "Days 3 and 5", "Days 3 to 6": the days of the week, by their place in it */
+const dayList = (list) => {
+const n = list.map((k) => (k % 7) + 1);
+const runs = [];
+n.forEach((d) => { const r = runs[runs.length - 1]; if (r && d === r[1] + 1) r[1] = d; else runs.push([d, d]); });
+const parts = [];
+runs.forEach((r) => { if (r[1] - r[0] >= 2) parts.push(r[0] + ' to ' + r[1]); else for (let d = r[0]; d <= r[1]; d++) parts.push(String(d)); });
+return (n.length === 1 ? 'Day ' : 'Days ') + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]);
+};
 
 /* what a day holds, as the callout and the sheet say it */
 const holds = (i) => {
@@ -346,6 +361,8 @@ const done = N.done(x);
 const skip = N.empty(x);
 const isHi = i === hi;
 const ok = free(i);
+/* a week test open on its day, with days of its week not taught yet: it asks first (p-day-3) */
+const left = test && ok ? leftOf(i) : [];
 const cx = isHi ? Math.min(X[j], 108) : X[j];
 const size = isHi ? 68 : test ? 60 : 52;
 const r = size / 2;
@@ -366,8 +383,8 @@ isHi, isDone: !isHi && done, isSkip: !isHi && skip,
 isOpenDay: !isHi && !done && !skip && ok && !test, isOpenTest: !isHi && !done && ok && test,
 isLock: !isHi && !done && !skip && !ok && !test, isLockTest: !isHi && !done && !ok && test,
 href: target(i) + '.dc.html',
-tap: ok ? openAt(i) : askAt(i),
-aria: name + (skip && !isHi ? ', nothing planned: its work moved to later days' : done ? (!isHi && (G.hana || {})[x.d] ? ', done, with a はなまる for its kanji recalled a day later. Open it again' : ', done. Open it again') : isHi ? ', ' + (ok ? 'open. Go to it' : 'ahead of plan. Open early') : ok ? ', open. Go to it' : ', locked. Open early'),
+tap: ok && !left.length ? openAt(i) : askAt(i),
+aria: name + (left.length ? ', open. ' + dayList(left) + ' not done yet' : skip && !isHi ? ', nothing planned: its work moved to later days' : done ? (!isHi && (G.hana || {})[x.d] ? ', done, with a hanamaru for its kanji recalled a day later. Open it again' : ', done. Open it again') : isHi ? ', ' + (ok ? 'open. Go to it' : 'ahead of plan. Open early') : ok ? ', open. Go to it' : ', locked. Open early'),
 label: !isHi,
 day: v.dow + '日目', title: v.title,
 weight: skip ? 500 : test ? 800 : 700,
@@ -445,15 +462,24 @@ let ask = null;
 const ai = this.state.ask;
 if (ai >= 0 && days[ai]) {
 const v = N.view(plan, ai);
+const ahead = !free(ai);
+/* a week test before its week is taught (p-day-3): which days are not done, what that means, and a way to the first */
+const left = leftOf(ai);
+const lead = left.length && free(left[0]) ? left[0] : -1;
+const leftLine = left.length ? dayList(left) + (left.length === 1 ? ' is' : ' are') + ' not done yet: what ' + (left.length === 1 ? 'it teaches' : 'they teach') + ' is in this test. Mistakes on it stay out of your notebook.' : '';
 ask = {
-en: 'Open day ' + v.dow + ' early?',
-note: 'It is planned for ' + N.fmt.en(v.d) + '. The rest of your plan stays as it is.',
+ja: ahead ? 'この日を先に開く' : '週テストの前に',
+en: ahead ? 'Open day ' + v.dow + ' early?' : 'Before the week test',
+note: ahead ? 'It is planned for ' + N.fmt.en(v.d) + '. The rest of your plan stays as it is.' + (leftLine ? ' ' + leftLine : '') : leftLine,
 head: '第' + v.wk + '週 ' + v.dow + '日目 · ' + v.date,
 title: v.title,
 sub: holds(ai),
 subLang: v.empty ? 'en' : 'ja',
 href: target(ai) + '.dc.html',
 open: openAt(ai),
+goJa: ahead ? '開く' : '受ける',
+goEn: ahead ? 'Open' : 'Take it',
+first: lead >= 0 ? { ja: (lead % 7 + 1) + '日目へ', en: 'Day ' + (lead % 7 + 1) + ' first', open: openAt(lead) } : null,
 };
 }
 
@@ -513,8 +539,8 @@ nodes,
 call,
 ask,
 closeAsk: () => this.setState({ ask: -1 }),
-/* the installed app hands in a menu to open from the level chip; on the canvas the chip stays a picture */
-openMenu: this.props.menu,
+/* the installed app hands in a menu (props.menu) that the level chip opens: the template reads it from the props
+   themselves, so the chip still opens the menu if this logic fails (p-day-1); on the canvas the chip stays a picture */
 /* the behind strip opens the plan itself (journey-17, design-18): the goal screen re-plans when a plan is made */
 toGoal: nav('Goal'),
 toMain: nav('Main'),

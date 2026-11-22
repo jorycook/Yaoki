@@ -124,6 +124,9 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ noClip }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45; flex-shrink: 0"><span lang="ja">音声準備中</span>　{{ noClipLine }}</div>
 </sc-if>
+<sc-if value="{{ unheard }}" hint-placeholder-val="{{ false }}">
+<div data-yk-unheard="1" style="margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45; flex-shrink: 0"><span lang="ja">音声が出ませんでした</span> · The recording did not play. Tap the play button to try again.</div>
+</sc-if>
 <sc-if value="{{ lost }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 8px; padding: 6px 6px 6px 10px; border-radius: 10px; background: #FDEBE6; display: flex; align-items: center; gap: 8px; flex-shrink: 0">
 <div style="flex-grow: 1; min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.45"><span lang="ja">音声を再生できません</span> · This recording is not on the phone yet. Connect to the internet to hear it.</div>
@@ -168,7 +171,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ !x.ok }}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Wrong" style="flex-shrink: 0; margin-top: 3px"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if>
 <div style="min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.5">
 <div style="font-weight: 800"><span lang="ja">{{ x.n }} {{ x.text }}</span><sc-if value="{{ x.mine }}" hint-placeholder-val="{{ false }}"> <span style="padding: 1px 6px; border-radius: 6px; background: #FDEBE6; font-size: 11px; white-space: nowrap">your pick</span></sc-if></div>
-<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ true }}"><div style="font-weight: 500">{{ x.note }}</div></sc-if>
+<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ true }}"><div style="font-weight: 500"><sc-for list="{{ x.note }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div></sc-if>
 </div>
 </div>
 </sc-for>
@@ -240,7 +243,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <a href="Notebook.dc.html" onClick="{{ toNotebook }}" data-press="1" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">ノートへ</span>　Back to the notebook</a>
 </sc-if>
 
-<div class="yk-sr" role="status" aria-live="polite">{{ say }}</div>
+<div class="yk-sr" role="status" aria-live="polite"><sc-for list="{{ say }}" as="w" hint-placeholder-count="0"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["answered","question","done"],"default":"answered"},"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
@@ -353,7 +356,7 @@ this.items = this.session();
 this.state = props && props.go ? this.fresh() : this.designed(props && props.view);
 }
 fresh() {
-return { i: 0, pick: null, checked: false, results: [], played: false, playing: false, progress: 0, part: -1, script: false, done: false, lost: false, say: '' };
+return { i: 0, pick: null, checked: false, results: [], played: false, playing: false, progress: 0, part: -1, script: false, done: false, lost: false, unheard: false, say: '' };
 }
 /* the designed moments: the first item answered right, a fresh question, or the outcome */
 designed(view) {
@@ -443,8 +446,9 @@ return b && b.item && Array.isArray(b.item.audio) ? b.item.audio : [];
 clipsOf(e) {
 const N = window.ykN1;
 const q = e.q;
-if (Array.isArray(q.clips) && q.clips.length) {
-const said = this.audioOf(e);
+/* the parts of the audio, where the item has them (a lesson's quick item has one clip and no parts: p-ka-9) */
+const said = Array.isArray(q.clips) && q.clips.length ? this.audioOf(e) : [];
+if (said.length) {
 return q.clips.map((key, k) => {
 const a = said[k] || { lines: [] };
 const chars = (a.lines || []).reduce((n, l) => n + N.plain(l[1]).length, 0);
@@ -453,7 +457,7 @@ return { key, part: a.part || '', ms: 600 + 150 * chars };
 }
 const replies = (q.replies || []).slice(0, 3);
 const chars = N.plain(q.ja).length + replies.reduce((a, x) => a + N.plain(x).length + 3, 0);
-return [{ key: q.clip || '', part: '', ms: 150 * chars + 600 + 1000 * replies.length }];
+return [{ key: q.clip || (Array.isArray(q.clips) && q.clips[0]) || '', part: '', ms: 150 * chars + 600 + 1000 * replies.length }];
 }
 /* the due mistakes in the notebook's order: the longest waiting first, then the most recent */
 session() {
@@ -549,11 +553,12 @@ const by = {};
 this.state.results.forEach((r, n) => { if (r && this.items[n]) by[this.items[n].m.src] = r.m; });
 return list.map((m) => (m && by[m.src] ? by[m.src] : m));
 }
-/* saved once: at the end, or when the learner leaves part way with some answers given */
+/* saved as each answer is checked (p-day-4: a reload or a phone that puts the app away keeps them), and so again at the
+   end or when the learner leaves part way: each time more answers are given than at the last save */
 store() {
 const res = this.state.results.filter(Boolean);
-if (this.stored || !res.length || !this.props.save || !this.props.app) return;
-this.stored = true;
+if (!res.length || res.length === this.stored || !this.props.save || !this.props.app) return;
+this.stored = res.length;
 /* dated today as the course has it: with a test's ykdate in force, at noon of that day (engine-13) */
 const N = window.ykN1;
 const now = Date.now();
@@ -575,7 +580,7 @@ this.store();
 toNotebook(e);
 };
 /* the one polite live region (a11y-4): the verdict, the next question, the replies opening, the outcome */
-const base = { quit, toNotebook, session: false, summary: false, none: false, say: s.say || '' };
+const base = { quit, toNotebook, session: false, summary: false, none: false, say: Array.isArray(s.say) ? s.say : runs(s.say) };
 if (!n) {
 return { ...base, none: true, barW: '0%', barLabel: 'Nothing to review', noneLine: 'Nothing in the notebook is due today. Mistakes come back after 1, 3 and 7 days.' };
 }
@@ -689,7 +694,7 @@ const lostClip = (c) => !!(snd && c && c.key && typeof snd.failed === 'function'
 const lose = () => {
 clearInterval(this.timer);
 if (snd) snd.stop();
-this.setState({ playing: false, played: false, progress: 0, part: -1, lost: true, say: '音声を再生できません · Retry' });
+this.setState({ playing: false, played: false, progress: 0, part: -1, lost: true, unheard: false, say: [{ t: '音声を再生できません', lang: 'ja' }, { t: ' · Retry', lang: undefined }] });
 };
 const play = () => {
 clearInterval(this.timer);
@@ -701,6 +706,10 @@ const has = (c) => !!(snd && c.key && snd.has(c.key));
 let mute = !(snd && clips.some(recorded) && snd.unlock() && clips.some(has));
 if (!mute) snd.ready(clips.filter(has).map((c) => c.key));
 else if (snd) snd.stop();
+/* p-ka-8: a recording that is there but does not play (it would not decode, or the sound was held back) is said under
+   the player until a play is heard; the stand-in timing stays as it was (CONTRACTS 6) */
+const silent = () => { if (!this.state.unheard && clips.some(recorded)) this.setState({ unheard: true }); };
+const spoke = () => { if (this.state.unheard) this.setState({ unheard: false }); };
 /* each part's length, fixed for this play: its clip's, or its stand-in time */
 const lens = clips.map((c) => (has(c) && snd.ms(c.key)) || c.ms);
 const total = lens.reduce((a, l) => a + l, 0) + GAP * Math.max(0, clips.length - 1);
@@ -739,14 +748,14 @@ if (sound) {
 /* with sound it keeps time with the clip itself, which may start a moment after it is asked for */
 const on = snd.on();
 const atMs = snd.at ? snd.at() : gone;
-if (on && atMs > 0) heard = true;
+if (on && atMs > 0 && !heard) { heard = true; spoke(); }
 /* the sound stopped after it had started (a call, the app put aside): stop waiting, it can be played again */
 if (heard && (!on || atMs < 0)) { snd.stop(); finish(); return; }
 /* its file could not be had, and the phone is offline: say so rather than go on in silence */
 if (!heard && lostClip(c)) { lose(); return; }
 /* it never started: a browser can hold the audio back even after a tap. Stop waiting after a second, or after
-   a few seconds where sound has come out before, and go on without sound */
-if (!heard && (!snd.has(c.key) || gone > (snd.worked && snd.worked() ? 4000 : 1200))) { sound = false; mute = true; snd.stop(); }
+   a few seconds where sound has come out before, and go on without sound, saying so (p-ka-8) */
+if (!heard && (!snd.has(c.key) || gone > (snd.worked && snd.worked() ? 4000 : 1200))) { sound = false; mute = true; snd.stop(); silent(); }
 else done = Math.max(0, atMs) / snd.ms(c.key);
 /* the clip has come to its end by itself */
 if (sound && snd.over && snd.over() >= 0) done = 1;
@@ -758,6 +767,7 @@ rest = Date.now() + GAP;
 this.setState({ progress: Math.min(1, (before + Math.min(1, done) * len) / total) });
 };
 this.setState({ playing: true, progress: 0, part: 0, lost: false });
+if (mute) silent();
 begin(0);
 this.timer = setInterval(tick, 80);
 };
@@ -797,7 +807,9 @@ this.want = 'panel';
    explanation follows in the panel */
 const full = N.plain((isNumbers ? (q.replies || q.options || [])[q.answer - 1] : q.options[q.answer - 1]) || '');
 const rightText = [...full].length > 10 ? [...full].slice(0, 9).join('') + '…' : full;
-this.setState({ checked: true, results, playing: false, say: ok ? 'せいかい Correct' : 'ちがいます · 正解は ' + q.answer + (rightText ? '. ' + rightText : '') });
+this.setState({ checked: true, results, playing: false, say: ok ? [{ t: 'せいかい', lang: 'ja' }, { t: ' Correct', lang: undefined }] : [{ t: 'ちがいます · 正解は ' + q.answer + (rightText ? '. ' + rightText : ''), lang: 'ja' }] });
+/* kept at once (p-day-4) */
+this.store();
 };
 const next = () => {
 clearInterval(this.timer);
@@ -808,7 +820,7 @@ const all = this.state.results.filter(Boolean);
 this.setState({ done: true, say: 'Review done: ' + all.filter((r) => r.right).length + ' of ' + all.length + ' right.' });
 } else {
 this.want = 'top';
-this.setState({ i: this.state.i + 1, pick: null, checked: false, played: false, playing: false, progress: 0, part: -1, script: false, lost: false, say: 'Question ' + (this.state.i + 2) + ' of ' + n });
+this.setState({ i: this.state.i + 1, pick: null, checked: false, played: false, playing: false, progress: 0, part: -1, script: false, lost: false, unheard: false, say: 'Question ' + (this.state.i + 2) + ' of ' + n });
 }
 };
 return {
@@ -884,7 +896,7 @@ pickLabel: pick ? labels[pick - 1] || '' : '',
 /* the replies, said after the line: a lesson's with a note on each, a mock's as its choices */
 replies: (isNumbers ? (q.replies || q.options || []).slice(0, isGist ? 4 : 3) : []).map((text, k) => {
 const note = (q.notes || [])[k] || '';
-return { n: k + 1, text: N.plain(text), note, hasNote: !!note, ok: k + 1 === q.answer, mine: wrong && pick === k + 1 };
+return { n: k + 1, text: N.plain(text), note: runs(note), hasNote: !!note, ok: k + 1 === q.answer, mine: wrong && pick === k + 1 };
 }),
 hasScript: script.length > 0,
 script,
@@ -898,6 +910,7 @@ hasParts: clips.length > 1,
 parts: clips.map((c, k) => ({ ja: (PART[c.part] || { ja: '音声' }).ja, bg: s.playing && k === s.part ? '#2F4FD0' : '#EEF0F6', ink: s.playing && k === s.part ? '#FFFFFF' : '#5A6382' })),
 partsLabel: 'In turn: ' + clips.map((c) => (PART[c.part] || { en: 'a part' }).en).join(', '),
 noClip,
+unheard: isListen && !!s.unheard && !s.lost,
 noClipLine: clips.every((c) => !recorded(c)) ? 'No recording of this yet: the bar runs for about as long as it would take.' : 'Part of this has no recording yet: the bar runs for about as long as it would take.',
 playBg: s.playing ? '#F2B43A' : '#2F4FD0',
 playInk: s.playing ? '#1B2440' : '#FFFFFF',

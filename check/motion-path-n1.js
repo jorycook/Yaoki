@@ -340,7 +340,8 @@ async function m9(browser) {
   let page = await open(browser, 'screen=Main&plan=demo&day=17&ykdate=2026-10-14&games=' + enc({ hana: { '2026-10-10': 1 } }));
   let s = await pieces(page);
   const d3 = s.nodes.find((n) => n.aria.startsWith('Day 3 of week 3'));
-  ok(!!d3 && d3.hana && /はなまる/.test(d3.aria) && /, done/.test(d3.aria), 'day 16 (day 3 of week 3) should show its はなまる and say so: ' + J(d3));
+  /* its name says so in English, as the hub names a はなまる (hanamaru): no Japanese inside an English name (K3) */
+  ok(!!d3 && d3.hana && /hanamaru/.test(d3.aria) && /, done/.test(d3.aria), 'day 16 (day 3 of week 3) should show its はなまる and say so: ' + J(d3));
   ok(s.nodes.filter((n) => n.hana).length === 1 && s.cells[2] && s.cells[2].hana && s.cells.filter((c) => c.hana).length === 1 && s.cells[2].t === '済', 'only day 16 has the badge, on the path and the card, beside its 済: ' + J(s.cells));
   await look(page, 'hanamaru');
   await page.close();

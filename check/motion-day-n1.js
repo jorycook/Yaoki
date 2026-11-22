@@ -488,7 +488,12 @@ async function weekFixes(browser) {
     await runTest(page, list, (k) => k % 7 === 3, async (k) => { if (k === 0) first = await text(page); });
     ok(first && first.includes('1 / ' + n) && /(\d+):\d\d/.test(first), 'journey-1: the progress should read 1 / ' + n);
     const right = list.filter((x, k) => k % 7 !== 3).length;
-    ok((await page.locator('h1').first().textContent()) === String(right) && await has(page, '/ ' + n) && await has(page, (n - right) + ' mistakes went into your notebook'), 'journey-1: the result should hold all ' + n + ' questions');
+    /* what goes into the notebook: the misses on what the plan has taught (p-day-3: the sample plan has done only its
+       first 17 days, and a miss on a later day's item stays out of it) */
+    const isNew = N.unmet(q);
+    const filed = list.filter((x, k) => k % 7 === 3 && !isNew(x.src)).length;
+    const saved = filed === 1 ? '1 mistake went into your notebook' : filed ? filed + ' mistakes went into your notebook' : 'Nothing went into your notebook.';
+    ok((await page.locator('h1').first().textContent()) === String(right) && await has(page, '/ ' + n) && await has(page, saved), 'journey-1: the result should hold all ' + n + ' questions, and say what went into the notebook (' + saved + ')');
     const kept = (await shell(page)).plan;
     ok(kept && kept.days[i].p && kept.days[i].p.v === 1 && kept.tests && kept.tests['r' + i] && kept.tests['r' + i].of === n, 'journey-1: the review should be saved on its day');
     await look(page, 'week-review-' + n);

@@ -46,6 +46,9 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <svg viewBox="0 0 100 100" width="64" height="64" role="img" aria-label="Yaoki, a daruma with one eye painted" style="flex-shrink: 0"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></svg>
 </div>
 
+<sc-if value="{{ hasLeft }}" hint-placeholder-val="{{ false }}">
+<div data-yk-left="1" style="margin-top: 12px; padding: 9px 12px; border-radius: 14px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45; flex-shrink: 0"><span lang="ja" style="font-weight: 800">未習</span>　{{ leftLine }}</div>
+</sc-if>
 <div style="margin-top: 14px; padding: 2px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; flex-direction: column; flex-shrink: 0">
 <sc-for list="{{ secs }}" as="p" hint-placeholder-count="2">
 <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: {{ p.rule }}">
@@ -145,7 +148,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <div style="margin-top: 14px; padding: 10px 14px; border-radius: 16px; background: #FDEBE6; display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: {{ card.wrap }}">
 <sc-if value="{{ card.full }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="flex-basis: 100%; display: flex; gap: 8px"><sc-for list="{{ card.cells }}" as="c" hint-placeholder-count="7"><div lang="ja" style="width: 34px; height: 34px; box-sizing: border-box; border: 2.5px solid #C7361E; background: #FFFFFF; color: #C7361E; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: {{ c.radius }}; transform: rotate({{ c.rot }}deg); animation: {{ c.anim }}">済</div></sc-for></div></sc-if>
-<sc-if value="{{ !card.full }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #C7361E; color: #C7361E; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-8deg); flex-shrink: 0">済</div></sc-if>
+<sc-if value="{{ card.badge }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #C7361E; color: #C7361E; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-8deg); flex-shrink: 0">済</div></sc-if>
 <div style="font-size: 13px; font-weight: 800"><span lang="ja">{{ card.ja }}</span>　{{ card.en }}</div>
 </div>
 
@@ -192,7 +195,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: linear-gradient(rgba(244, 245, 249, 0), #F4F5F9); pointer-events: none"></div>
 </div>
 
-<a href="Main.dc.html" onClick="{{ toMain }}" data-press="1" style="margin-top: 10px; height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ onward.ja }}</span>　{{ onward.en }}</a>
+<a href="{{ onward.href }}" onClick="{{ onward.tap }}" data-press="1" style="margin-top: 10px; height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ onward.ja }}</span>　{{ onward.en }}</a>
 </sc-if>
 
 <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
@@ -221,7 +224,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 </sc-if>
 
-<div class="yk-sr" role="status" aria-live="polite">{{ say }}</div>
+<div class="yk-sr" role="status" aria-live="polite"><sc-for list="{{ say }}" as="w" hint-placeholder-count="0"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["intro","question","result"],"default":"intro"},"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
@@ -278,14 +281,72 @@ const RULES = [
 const UNTIMED = { ja: '時間', en: 'No clock: take the time you need. The test ends when you finish.' };
 const DONE_LOOK = { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer' };
 const IDLE_LOOK = { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default' };
+/* K6: a finished run, kept for the visit (never saved) while the learner practises its weak spot in a game from the
+   result (苦手をゲームで): { key, i, qs, answers, t, after, g }. Back from that round, the test opens on this result
+   again, not on its intro. Any other way out of the test lets it go */
+let KEPT = null;
+/* a line for the live region in runs, its Japanese marked (K3) */
+const ja = (t) => ({ t, lang: 'ja' });
+const en = (t) => ({ t, lang: undefined });
+/* "Day 3", "Days 3 and 5", "Days 3 to 6": the days of a week, by their places in the plan */
+const dayList = (list) => {
+const n = list.map((k) => (k % 7) + 1);
+const spans = [];
+n.forEach((d) => { const r = spans[spans.length - 1]; if (r && d === r[1] + 1) r[1] = d; else spans.push([d, d]); });
+const parts = [];
+spans.forEach((r) => { if (r[1] - r[0] >= 2) parts.push(r[0] + ' to ' + r[1]); else for (let d = r[0]; d <= r[1]; d++) parts.push(String(d)); });
+return (n.length === 1 ? 'Day ' : 'Days ') + (parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0]);
+};
 class Component extends DCLogic {
 constructor(props) {
 super(props);
 /* page: intro, ask or done; i: the question shown; answers: the option picked for each (1 to 4); t: seconds left.
    Inside the app the test waits on its intro; on its own the artboard shows a designed moment */
+const kept = KEPT;
+KEPT = null;
+/* K6: back from the game the result offered, for this very run (the round asked for by this test, for its day): the
+   result again, as it was, with its questions as they were asked and its answers */
+const at = props && props.go && kept ? this.where() : null;
+const G = window.ykGames;
+let now = null;
+try { now = kept && G ? G.games((props && props.app) || {}).now : null; } catch (e) { now = null; }
+if (kept && at && at.ok && kept.key === at.key && kept.i === at.i && now && now.from === 'WeekTest' && now.g === kept.g) {
+this.qs = kept.qs;
+this.after = kept.after;
+this.ended = true;
+this.back = true;
+this.state = { page: 'done', i: Math.max(0, kept.qs.length - 1), answers: kept.answers, t: kept.t, quit: false, say: '' };
+} else {
 this.state = props && props.go
 ? { page: 'intro', i: 0, answers: [], t: this.total(), quit: false, say: '' }
 : this.designed(props && props.view);
+}
+}
+componentDidMount() {
+/* back from the game: the result shows at rest, its moments not played again */
+if (this.back) this.rest();
+}
+/* every moment of the result brought to its end at once (design-6) */
+rest() {
+try {
+const host = this.__host && this.__host.base;
+(host && host.getAnimations ? host.getAnimations({ subtree: true }) : []).forEach((a) => {
+const tm = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+if (tm && tm.iterations !== Infinity && a.playState === 'running') a.finish();
+});
+} catch (e) { /* nothing to bring to an end */ }
+}
+/* the plan as it stands: the app's, or the sample plan on the canvas */
+planNow() {
+const at = this.where();
+const app = (this.props && this.props.app) || {};
+return app.plan && app.plan.days && app.plan.days[at.i] ? app.plan : at.plan;
+}
+/* what this run asks that the plan has not taught yet (n1.js unmet, p-day-3): src -> true, worked out once */
+isNew(src) {
+const N = window.ykN1;
+if (!this.unmetOf) this.unmetOf = N && N.unmet && this.planNow() ? N.unmet(this.planNow()) : () => false;
+return this.unmetOf(src);
 }
 /* the clock's setting (a11y-10): app.prefs.time, 1 (as the clock always was), 1.5, 2, or 0 for no clock */
 factor() {
@@ -372,6 +433,8 @@ this.setState(this.designed(this.props.view));
 }
 componentWillUnmount() {
 clearInterval(this.timer);
+/* K6: the run is kept only on the way to the game its result offered */
+if (!this.toGame) KEPT = null;
 }
 /* the clock follows real time, so it keeps running when the app is put aside. With no clock it counts the time
    taken, and nothing ends by time */
@@ -397,7 +460,7 @@ const t = Math.max(0, Math.ceil((this.ends - now) / 1000));
 if (t <= 0) this.finish(0);
 else if (t !== this.state.t) {
 /* half a minute left: said once to a screen reader (never each second) */
-if (t <= 30 && sec > 30 && !this.warned) { this.warned = true; this.setState({ t, say: '残り30秒 30 seconds left' }); }
+if (t <= 30 && sec > 30 && !this.warned) { this.warned = true; this.setState({ t, say: [ja('残り30秒'), en(' 30 seconds left')] }); }
 else this.setState({ t });
 }
 }, 200);
@@ -420,16 +483,18 @@ clearInterval(this.timer);
 const N = window.ykN1;
 const qs = this.questions();
 const answers = this.state.answers;
+/* a miss on what the plan has not taught yet (a study day of the week not done: p-day-3) is not a mistake to keep */
 if (this.props.miss) {
 qs.forEach((q, n) => {
-if (answers[n] !== q.answer) this.props.miss({ src: q.src, wrong: answers[n] ? N.plain(q.options[answers[n] - 1]) : '無解答' });
+if (answers[n] !== q.answer && !this.isNew(q.src)) this.props.miss({ src: q.src, wrong: answers[n] ? N.plain(q.options[answers[n] - 1]) : '無解答' });
 });
 }
 const score = qs.filter((q, n) => answers[n] === q.answer).length;
 this.after = this.kept(score, qs.length);
 if (this.after.live && this.props.save) this.props.save({ plan: this.after.plan });
 const up = this.timed() && t <= 0;
-this.setState({ page: 'done', t, quit: false, say: (up ? '時間切れ Time is up. ' : '') + score + ' of ' + qs.length + ' right.' });
+const told = score + ' of ' + qs.length + ' right.';
+this.setState({ page: 'done', t, quit: false, say: up ? [ja('時間切れ'), en(' Time is up. ' + told)] : [en(told)] });
 }
 /* the underlined part of a sentence with no 【】: the longest start of the word found in it, with up to as many
    kana after it as the word has left (目論む in 目論んで) */
@@ -519,8 +584,9 @@ const base = {
 toMain: nav('Main'),
 intro: false, asking: false, done: false, none: false, quitOpen: false,
 head: '', q: {}, opts: [], secs: [], rules: [], areas: [], rows: [],
-/* the one polite live region (a11y-4): the question reached, half a minute left, the outcome */
-say: s.say || '',
+/* the one polite live region (a11y-4): the question reached, half a minute left, the outcome; in runs, its Japanese
+   marked (K3) */
+say: Array.isArray(s.say) ? s.say : runs(s.say),
 };
 const head = !at.ok ? '週テスト' : at.test ? '第' + at.wk + '週 · 週テスト' : '総復習 · ' + at.date;
 if (!N || !total) {
@@ -553,15 +619,24 @@ secs.push({ n: secs.length + 1, ja: SECS[sec].ja, en: parts.filter((p) => p[0] !
 });
 const last = cur && cur.tests ? cur.tests[at.key] : null;
 const again = !!(last && last.of);
+/* p-day-3: questions on what the plan has not taught yet (a study day of the week not done), said before it starts */
+const fresh = qs.filter((q) => this.isNew(q.src)).length;
+const left = at.test && N.weekLeft ? N.weekLeft(cur, at.wk) : [];
+const leftLine = !fresh ? '' : (left.length ? dayList(left) + (left.length === 1 ? ' is' : ' are') + ' not done yet: ' + fresh + ' of these ' + total + ' questions ' + (fresh === 1 ? 'is' : 'are') + ' on what ' + (left.length === 1 ? 'it teaches' : 'they teach') : fresh + ' of these ' + total + ' questions ' + (fresh === 1 ? 'is' : 'are') + ' on what is not taught yet') + '. Mistakes on ' + (fresh === 1 ? 'it' : 'those') + ' stay out of your notebook; the others go in, each with its explanation.';
 return {
 ...base,
 intro: true,
+hasLeft: !!leftLine,
+leftLine,
 head,
 kindJa: at.test ? '週テスト' : '総復習',
 kindEn: at.test ? 'WEEK TEST' : 'MIXED REVIEW',
 /* about how long it takes: the time allowed, or with no clock about a minute a question */
 introTitle: total + '問・' + (timed ? '約' + Math.round(T / 60) + '分' : '時間制限なし'),
-introLine: at.test && !at.mixed
+/* with the note on what is not taught yet, a shorter line, so the intro keeps to the frame */
+introLine: leftLine
+? (at.test && !at.mixed ? 'Week ' + at.wk + "'s kanji, words and grammar, then a few questions from N2 to N4." : 'Kanji, words and grammar from everything so far, with questions from N2 to N4.')
+: at.test && !at.mixed
 ? 'Week ' + at.wk + "'s kanji, words and grammar as the exam asks them, then a few questions from N2 to N4. Some come back, missed ones first."
 : at.test
 ? 'Week ' + at.wk + ' had nothing new, so this test mixes kanji, words and grammar from everything so far, with questions from N2 to N4.'
@@ -571,7 +646,8 @@ timed,
 timeAllowed: fmt(T),
 timeX: TIME_X[factor] || '',
 timeSub: TIME_SUB[factor],
-rules: timed ? RULES : RULES.map((r) => (r.ja === '時間' ? UNTIMED : r)),
+/* the note says what goes to the notebook: its rule is left out then, and with the last run's line too, the hints' */
+rules: (timed ? RULES : RULES.map((r) => (r.ja === '時間' ? UNTIMED : r))).filter((r) => !leftLine || (r.ja !== '結果' && !(again && r.ja === 'ヒント'))),
 hasLast: again,
 lastLine: again ? 'Last time: ' + last.score + ' of ' + last.of + (last.at ? ', on ' + N.fmt.short(last.at) : '') + '. A new run replaces it.' : '',
 startJa: again ? 'もう一度' : 'はじめる',
@@ -678,7 +754,17 @@ const gameId = weak ? GAME_OF[weak.type] : '';
 let game = null;
 if (gameId && G) {
 try {
-if (G.open(gameId, app, N.today())) game = { tap: (e) => { if (window.ykGames.play(this.props, { g: gameId, mode: 'mix' }, 'WeekTest')) e.preventDefault(); } };
+if (G.open(gameId, app, N.today())) {
+game = {
+tap: (e) => {
+/* K6: this run is kept for the visit, so the way back from the round opens on this result */
+KEPT = { key: at.key, i: at.i, qs, answers: this.state.answers.slice(), t: this.state.t, after: this.after, g: gameId };
+this.toGame = true;
+if (window.ykGames.play(this.props, { g: gameId, mode: 'mix' }, 'WeekTest')) e.preventDefault();
+else { KEPT = null; this.toGame = false; }
+},
+};
+}
 } catch (e) { game = null; }
 }
 const areas = [];
@@ -705,9 +791,11 @@ qs.forEach((q, n) => {
 if (right[n]) return;
 const a = s.answers[n];
 const yours = a ? N.plain(q.options[a - 1]) : '無解答';
-const title = (n + 1) + ' · ' + q.type + (q.review ? ' · ' + q.level : '');
+/* 未習: on what was not taught yet, so not put in the notebook (p-day-3) */
+const title = (n + 1) + ' · ' + q.type + (q.review ? ' · ' + q.level : '') + (this.isNew(q.src) ? ' · 未習' : '');
 rows.push({
 title,
+fresh: this.isNew(q.src),
 yours: 'あなたの答え：' + yours,
 /* a short answer sits beside the title, a long one (a sentence, a long reading) on its own line */
 inline: title.length + yours.length <= 16,
@@ -715,6 +803,7 @@ full: this.full(q),
 why: runs(q.why),
 });
 });
+const filed = rows.filter((r) => !r.fresh).length;
 /* the stamps of the week once this run is kept */
 const after = (this.after && this.after.plan) || cur;
 const from = (at.wk - 1) * 7;
@@ -727,7 +816,18 @@ const full = stamped === week.length;
 const filled = (p) => { const w = p && p.days ? p.days.slice(from, from + 7) : []; return w.length === 7 && w.every((x) => N.done(x) || N.empty(x)) && w.some((x) => N.done(x)); };
 const fills = !!this.after && filled(after) && !filled(this.after.before);
 const nextWk = Math.floor(N.current(after) / 7) + 1;
-const onward = at.test && !fills && nextWk > at.wk && N.diff(N.today(), after.exam) > 0 ? { ja: '第' + nextWk + '週へ', en: 'On to week ' + nextWk } : { ja: 'とじる', en: 'Close' };
+/* p-day-8: a review day whose reading or listening is still to do after its mixed review: the card says what is left
+   to stamp the day (no 済 there), and the way on is back to the day */
+const day = after.days[at.i];
+const dp = (day && day.p) || {};
+const owed = !at.test && day && day.t === 2 && !N.done(day) && dp.v
+? [day.r >= 0 && N.readings[day.r] && !(dp.r >= 1) ? 'the reading' : '', day.l >= 0 && N.listenings[day.l] && !(dp.l >= 1) ? 'the listening' : ''].filter(Boolean)
+: [];
+const dow = (at.i % 7) + 1;
+const isToday = day && day.d === N.today();
+const onward = owed.length
+? { ja: isToday ? '今日へ' : dow + '日目へ', en: isToday ? 'Back to today' : 'Back to day ' + dow, href: 'Today.dc.html', tap: nav('Today') }
+: at.test && !fills && nextWk > at.wk && N.diff(N.today(), after.exam) > 0 ? { ja: '第' + nextWk + '週へ', en: 'On to week ' + nextWk, href: 'Main.dc.html', tap: nav('Main') } : { ja: 'とじる', en: 'Close', href: 'Main.dc.html', tap: nav('Main') };
 const timeUp = timed && s.t <= 0;
 /* M10: a はなまる draws itself round the stamp at よくできました (80% or more); the stamp moves in from the corner to make
    room for it inside the scrolling result */
@@ -745,24 +845,19 @@ used: !timed ? 'Took ' + fmt(s.t) : timeUp ? 'Time ran out at ' + fmt(T) : fmt(M
 usedX: timed && TIME_X[factor] ? '（' + TIME_X[factor] + '）' : '',
 usedTail: (timed ? '' : ' · no clock') + ' · no hints',
 usedInk: timeUp ? '#C7361E' : '#5A6382',
-stamp: { a: stamp.a, b: stamp.b, aria: 'Stamp: ' + stamp.en + (hana ? ', with a はなまる' : '') },
+stamp: { a: stamp.a, b: stamp.b, aria: 'Stamp: ' + stamp.en + (hana ? ', with a hanamaru' : '') },
 hana,
 hanaRoom: hana ? '20px 20px 0 0' : '0',
-card: { ja: full ? 'スタンプカード完成！' : 'スタンプ', en: 'Week ' + at.wk + ': ' + stamped + ' of ' + week.length, full, wrap: full ? 'wrap' : 'nowrap', cells },
+card: owed.length
+? { ja: 'あと少し', en: (owed.length > 1 ? 'The reading and the listening are' : owed[0][0].toUpperCase() + owed[0].slice(1) + ' is') + ' left to stamp day ' + dow + '.', full: false, badge: false, wrap: 'nowrap', cells: [] }
+: { ja: full ? 'スタンプカード完成！' : 'スタンプ', en: 'Week ' + at.wk + ': ' + stamped + ' of ' + week.length, full, badge: !full, wrap: full ? 'wrap' : 'nowrap', cells },
 areas,
 /* a tap on the result brings every moment of it to its end at once (design-6) */
-skip: () => {
-try {
-const host = this.__host && this.__host.base;
-(host && host.getAnimations ? host.getAnimations({ subtree: true }) : []).forEach((a) => {
-const tm = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
-if (tm && tm.iterations !== Infinity && a.playState === 'running') a.finish();
-});
-} catch (e) { /* nothing to bring to an end */ }
-},
+skip: () => this.rest(),
 hasWrong: rows.length > 0,
 rows,
-savedLine: rows.length === 1 ? '1 mistake went into your notebook, with its explanation.' : rows.length + ' mistakes went into your notebook, each with its explanation.',
+/* what went into the notebook: the misses on what was taught (p-day-3) */
+savedLine: (filed === 0 ? 'Nothing went into your notebook.' : filed === 1 ? '1 mistake went into your notebook, with its explanation.' : filed + ' mistakes went into your notebook, each with its explanation.') + (rows.length > filed ? ' ' + (rows.length - filed === 1 ? 'The one on what is not taught yet stays out of it.' : 'The ' + (rows.length - filed) + ' on what is not taught yet stay out of it.') : ''),
 onward,
 };
 }

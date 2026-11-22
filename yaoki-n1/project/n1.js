@@ -246,11 +246,15 @@
   function started(x) { var p = x && x.p; return !!(p && (p.g || p.k || p.r || p.l || p.t || p.v || p.ks >= 2 || (p.kq && Array.isArray(p.kq.m) && p.kq.m.length))); }
 
   /* a kept day not finished gives back what was not done, to be laid out again. A lesson started on it (p.g 1 or 2)
-     goes with its steps: carry gets { g, pg }, and the steps move to the day the lesson lands on (engine-4) */
+     goes with its steps: carry gets { g, pg }, and the steps move to the day the lesson lands on (engine-4), with its
+     place in the drills (Drill's gn and gd), so its drills open where they were left (p-day-7) */
   function giveBack(x, carry) {
     var p = x.p || (x.p = {});
     if (!(p.g >= 3)) {
-      if (x.g >= 0 && p.g >= 1) { if (carry) carry.push({ g: x.g, pg: p.g }); delete p.g; }
+      if (x.g >= 0 && p.g >= 1) {
+        if (carry) carry.push({ g: x.g, pg: p.g, gn: p.gn, gd: p.gd });
+        delete p.g; delete p.gn; delete p.gd;
+      }
       x.g = -1;
     }
     if (!p.r) x.r = -1;
@@ -327,8 +331,15 @@
     });
     var cov = fill(free, left, pace);
     free.forEach(function (x) { x.p = {}; x.laid = 1; });
-    /* a lesson given back part-way keeps its steps on the day it now falls on */
-    carry.forEach(function (c) { free.forEach(function (x) { if (x.t === 0 && x.g === c.g) x.p.g = Math.max(x.p.g || 0, c.pg); }); });
+    /* a lesson given back part-way keeps its steps on the day it now falls on, and its place in the drills */
+    carry.forEach(function (c) {
+      free.forEach(function (x) {
+        if (x.t !== 0 || x.g !== c.g) return;
+        x.p.g = Math.max(x.p.g || 0, c.pg);
+        if (c.gn != null) x.p.gn = c.gn;
+        if (c.gd != null) x.p.gd = c.gd;
+      });
+    });
     rest.forEach(function (x) { delete x.kept; });
     var days = keep.concat(rest);
     var sum = function (key) { var c = 0; days.forEach(function (x) { if (x.t === 0) c += key === 'k' || key === 'w' ? x[key].length : x[key] >= 0 ? 1 : 0; }); return c; };
@@ -454,12 +465,17 @@
     var wk = Math.floor(i / 7) + 1;
     var dow = (i % 7) + 1;
     var p = x.p || {};
+    /* a lesson, kanji or word this bank does not have (a plan saved against another bank; yk-app.js drops them when it
+       reads a plan) is left out here too, so no screen looks up one that is not there (p-day-1) */
+    var lesson = x.g >= 0 && LESSONS[x.g] ? LESSONS[x.g] : null;
+    var ki = (x.k || []).filter(function (k) { return !!B.kanji[k]; });
+    var wi = (x.w || []).filter(function (w) { return !!word(w); });
     var v = {
       i: i, d: x.d, wk: wk, dow: dow, kind: ['study', 'test', 'review'][x.t], p: p, empty: empty(x),
       date: fmt.md(x.d), done: done(x), started: started(x),
-      grammar: x.g >= 0 ? LESSONS[x.g] : null, gi: x.g,
-      kanji: (x.k || []).map(function (k) { return B.kanji[k]; }), ki: x.k || [],
-      words: (x.w || []).map(word), wi: x.w || [],
+      grammar: lesson, gi: lesson ? x.g : -1,
+      kanji: ki.map(function (k) { return B.kanji[k]; }), ki: ki,
+      words: wi.map(word), wi: wi,
       reading: x.r >= 0 ? reading(x.r) : null, ri: x.r,
       listening: x.l >= 0 ? listening(x.l) : null, li: x.l,
     };
@@ -469,17 +485,18 @@
     if (x.t === 2) { if (v.reading) v.reading.again = true; if (v.listening) v.listening.again = true; }
     return v;
   }
-  /* the theme of a week: the grammar unit most of its lessons come from */
+  /* the theme of a week: the grammar unit most of its lessons come from (a lesson the bank does not have counts for
+     none, p-day-1) */
   function weekTheme(plan, wk) {
     var count = {};
     var best = null;
     for (var i = (wk - 1) * 7; i < Math.min(plan.days.length, wk * 7); i++) {
       var x = plan.days[i];
-      if (x.t === 0 && x.g >= 0) { var u = LESSONS[x.g].unit; count[u] = (count[u] || 0) + 1; if (!best || count[u] > count[best]) best = u; }
+      if (x && x.t === 0 && x.g >= 0 && LESSONS[x.g] && B.units[LESSONS[x.g].unit - 1]) { var u = LESSONS[x.g].unit; count[u] = (count[u] || 0) + 1; if (!best || count[u] > count[best]) best = u; }
     }
     if (best) return B.units[best - 1];
     var anyReview = false;
-    for (var j = (wk - 1) * 7; j < Math.min(plan.days.length, wk * 7); j++) if (plan.days[j].t === 2) anyReview = true;
+    for (var j = (wk - 1) * 7; j < Math.min(plan.days.length, wk * 7); j++) if (plan.days[j] && plan.days[j].t === 2) anyReview = true;
     return anyReview ? { ja: '総復習', en: 'Review before the exam' } : { ja: '漢字・語彙', en: 'Kanji and words' };
   }
 
@@ -800,6 +817,44 @@
   /* a week with (almost) nothing new: its test is a mixed review. The same as weekTest(plan, wk).length < 6 */
   function weekMixed(plan, wk) { return weekOwn(plan, wk) + Math.min(RVN.week, POOL.length) < 6; }
 
+  /* not taught yet (p-day-3): a study day's kanji and words until its kanji and words lesson is done or has reached its
+     quiz (every kanji and word shown: Scene's furthest step, ks 4), its lesson until the teaching pages are read (g 1).
+     The week test asks the week's kanji, words and lessons whether or not their days are done */
+  function unmetK(p) { return !(p.k >= 1 || p.ks >= 4); }
+  function unmetG(p) { return !(p.g >= 1); }
+  /* the study days of week wk whose kanji, words or lesson are not taught yet (empty days left out): a week test taken
+     before them asks about what they have not taught. Their places in the plan, in order */
+  function weekLeft(plan, wk) {
+    var out = [];
+    var days = (plan && plan.days) || [];
+    for (var i = (wk - 1) * 7; i < Math.min(days.length, wk * 7); i++) {
+      var x = days[i];
+      if (!x || x.t !== 0 || empty(x)) continue;
+      var p = x.p || {};
+      var kw = ((x.k || []).length || (x.w || []).length) && unmetK(p);
+      if (kw || (x.g >= 0 && LESSONS[x.g] && unmetG(p))) out.push(i);
+    }
+    return out;
+  }
+  /* a test of a question's name (src): true when it asks about a kanji, a word or a lesson the plan lays out on a study
+     day where it is not taught yet. A test's miss on one is not a mistake to keep in the notebook (p-day-3) */
+  function unmet(plan) {
+    var k = {}, w = {}, g = {};
+    ((plan && plan.days) || []).forEach(function (x) {
+      if (!x || x.t !== 0) return;
+      var p = x.p || {};
+      if (unmetK(p)) { (x.k || []).forEach(function (i) { k[i] = 1; }); (x.w || []).forEach(function (i) { w[i] = 1; }); }
+      if (x.g >= 0 && unmetG(p)) g[x.g] = 1;
+    });
+    return function (src) {
+      var s = String(src || '').split('.');
+      if (s[0] === 'k' && s.length === 3) return !!k[+s[1]];
+      if (s[0] === 'w' && s.length >= 2) { var wi = s.length > 2 ? wordIndex(s[1], +s[2]) : +s[1]; return wi >= 0 && !!w[wi]; }
+      if (s[0] === 'g' && s.length === 3) { var li = lessonIndex(s[1]); return li >= 0 && !!g[li]; }
+      return false;
+    };
+  }
+
   /* the week test: the week's kanji words, its words' questions, its grammar exam-style questions and four review
      questions of the earlier levels, in that order (文字・語彙, 文法, 復習), about twenty-six in all.
      mistakes (optional, app.mistakes; journey-6): what the learner missed of the week comes first in its part: a missed
@@ -1026,6 +1081,8 @@
     grammarQ: grammarQ,
     weekTest: weekTest,
     weekMixed: weekMixed,
+    weekLeft: weekLeft,
+    unmet: unmet,
     reviewQuiz: reviewQuiz,
     testFor: testFor,
     reviewAt: reviewAt,
