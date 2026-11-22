@@ -10,6 +10,14 @@ PROJECT="$HERE/../yaoki/project"
 RUNTIME="$HERE/../artifact-files/628b3861-d421-42e3-bf73-3108792aff8d/artifact-type/dc-runtime.js"
 SITE="$HERE/site"
 PORT="${PORT:-8765}"
+# TShell for N1: the prototype frame (App) with its starting state taken from the address, as the app's test mode takes it:
+# plan=demo (the sample plan) or the plan itself, day=n opens that day, games= the games' records, prefs= the app's settings
+n1_tshell() {
+  sed "s#this.state = { screen: 'Goal', g: 0, k: 0, r: 0, mistakes: \[\], rev: null, mock: null, plan: null, wrote: '', wroteWords: \[\], games: null, prefs: { time: 1 } };#const q = new URLSearchParams(location.search); const plan = q.get('plan') === 'demo' ? window.ykN1.demo() : JSON.parse(q.get('plan') || 'null'); if (plan \&\& q.has('day')) plan.open = +q.get('day'); this.state = { screen: q.get('screen') || 'Goal', g: 0, k: 0, r: 0, mistakes: JSON.parse(q.get('m') || '[]'), rev: JSON.parse(q.get('rev') || 'null'), mock: JSON.parse(q.get('mock') || 'null'), plan, wrote: q.get('wrote') || '', wroteWords: JSON.parse(q.get('words') || '[]'), games: JSON.parse(q.get('games') || 'null'), prefs: JSON.parse(q.get('prefs') || 'null') || { time: 1 } };#" "$1" > "$2"
+  grep -q "games: JSON.parse(q.get('games') || 'null')" "$2" || echo "WARNING: TShell patch did not apply"
+}
+# --tshell <App.dc.html> <out>: only that patch, without the canvas runtime (check/games-hub-n1.js checks it this way)
+if [ "$1" = "--tshell" ]; then n1_tshell "$2" "$3"; exit 0; fi
 rm -rf "$SITE"
 mkdir -p "$SITE/fonts"
 cp "$PROJECT"/*.dc.html "$SITE"/
@@ -18,10 +26,9 @@ cp "$PROJECT"/*.js "$SITE"/ 2>/dev/null || true
 [ -d "$PROJECT/audio" ] && cp -r "$PROJECT/audio" "$SITE/audio"
 cp "$RUNTIME" "$SITE/support.js"
 # TShell: the prototype frame with its starting state taken from the URL, for testing mid-flow states
-# For N1 the plan comes from the address too, as in the app's test mode: plan=demo (the sample plan) or the plan itself, day=n opens that day
+# For N1 the plan, the games' records and the settings come from the address too, as in the app's test mode (n1_tshell above)
 if [ -f "$SITE/App.dc.html" ] && [ "$LEVEL" = "N1" ]; then
-  sed "s#this.state = { screen: 'Goal', g: 0, k: 0, r: 0, mistakes: \[\], rev: null, mock: null, plan: null, wrote: '', wroteWords: \[\] };#const q = new URLSearchParams(location.search); const plan = q.get('plan') === 'demo' ? window.ykN1.demo() : JSON.parse(q.get('plan') || 'null'); if (plan \&\& q.has('day')) plan.open = +q.get('day'); this.state = { screen: q.get('screen') || 'Goal', g: 0, k: 0, r: 0, mistakes: JSON.parse(q.get('m') || '[]'), rev: JSON.parse(q.get('rev') || 'null'), mock: JSON.parse(q.get('mock') || 'null'), plan, wrote: q.get('wrote') || '', wroteWords: JSON.parse(q.get('words') || '[]') };#" "$SITE/App.dc.html" > "$SITE/TShell.dc.html"
-  grep -c "URLSearchParams" "$SITE/TShell.dc.html" >/dev/null || echo "WARNING: TShell patch did not apply"
+  n1_tshell "$SITE/App.dc.html" "$SITE/TShell.dc.html"
 elif [ -f "$SITE/App.dc.html" ]; then
   python3 - "$SITE/App.dc.html" "$SITE/TShell.dc.html" <<'PY'
 import sys
