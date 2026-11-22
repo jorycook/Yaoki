@@ -1,9 +1,11 @@
 // The fixes to Round and the five game modules after the play-tests (C3, package fr), each proved in the N1 app build:
 //   A. the question card (p-a11y-2, p-a11y-6, p-dk-9, p-a11y-8): focus goes to the card, which says the place in the
-//      round and the prompt once, in its languages (K3); ヒント is announced when it is offered, said once when used, and
-//      the focus goes on to an option (p-dk-8, p-a11y-4); the effects button is not a speaker (p-ka-12);
+//      round and the prompt once, in its languages (K3); ヒント is announced when its button shows and never when it does
+//      not (はんこ; 聞きかるた before its read), said once when used, and the focus goes on to an option (p-dk-8,
+//      p-a11y-4); the effects button is not a speaker (p-ka-12);
 //   B. a second press never answers the next item (K4: p-a11y-2, p-hub-5, p-dk-2): two Enters after an answer and after
-//      わかった, a tap as an item appears, and 貝あわせ's quick tap during the slide-in keeping its hold;
+//      わかった (whose focus goes straight to the next card), a tap as an item appears, 貝あわせ's quick tap during the
+//      slide-in keeping its hold, and a double tap on つづける pressing nothing under it;
 //   C. languages (K3: p-a11y-1, p-dk-10, p-ka-5): in each game after a miss, no Japanese read in English and no English
 //      in Japanese, option names from their own text with the state in English words, no aria-label;
 //   D. the quit sheet is modal (K7: p-a11y-3, p-a11y-4): focus in, Tab kept, the round behind inert and deaf to taps,
@@ -128,6 +130,12 @@ const press = (page, key) => page.keyboard.press(key);
     const k5 = G.def('karuta').sets(G.ctx('karuta', { stage: 'word' }, { plan: { days: [], past: { w: five, k: [], g: [], l: [] } }, mistakes: [] }, TODAY));
     const kr = G.def('karuta').sets(G.ctx('karuta', { stage: 'reply' }, fresh, TODAY));
     ok(k0[0].gate === 6 && k5[0].gate === 1 && k5.every((x) => x.gate === 1) && !kr[0].gate, 'karuta: the gate of six readings counts down (6, then 1 with five met), none for replies, got ' + J([k0[0].gate, k5[0].gate, kr[0].gate]));
+    /* 聞きかるた: a read shown as text (its clip failed, or offline) is free to try again: the text already says what the
+       clip would, and きく's name then promises no more (p-ka-14) */
+    const kc = G.ctx('karuta', { stage: 'word' }, app, TODAY);
+    const kit = G.def('karuta').items(kc)[0];
+    const kp = G.def('karuta').play(kit, { text: true, nosound: true, reads: 1, playing: false, owed: false, outcome: '' }, Object.assign({}, kc, { sh: null }));
+    ok(kp && kp.hint === false, 'karuta: trying a read shown as text again is no hint, got ' + J(kp));
     /* はんこ: the right answer's line short for a course sentence (p-hi-5); lower case after a named form (p-hi-10) */
     const hc = G.ctx('hanko', { mode: 'mix' }, app, TODAY);
     const hitems = G.def('hanko').items(hc);
@@ -210,6 +218,16 @@ const press = (page, key) => page.keyboard.press(key);
     await page.close();
     note('card: checked');
   }
+  {
+    /* はんこ offers no ヒント: past the hint's time nothing says one is ready (the live line follows the button, p-a11y-6) */
+    const { page, logs } = await H.openRound(browser, { g: 'hanko', mode: 'set', set: 'u3', len: 5 });
+    watch(logs, 'hanko hint');
+    await H.waitPhase(page, 'ask');
+    await ready(page);
+    await page.waitForTimeout(900);
+    ok(!(await page.$('[data-yk-hint]')) && !/hint is ready/.test(await sayOf(page, 'live')), 'はんこ: no ヒント, and nothing says a hint is ready (p-a11y-6), got ' + J(await sayOf(page, 'live')));
+    await page.close();
+  }
 
   // ---------- B. a second press never answers the next item (real speed) ----------
   for (const g of ['daruma', 'hanko']) {
@@ -236,6 +254,9 @@ const press = (page, key) => page.keyboard.press(key);
     await H.waitPhase(page, 'fb');
     ok((await focusOf(page)).indexOf('choice:') === 0 || await focusOf(page) === 'got', g + ': after a miss the focus stays on the option until わかった takes it, never the page, got ' + await focusOf(page));
     await page.waitForFunction(() => document.activeElement && document.activeElement.matches('[data-yk-got]'), null, { timeout: 3000 }).catch(() => {});
+    /* every place the focus goes from here on: after わかった it goes straight to the next card, never first to an option
+       (a screen reader would start to read it) */
+    await page.evaluate(() => { window.__fi = []; if (!window.__fiOn) { window.__fiOn = 1; document.addEventListener('focusin', (e) => window.__fi.push(e.target.matches('[data-k="choice"]') ? 'choice' : e.target.matches('[data-d="head"]') ? 'card' : e.target.matches('[data-yk-got]') ? 'got' : e.target.tagName), true); } });
     await press(page, 'Enter');
     await page.waitForTimeout(300);
     await press(page, 'Enter');
@@ -244,6 +265,8 @@ const press = (page, key) => page.keyboard.press(key);
     await page.waitForTimeout(100);
     s = await H.state(page);
     ok(s.i === 3 && s.falls === 1 && s.phase === 'ask', g + ': an Enter 0.3 s after わかった answers nothing (p-a11y-2), got ' + J({ i: s.i, falls: s.falls, phase: s.phase }));
+    const moves = await page.evaluate(() => window.__fi.slice());
+    ok(moves.length > 0 && moves.indexOf('choice') < 0 && moves[moves.length - 1] === 'card', g + ': after わかった the focus goes straight to the next card, never stopping on an option, got ' + J(moves));
     // a tap the moment the next item shows is not an answer; one a moment later is
     await ready(page);
     const before = await page.evaluate(async (k) => {
@@ -399,6 +422,31 @@ const press = (page, key) => page.keyboard.press(key);
     const sh = await H.shell(page);
     ok(sh && sh.screen === 'Games', 'Quit with a from that names no screen opens the hub, got ' + J(sh && sh.screen));
     await page.close();
+  }
+  {
+    /* a double tap on つづける after a miss: its second tap lands where わかった is (both at the foot of the screen) and
+       presses nothing (C3 K4); at real speed, so the guard has its real length */
+    const { page, logs } = await H.openRound(browser, { g: 'daruma', mode: 'set', set: 'k1', len: 5, fast: 1 });
+    watch(logs, 'double つづける');
+    await H.waitPhase(page, 'ask', 8000);
+    await ready(page);
+    await H.answer(page, false);
+    await H.waitPhase(page, 'fb');
+    await page.waitForFunction(() => document.querySelector('[data-yk-got]:not([disabled])'), null, { timeout: 3000 });
+    await page.locator('[data-d="bar"] [data-k="close"]').click();
+    await page.waitForTimeout(400);
+    const b = await page.locator('[data-yk-sheet="quit"] [data-k="close"]').boundingBox();
+    const gb = await page.locator('[data-yk-got]').boundingBox();
+    const x = b.x + 30;
+    const y = b.y + b.height / 2;
+    const under = !!gb && x >= gb.x && x <= gb.x + gb.width && y >= gb.y && y <= gb.y + gb.height;
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(120);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(100);
+    const s = await H.state(page);
+    ok(under && s.phase === 'fb' && !s.quit, 'a double tap on つづける after a miss presses nothing under it (わかった: C3 K4), got ' + J({ under, phase: s.phase, quit: s.quit }));
+    await page.close();
     note('quit sheet: checked');
   }
 
@@ -548,6 +596,19 @@ const press = (page, key) => page.keyboard.press(key);
   }
 
   // ---------- H. 聞きかるた ----------
+  {
+    /* 読み上げを待つ, past the hint's time (10 s, 0.5 s here) with the read still waiting for きく: no ヒント is offered
+       before the read is heard, so nothing may say one is ready (p-a11y-6) */
+    const { page, logs } = await H.openRound(browser, { g: 'karuta', mode: 'set', set: 'u2', stage: 'word', len: 5, games: { settings: { sfx: 'all', len: 5, hints: 'stuck', wait: true } } });
+    watch(logs, 'karuta hint');
+    await H.waitPhase(page, 'ask', 9000);
+    await page.waitForFunction(() => document.querySelector('[data-k="play"]:not([disabled])'), null, { timeout: 6000 });
+    await page.waitForTimeout(900);
+    const said = await sayOf(page, 'live');
+    ok(!(await page.$('[data-yk-hint]')) && !/hint is ready/.test(said) && /^Question 1 of \d+\./.test(said), '聞きかるた: while the read waits for きく the live line keeps the question and says no hint is ready (none is offered yet), got ' + J(said));
+    ok(await sayOf(page, 'card') === '', '聞きかるた: the question is in the reading order once (the live line holds it, the card does not: p-dk-9), got ' + J(await sayOf(page, 'card')));
+    await page.close();
+  }
   {
     /* 読み上げを待つ: the focus on きく; the cards muted while they cannot be taken; a replay says it costs the hint */
     const tapLog = (p) => p.addInitScript(() => {

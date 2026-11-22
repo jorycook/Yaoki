@@ -726,10 +726,11 @@
     },
     /* the ヒント button: the word's meaning, or the line written out */
     hint: function (item, st) { return { st: Object.assign({}, st, { hinted: true }) }; },
-    /* きく: the read again (a hint, unless it is the read 読み上げを待つ owed) */
+    /* きく: the read again (a hint, unless it is the read 読み上げを待つ owed, or a read already shown as text: the text
+       says what the clip would, and a clip that failed plays nothing, so trying again costs nothing and its name says so) */
     play: function (item, st, ctx) {
       if (st.playing) return { st: st, hint: false };
-      var free = st.owed || !!st.outcome;
+      var free = st.owed || !!st.outcome || !!st.text;
       /* in the tap, so the sound starts in it; the read has set the showing's state already (st null: Round keeps it) */
       read(item, ctx);
       /* heard again: it costs the clean mark, and the feedback says so (p-ka-14) */

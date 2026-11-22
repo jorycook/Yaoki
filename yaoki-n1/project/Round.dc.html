@@ -354,15 +354,28 @@ if (!(a && a.matches && a.matches('[data-k="choice"]:not([disabled])'))) this.fo
 }
 this.keepFocus();
 this.measureMore();
+this.sayHint();
+}
+/* ヒント offered: the live region says so each time its button comes into view (p-a11y-6), and only then (はんこ offers no
+   hint, 聞きかるた none before its read is heard, 飛び石 only after a while without a tap); not while the quit sheet is
+   up, but after つづける if the button is still there */
+sayHint() {
+if (this.state.quit) return;
+const on = this.state.phase === 'ask' && !!this.root.querySelector('[data-yk-hint]');
+const was = !!this.hintShown;
+this.hintShown = on;
+if (on && !was) this.setState({ live: HINT_READY });
 }
 /* no tap, Enter or Space on an option counts for SETTLE ms from now (C3 K4) */
 calm() { const M = window.ykMotion; this.calmUntil = Date.now() + (M ? M.ms(SETTLE) : SETTLE); }
 calming() { return Date.now() < this.calmUntil; }
 /* the control that last had focus in the round went (ヒント used, a sheet closed) or was turned off: focus goes to what
-   the round shows now (C3 K7), never to the page */
+   the round shows now (C3 K7), never to the page. A showing just asked places its own focus (focusAsk: the card, or
+   きく), so the focus does not stop on an option first (わかった gone as the next item is asked) */
 keepFocus() {
 const f = this.lastFocus;
 if (!f || !this.root) return;
+if (this.asked && this.asked === this.token && this.state.phase === 'ask') return;
 const a = document.activeElement;
 const dead = !f.isConnected || !!f.disabled || !!(f.closest && f.closest('[inert]'));
 if (!dead) return;
@@ -430,6 +443,10 @@ this.hold(true);
 cont() {
 if (!this.state.quit) return;
 if (this.R && this.R.ctx) this.R.ctx.held = false;
+/* the focus goes straight back to ✕ (not first to an option, as keepFocus would for つづける gone); the second tap of a
+   double tap on つづける counts on nothing under it (わかった sits just there: C3 K4) */
+this.lastFocus = null;
+this.calm();
 this.setState({ quit: false }, () => this.focus('[data-d="bar"] [data-k="close"]'));
 this.hold(false);
 }
@@ -621,6 +638,7 @@ const R = this.R;
 const tok = this.token;
 this.calm();
 this.askedSr = textOf(this.srOf(slot));
+this.asked = tok;
 this.setState({ phase: 'ask', live: '' }, () => this.focusAsk(tok));
 this.call('show', slot, { i: R.pos, of: R.queue.length, gold: slot.gold, comeback: slot.shows >= 2 });
 /* the game may start something now that the showing is asked (karuta's read) */
@@ -630,10 +648,12 @@ try { res = this.def.onShow(slot.item, this.state.st, R.ctx) || null; } catch (e
 if (res && res.st && tok === this.token) this.setState({ st: res.st });
 }
 const set = G.settings(this.app());
-/* the ヒント button, once the item has been up a while; the live region says it is there (p-a11y-6) */
-if (set.hints === 'stuck' && this.motion) this.hintT = this.motion.later(() => { if (tok === this.token && this.state.phase === 'ask') this.setState(this.state.quit ? { hintOn: true } : { hintOn: true, live: HINT_READY }); }, this.def.hintAfter || 8000);
+/* the ヒント button, once the item has been up a while (and the game's view offers a hint); the live region says it is
+   there when it shows (sayHint, p-a11y-6) */
+if (set.hints === 'stuck' && this.motion) this.hintT = this.motion.later(() => { if (tok === this.token && this.state.phase === 'ask') this.setState({ hintOn: true }); }, this.def.hintAfter || 8000);
 }
 focusAsk(tok) {
+if (this.asked === tok) this.asked = 0;
 if (this.gone || !this.root || tok !== this.token || this.state.phase !== 'ask' || this.state.quit) return;
 const play = this.root.querySelector('[data-k="play"]:not([disabled])');
 const live = this.root.querySelector('[data-k="choice"]:not([disabled])');
@@ -777,7 +797,7 @@ this.call('miss', slot, { wobble: !!ev.filter((e) => e.name === 'wobble')[0], ri
 gotIt() {
 const G = window.ykGames;
 G.sound.wake(this.app());
-if (this.state.phase !== 'fb' || this.state.gotWait || this.state.quit) return;
+if (this.state.phase !== 'fb' || this.state.gotWait || this.state.quit || this.calming()) return;
 const slot = G.current(this.R);
 const tok = this.token;
 this.setState({ phase: 'back', live: '' });
@@ -1042,10 +1062,12 @@ const fbOn = !!fbv && (ph === 'busy' || ph === 'fb' || ph === 'back' || (ph === 
 const more = ph === 'fb' && slot && slot.out === 'miss' && this.after >= 0 ? (this.after >= 2 ? 'It comes back after two more.' : this.after === 1 ? 'It comes back after one more.' : 'It comes back next.') : '';
 const why = fbOn ? runsOf(fbv.why) : [];
 const fb = fbOn ? { on: true, ja: fbv.ja || (fbv.tone === 'wrong' ? 'ちがいます' : 'せいかい'), en: runsOf(fbv.en || (fbv.tone === 'wrong' ? 'Not this one' : 'Right')), why, hasWhy: why.length > 0, more, ink: fbv.tone === 'wrong' ? '#C7361E' : fbv.tone === 'right' ? '#0B7A6B' : '#2F4FD0' } : { on: false };
-/* the game's prompt for a screen reader, once: in the question card, unless the live line holds the same words now
-   (飛び石's sentence as the tiles are laid), so the reading order never has it twice (p-dk-9) */
+/* the game's prompt for a screen reader, once: in the question card, unless the live line holds those words now
+   (飛び石's sentence as the tiles are laid; 聞きかるた's question as a read waits for きく), so the reading order never
+   has it twice (p-dk-9) */
 const srRuns = view && slot ? runsOf(this.srOf(slot, st)) : [];
 const liveRuns = runsOf(s.live);
+const srText = textOf(srRuns);
 const set = G.settings(app);
 const ck = (def.skin && def.skin.card) || {};
 Object.assign(base, {
@@ -1057,7 +1079,7 @@ kicker: (view && view.kicker) || { ja: def.ja, en: def.en },
 count: Math.max(1, Math.min(pos + 1, n)) + ' / ' + n,
 qSay: this.qSay(),
 pr,
-srCard: liveRuns.length && textOf(liveRuns) === textOf(srRuns) ? [] : srRuns,
+srCard: srText && textOf(liveRuns).indexOf(srText) >= 0 ? [] : srRuns,
 hasOpts: opts.length > 0,
 cols: L.cols,
 opts,
