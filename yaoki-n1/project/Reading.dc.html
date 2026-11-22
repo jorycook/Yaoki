@@ -26,7 +26,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
-<div class="yk-sr" role="status" aria-live="polite" style="position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-size: 1px; line-height: 1px"><span lang="ja">{{ sayJa }}</span> {{ sayEn }}</div>
+<div class="yk-sr" role="status" aria-live="polite" style="position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-size: 1px; line-height: 1px; text-overflow: ellipsis"><span lang="ja">{{ sayJa }}</span> {{ sayEn }}</div>
 
 <div style="display: flex; align-items: center; gap: 10px; height: 44px; flex-shrink: 0">
 <a href="Today.dc.html" onClick="{{ toToday }}" aria-label="Close lesson" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
@@ -39,7 +39,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <div style="margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex-shrink: 0">
 <div style="padding: 4px 10px; border-radius: 10px; background: #E8ECFB; color: #2F4FD0; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0"><span lang="ja">{{ tag }}</span></div>
-<sc-if value="{{ again }}" hint-placeholder-val="{{ false }}"><div style="padding: 4px 10px; border-radius: 10px; background: #FFF4D6; color: #1B2440; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0"><span lang="ja">もう一度</span> · Again<span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0">: a reading from earlier, for review</span></div></sc-if>
+<sc-if value="{{ again }}" hint-placeholder-val="{{ false }}"><div style="padding: 4px 10px; border-radius: 10px; background: #FFF4D6; color: #1B2440; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0"><span lang="ja">もう一度</span> · Again<span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">: a reading from earlier, for review</span></div></sc-if>
 <div style="min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.35; color: #5A6382"><sc-for list="{{ skillRuns }}" as="q" hint-placeholder-count="1"><sc-if value="{{ q.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ q.t }}</span></sc-if><sc-if value="{{ !q.ja }}" hint-placeholder-val="{{ true }}">{{ q.t }}</sc-if></sc-for></div>
 </div>
 

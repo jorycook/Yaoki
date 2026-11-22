@@ -25,7 +25,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
-<div class="yk-sr" role="status" aria-live="polite" style="position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-size: 1px; line-height: 1px"><span lang="ja">{{ sayJa }}</span> {{ sayEn }}</div>
+<div class="yk-sr" role="status" aria-live="polite" style="position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-size: 1px; line-height: 1px; text-overflow: ellipsis"><span lang="ja">{{ sayJa }}</span> {{ sayEn }}</div>
 
 <div style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; flex-shrink: 0">
 <a href="Today.dc.html" onClick="{{ toToday }}" aria-label="Close drill" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
@@ -35,7 +35,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <sc-if value="{{ has }}" hint-placeholder-val="{{ true }}">
 <div style="padding: 6px 16px 0; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0">
-<div style="font-size: 12px; font-weight: 800; color: #5A6382"><span lang="ja">聴解 · {{ typeJa }}</span>　{{ typeEn }}<sc-if value="{{ again }}" hint-placeholder-val="{{ false }}"> <span style="display: inline-block; margin-left: 2px; padding: 0 7px; border-radius: 7px; background: #FFF4D6; color: #1B2440; white-space: nowrap"><span lang="ja">もう一度</span> · Again<span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0">: an item from earlier, for review</span></span></sc-if></div>
+<div style="font-size: 12px; font-weight: 800; color: #5A6382"><span lang="ja">聴解 · {{ typeJa }}</span>　{{ typeEn }}<sc-if value="{{ again }}" hint-placeholder-val="{{ false }}"> <span style="display: inline-block; margin-left: 2px; padding: 0 7px; border-radius: 7px; background: #FFF4D6; color: #1B2440; white-space: nowrap"><span lang="ja">もう一度</span> · Again<span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">: an item from earlier, for review</span></span></sc-if></div>
 <h1 lang="ja" style="margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35">{{ ask }}</h1>
 <div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.4">{{ hint }}</div>
 </div>

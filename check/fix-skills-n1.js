@@ -116,6 +116,17 @@ async function close(page) {
 async function shot(page, name) {
   const info = await inspect(page);
   await page.screenshot({ path: path.join(out, 'fix-skills-' + name + '.png') });
+  /* text its own box cuts off (sweep-n1.js's rule): a box that hides what overflows it and holds more than it shows,
+     unless it cuts on purpose (a line clamp or an ellipsis, as the hidden live region does) */
+  const cut = await page.evaluate(() => [...document.querySelectorAll('#yk-stage *')].filter((el) => {
+    const cs = getComputedStyle(el);
+    if (cs.overflowX !== 'hidden' && cs.overflowY !== 'hidden') return false;
+    if (cs.webkitLineClamp !== 'none' || cs.textOverflow === 'ellipsis' || !el.textContent.trim()) return false;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.width >= 389 || el.closest('svg')) return false;
+    return (cs.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 1) || (cs.overflowX === 'hidden' && el.scrollWidth > el.clientWidth + 1);
+  }).map((el) => 'CUT ' + el.tagName.toLowerCase() + ' "' + el.textContent.trim().slice(0, 30) + '"'));
+  info.issues.push(...cut);
   const bad = info.errors.length || info.issues.length || info.unresolved;
   console.log(`${name}: root=${info.rootH}` + (bad ? ' PROBLEMS ' + JSON.stringify({ e: info.errors, i: info.issues, u: info.unresolved }) : '') + (info.pad.length ? ' PAD ' + JSON.stringify(info.pad) : ''));
   ok(!bad, name + ': layout or runtime problems');
