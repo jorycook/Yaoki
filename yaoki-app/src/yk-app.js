@@ -15,6 +15,11 @@
   var view = document.getElementById('yk-view');
   var stage = document.getElementById('yk-stage');
   var root = document.documentElement;
+  /* #if N1 */
+  /* in a test, yk-test turns on the games' test hook (window.ykGame), and yk-still keeps every endless idle loop off
+     (Yaoki breathing and blinking), so screenshots repeat; &motion=1 keeps the loops for a test that checks them */
+  if (TEST) { root.classList.add('yk-test'); if (!query.has('motion')) root.classList.add('yk-still'); }
+  /* #end */
   /* "artifact": the same app shown as a page inside Claude, where nothing can be installed or stored for offline use */
   var HOSTED = window.__ykHost === 'artifact';
   if (HOSTED) root.classList.add('yk-hosted');
@@ -59,11 +64,11 @@
     return n >= 0 && n <= max && Math.floor(n) === n ? n : 0;
   }
   function start() {
-    var s = { screen: 'Goal', started: false, g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [] };
+    var s = { screen: 'Goal', started: false, g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [], games: null };
     var from = null;
     if (TEST) {
       var json = function (name, fallback) { try { return JSON.parse(query.get(name) || 'null') || fallback; } catch (e) { return fallback; } };
-      from = { started: true, g: query.get('g'), k: query.get('k'), r: query.get('r'), mistakes: json('m', []), rev: json('rev', null), mock: json('mock', null), plan: query.get('plan') === 'demo' ? (window.ykN1 ? window.ykN1.demo() : null) : json('plan', null), wrote: query.get('wrote') || '', wroteWords: json('words', []) };
+      from = { started: true, g: query.get('g'), k: query.get('k'), r: query.get('r'), mistakes: json('m', []), rev: json('rev', null), mock: json('mock', null), plan: query.get('plan') === 'demo' ? (window.ykN1 ? window.ykN1.demo() : null) : json('plan', null), wrote: query.get('wrote') || '', wroteWords: json('words', []), games: json('games', null) };
       /* day=n: open that day of the plan (plan=demo is the canvas's sample plan) */
       if (from.plan && query.has('day')) from.plan.open = +query.get('day');
       s.screen = query.get('screen') || 'Goal';
@@ -83,14 +88,21 @@
       s.plan = from.plan && typeof from.plan === 'object' && Array.isArray(from.plan.days) ? from.plan : null;
       s.wrote = wroteOk(from.wrote);
       s.wroteWords = wordsOk(from.wroteWords);
+      s.games = gamesOk(from.games);
     }
     if (!window.YK.has(s.screen)) s.screen = s.started ? 'Main' : 'Goal';
     return s;
   }
+  /* the games' records (app.games): checked and bounded by the games' engine (ykGames.sanitize, yk-games.js); without the
+     engine a save is kept as it is rather than lost */
+  function gamesOk(x) {
+    if (window.ykGames && window.ykGames.sanitize) return window.ykGames.sanitize(x);
+    return x && typeof x === 'object' && !Array.isArray(x) && JSON.stringify(x).length <= 16384 ? x : null;
+  }
   function remember(s) {
     if (TEST || !canSave) return;
     /* a second attempt at the mini mock that is still open is not a result yet */
-    var keep = { started: !!s.started, g: s.g, k: s.k, r: s.r, mistakes: s.mistakes, rev: s.rev, mock: s.mock && s.mock.again ? Object.assign({}, s.mock, { again: false }) : s.mock, wrote: s.wrote || '', wroteWords: s.wroteWords || [] };
+    var keep = { started: !!s.started, g: s.g, k: s.k, r: s.r, mistakes: s.mistakes, rev: s.rev, mock: s.mock && s.mock.again ? Object.assign({}, s.mock, { again: false }) : s.mock, wrote: s.wrote || '', wroteWords: s.wroteWords || [], games: s.games || null };
     if (s.plan) keep.plan = s.plan;
     var text = JSON.stringify(keep);
     keepCourseSound(s);

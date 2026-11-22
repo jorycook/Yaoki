@@ -171,11 +171,12 @@ a:hover{color:#1B2440}
 
 </div>
 
-<nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC">
+<nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC">
 <a href="Main.dc.html" onClick="{{ toMain }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19h9a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15.5"/><circle cx="18" cy="5" r="2.5"/></svg>Path</a>
-<a href="Notebook.dc.html" onClick="{{ toNotebook }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook</a>
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" aria-label="{{ nbTab.aria }}" style="position: relative; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook<sc-if value="{{ nbTab.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 50%; top: 1px; margin-left: 3px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; border: 2px solid #FFFFFF; background: #C7361E; color: #FFFFFF; font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; white-space: nowrap">{{ nbTab.n }}</span></sc-if></a>
 <a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Mock exam</a>
 <a href="Readiness.dc.html" onClick="{{ toReadiness }}" aria-current="page" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2F4FD0; font-size: 11px; font-weight: 800"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Readiness</a>
+<a href="Games.dc.html" onClick="{{ toGames }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 8 4 8 9 0 5-3.5 9-8 9s-8-4-8-9c0-5 3-9 8-9z"/><ellipse cx="12" cy="10.5" rx="5" ry="4"/></svg>Games</a>
 </nav>
 
 </div>
@@ -392,6 +393,12 @@ else mocksLine = mocks.length + ' taken' + (mocksRight[1] ? ' · ' + num(mocksRi
 
 /* the notebook: what is due today */
 const mistakes = Array.isArray(app.mistakes) ? app.mistakes : [];
+/* the Notebook tab's badge (and its accessible name): the mistakes due today, counted as the Notebook screen counts
+   them (one the bank cannot rebuild is left out; one whose date N.due() cannot read is due); nothing when none are */
+const nbDue = (Array.isArray(app.mistakes) ? app.mistakes : []).filter((m) => {
+if (!m || typeof m.src !== 'string' || m.cleared || !N.item(m.src)) return false;
+try { return N.due(m); } catch (e) { return true; }
+}).length;
 const due = this.dueCount(mistakes);
 
 /* the review of the earlier levels: the questions met so far (two in each study day's quiz, four in a week test,
@@ -470,6 +477,8 @@ toMain: nav('Main'),
 toNotebook: nav('Notebook'),
 toMock: nav('Mock'),
 toReadiness: nav('Readiness'),
+toGames: nav('Games'),
+nbTab: { on: nbDue > 0, n: nbDue > 99 ? '99+' : String(nbDue), aria: nbDue ? 'Notebook, ' + nbDue + ' due' : 'Notebook' },
 };
 }
 }

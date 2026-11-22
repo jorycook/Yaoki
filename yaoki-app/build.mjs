@@ -3,7 +3,7 @@
 //        YK_LEVEL=N1 node build.mjs              (the N1 app, from ../yaoki-n1/project, into dist-n1/)
 //
 // What it does:
-//   1. takes the screens the prototype plays (20 for the main app, 18 for N1: see LEVELS), plus the app's own shell and install page (src/*.dc.html),
+//   1. takes the screens the prototype plays (20 for the main app, 21 for N1: see LEVELS), plus the app's own shell and install page (src/*.dc.html),
 //      and turns each into one YK.define(...) call in assets/screens.js (template text + logic class);
 //   2. gathers the small style rules the screens declare into assets/screens.css;
 //   3. cuts the two typefaces down to the characters used (fonts.py) and draws the icons;
@@ -39,11 +39,17 @@ const LEVELS = {
     unitSound: /^sound-course-(?:n\d|kana)-(?:u\d+|m\d)\.js$/,
     lazy: /^\.\/assets\/sound-course-(?:n\d|kana)-(?:u\d+|m\d)\.js$/ },
   N1: { project: '../yaoki-n1/project', out: 'dist-n1', name: 'Yaoki N1', full: 'Yaoki JLPT N1', tile: '#2F4FD0', about: 'Prototype N1 course, planned to your exam date.', credits: 'Kanji data: KANJIDIC2 and JMdict, by the EDRDG (CC BY-SA 4.0). ',
-    screens: ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Write'],
+    screens: ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Write', 'Games', 'Round', 'Eyes'],
     /* the content bank and the plan that lays it out (tools/build-content.mjs makes n1-content.js), and the list of the spoken clips;
-       strokes.js and yk-write.js are the writing practice (Write, part of Scene): the strokes and the pad */
-    scripts: ['n1-content.js', 'n1.js', 'audio/clips.js', 'strokes.js', 'yk-write.js'],
-    words: ['n1-content.js', 'n1.js', 'audio/clips.js'],
+       strokes.js and yk-write.js are the writing practice (Write, part of Scene): the strokes and the pad.
+       The games (Games, Round, Eyes): sfx.js, Yaoki Typing's effects (tools/sync-sfx.sh copies it); yk-motion.js, yk-yaoki.js and
+       yk-games.js, the motion helper, Yaoki as a live drawing and the engine; then each game's data (made by
+       ../yaoki-n1/tools/make-games.mjs) before its module, the engine before every module */
+    scripts: ['n1-content.js', 'n1.js', 'audio/clips.js', 'strokes.js', 'yk-write.js', 'sfx.js', 'yk-motion.js', 'yk-yaoki.js', 'yk-games.js', 'game-probe.js', 'game-daruma-data.js', 'game-daruma.js', 'game-hanko-data.js', 'game-hanko.js', 'game-ishi-data.js', 'game-ishi.js', 'game-karuta-data.js', 'game-karuta.js', 'game-kai-data.js', 'game-kai.js'],
+    /* never sfx.js, yk-motion.js or a data file: they show no words */
+    words: ['n1-content.js', 'n1.js', 'audio/clips.js', 'yk-yaoki.js', 'yk-games.js', 'game-probe.js', 'game-daruma.js', 'game-hanko.js', 'game-ishi.js', 'game-karuta.js', 'game-kai.js'],
+    /* the games' data files must have been made from this n1-content.js and audio/clips.js (make-games.mjs --stamp) */
+    stamp: ['../yaoki-n1/tools/make-games.mjs', '--stamp'],
     optional: ['audio/clips.js'],
     sounds: ['sound-mock.js'],
     /* the spoken clips kept as files (1,493 of them, about 52 MB): sound.js fetches each when it is played. They are not part
@@ -142,6 +148,8 @@ function parts(file) {
 if (L.prepare) execFileSync('node', [path.join(HERE, L.prepare)], { stdio: 'inherit' });
 /* every kanji the learner is asked to write has its strokes (strokes.js; tools/make-strokes.py makes them) */
 execFileSync('python3', [path.join(HERE, '../tools/make-strokes.py'), '--check'], { stdio: 'inherit' });
+/* the games' data files were made from the bank and clips the app ships (a stale one stops the build: make-games.mjs) */
+if (L.stamp) execFileSync('node', [path.join(HERE, L.stamp[0]), ...L.stamp.slice(1)], { stdio: 'inherit' });
 
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
