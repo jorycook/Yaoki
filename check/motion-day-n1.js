@@ -408,6 +408,10 @@ async function weekMoments(browser, reduced) {
   ok(rest.bars.length === 3 && rest.bars.every((t) => IDENTITY.test(t)), 'M11' + tag + ': the bars should end full, got ' + J(rest.bars));
   ok(rest.cells.length === 7 && rest.cells.every((c) => /^1\/(none|1)$/.test(c)), 'design-5' + tag + ': the stamps should end pressed, got ' + J(rest.cells));
   ok(await has(page, 'スタンプカード完成！ Week 3: 7 of 7'), 'design-5' + tag + ': the full card\'s line is missing');
+  /* the run filled its week, so Main opens on that full week for its celebration (M8): the button closes, it does not
+     say "On to week 4" */
+  const onward = (await page.locator('#yk-stage a[href="Main.dc.html"]').last().textContent()).replace(/\s+/g, ' ').trim();
+  ok(/とじる/.test(onward) && !/On to week/.test(onward), 'M8' + tag + ': a run that fills its week should close (Main opens on that full week), got ' + J(onward));
   ok(!(await has(page, '苦手')), 'journey-19: one 漢字読み wrong of eight names no weak spot');
   ok((await say(page)) === '25 of 26 right.', 'a11y-4: the outcome should be said, got ' + J(await say(page)));
   if (!reduced) {
