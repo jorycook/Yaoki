@@ -24,6 +24,7 @@ a:hover{color:#1B2440}
 </style>
 </helmet>
 <div onClick="{{ wake }}" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column">
+<div class="yk-sr" role="status" aria-live="polite" style="position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; font-size: 1px; line-height: 1px; text-overflow: ellipsis">{{ say }}</div>
 
 <div style="flex-shrink: 0; padding: 50px 16px 10px; background: #1B2440; color: #FFFFFF; display: flex; align-items: center; gap: 8px">
 <sc-if value="{{ band.quit }}" hint-placeholder-val="{{ false }}">
@@ -40,7 +41,7 @@ a:hover{color:#1B2440}
 <div style="font-size: 11px; font-weight: 500; color: #C9D0E3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ band.sub }}</div>
 </div>
 <sc-if value="{{ band.clock }}" hint-placeholder-val="{{ false }}">
-<div role="timer" aria-label="{{ clockLabel }}" style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; background: {{ clockBg }}; color: {{ clockInk }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>{{ clock }}</div>
+<div role="timer" aria-label="{{ clockLabel }}" style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; background: {{ clockBg }}; color: {{ clockInk }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>{{ clock }}<sc-if value="{{ hasFactor }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="font-size: 12px; font-weight: 800">{{ factor }}</span></sc-if></div>
 </sc-if>
 <sc-if value="{{ band.sheet }}" hint-placeholder-val="{{ false }}">
 <button aria-label="Open the answer sheet" onClick="{{ openSheet }}" style="height: 44px; padding: 0 10px; border-radius: 12px; border: 2px solid #5A6382; background: none; color: #FFFFFF; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>{{ doneCount }}</button>
@@ -73,13 +74,13 @@ a:hover{color:#1B2440}
 </div>
 </sc-if>
 <sc-if value="{{ p.brk }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: #5A6382"><div style="flex-grow: 1; height: 0; border-top: 2px dashed #C9D0E3"></div><div lang="ja">{{ breakLabel }}</div><div style="flex-grow: 1; height: 0; border-top: 2px dashed #C9D0E3"></div></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: #5A6382"><div style="flex-grow: 1; height: 0; border-top: 2px dashed #C9D0E3"></div><div><span lang="ja">{{ breakJa }}</span>　Break</div><div style="flex-grow: 1; height: 0; border-top: 2px dashed #C9D0E3"></div></div>
 </sc-if>
 </sc-for>
 </div>
 
 <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px">
-<div style="font-size: 11px; font-weight: 800; color: #C7361E">模試のルール　HOW IT RUNS</div>
+<div style="font-size: 11px; font-weight: 800; color: #C7361E"><span lang="ja">模試のルール</span>　HOW IT RUNS</div>
 <sc-for list="{{ rules }}" as="r" hint-placeholder-count="4">
 <div style="display: flex; align-items: baseline; gap: 10px">
 <div lang="ja" style="width: 34px; flex-shrink: 0; font-size: 13px; font-weight: 800">{{ r.ja }}</div>
@@ -91,9 +92,9 @@ a:hover{color:#1B2440}
 <div style="flex-grow: 1"></div>
 <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="14" width="4.5" height="7" rx="1.5"/><rect x="17" y="14" width="4.5" height="7" rx="1.5"/></svg>
-<div>静かな場所とイヤホンを用意してください。 Find a quiet place and put your earphones in.</div>
+<div><span lang="ja">静かな場所とイヤホンを用意してください。</span> Find a quiet place and put your earphones in.</div>
 </div>
-<button onClick="{{ begin }}" style="margin-top: 12px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px">はじめる　Start section 1</button>
+<button onClick="{{ begin }}" style="margin-top: 12px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">はじめる</span>　Start section 1</button>
 </div>
 </sc-if>
 
@@ -101,7 +102,7 @@ a:hover{color:#1B2440}
 <div style="flex-grow: 1; min-height: 0; padding: 14px 16px 34px; display: flex; flex-direction: column">
 <div style="padding: 14px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #DDE1EC; font-size: 13px; font-weight: 500; line-height: 1.5"><strong lang="ja" style="font-weight: 800">模試はまだありません。</strong> There is no mini mock in this copy of the app yet.</div>
 <div style="flex-grow: 1"></div>
-<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center">もどる　Back</a>
+<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back</a>
 </div>
 </sc-if>
 
@@ -115,7 +116,8 @@ a:hover{color:#1B2440}
 <div lang="ja" style="margin-top: 3px; font-size: 12px; font-weight: 500; line-height: 1.5">{{ q.rubric }}</div>
 
 <sc-if value="{{ q.isWord }}" hint-placeholder-val="{{ true }}">
-<div lang="ja" style="margin-top: 10px; padding: 14px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 1.9"><span style="display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 7px; background: #1B2440; color: #FFFFFF; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 12px; font-weight: 800; margin-right: 8px; vertical-align: 3px">{{ q.no }}</span><sc-for list="{{ q.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-bottom: {{ g.line }}; white-space: {{ g.ws }}">{{ g.t }}</span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" style="white-space: nowrap">（　　）</span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
+<sc-if value="{{ q.kanjiNote }}" hint-placeholder-val="{{ true }}"><div class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">A kanji reading question: a screen reader will say the reading.</div></sc-if>
+<div lang="ja" style="margin-top: 10px; padding: 14px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 1.9"><span style="display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 7px; background: #1B2440; color: #FFFFFF; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 12px; font-weight: 800; margin-right: 8px; vertical-align: 3px">{{ q.no }}</span><sc-for list="{{ q.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ g.ul }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">下線部：</span></sc-if><span style="border-bottom: {{ g.line }}; white-space: {{ g.ws }}">{{ g.t }}</span><sc-if value="{{ g.ul }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">（下線ここまで）</span></sc-if></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" lang="en" style="white-space: nowrap">（　　）</span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
 </sc-if>
 
 <sc-if value="{{ q.isUsage }}" hint-placeholder-val="{{ false }}">
@@ -128,7 +130,7 @@ a:hover{color:#1B2440}
 <sc-if value="{{ q.isPassage }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ q.hasLead }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #5A6382">{{ q.lead }}</div></sc-if>
 <div lang="ja" style="margin-top: 6px; padding: 10px 14px; border-radius: 14px; background: #FFFFFF; border: 2px solid #C9D0E3; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 14px; font-weight: 600; line-height: 1.7; display: flex; flex-direction: column">
-<sc-for list="{{ q.passage }}" as="p" hint-placeholder-count="3"><div><sc-for list="{{ p.segs }}" as="g" hint-placeholder-count="1"><span style="border-bottom: {{ g.line }}">{{ g.t }}</span></sc-for></div></sc-for>
+<sc-for list="{{ q.passage }}" as="p" hint-placeholder-count="3"><div><sc-for list="{{ p.segs }}" as="g" hint-placeholder-count="1"><sc-if value="{{ g.ul }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">下線部：</span></sc-if><span style="border-bottom: {{ g.line }}">{{ g.t }}</span><sc-if value="{{ g.ul }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">（下線ここまで）</span></sc-if></sc-for></div></sc-for>
 </div>
 </sc-if>
 
@@ -137,7 +139,7 @@ a:hover{color:#1B2440}
 <sc-for list="{{ q.texts }}" as="x" hint-placeholder-count="2">
 <div style="padding: 8px 12px 9px; border-radius: 14px; background: #FFFFFF; border: 2px solid #C9D0E3; display: flex; align-items: flex-start; gap: 10px">
 <div style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B2440; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px">{{ x.tag }}</div>
-<div style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 13px; font-weight: 600; line-height: 1.6"><sc-for list="{{ x.segs }}" as="g" hint-placeholder-count="1"><span style="border-bottom: {{ g.line }}">{{ g.t }}</span></sc-for></div>
+<div style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 13px; font-weight: 600; line-height: 1.6"><sc-for list="{{ x.segs }}" as="g" hint-placeholder-count="1"><sc-if value="{{ g.ul }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">下線部：</span></sc-if><span style="border-bottom: {{ g.line }}">{{ g.t }}</span><sc-if value="{{ g.ul }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">（下線ここまで）</span></sc-if></sc-for></div>
 </div>
 </sc-for>
 </div>
@@ -152,18 +154,18 @@ a:hover{color:#1B2440}
 
 <div lang="ja" style="margin-top: 12px; display: flex; flex-direction: column; gap: {{ q.optGap }}">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="padding: 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; text-align: left; min-height: {{ q.optH }}; font-family: {{ q.optFont }}; font-size: {{ q.optSize }}; line-height: 1.5; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="width: 30px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 12px; font-weight: 800; flex-shrink: 0; background: {{ o.ovalBg }}; color: {{ o.ovalInk }}">{{ o.n }}</span><span>{{ o.label }}</span></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" data-press style="padding: 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; text-align: left; min-height: {{ q.optH }}; font-family: {{ q.optFont }}; font-size: {{ q.optSize }}; line-height: 1.5; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="width: 30px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; font-family: 'M PLUS Rounded 1c', sans-serif; font-size: 12px; font-weight: 800; flex-shrink: 0; background: {{ o.ovalBg }}; color: {{ o.ovalInk }}">{{ o.n }}</span><span>{{ o.label }}</span></button>
 </sc-for>
 </div>
 
 <div style="margin-top: 6px; display: flex; justify-content: flex-end">
-<button onClick="{{ toggleFlag }}" aria-pressed="{{ flagOn }}" style="height: 44px; padding: 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; border: {{ flagBorder }}; background: {{ flagBg }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="{{ flagFill }}" stroke="#1B2440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2.5 4 2.5 4H5"/></svg>あとで見直す　Flag</button>
+<button onClick="{{ toggleFlag }}" aria-pressed="{{ flagOn }}" style="height: 44px; padding: 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; border: {{ flagBorder }}; background: {{ flagBg }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="{{ flagFill }}" stroke="#1B2440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h12l-2.5 4 2.5 4H5"/></svg><span lang="ja">あとで見直す</span>　Flag</button>
 </div>
 </div>
 
 <div style="display: grid; grid-template-columns: 1.1fr 1.6fr; gap: 10px">
-<button disabled="{{ first }}" onClick="{{ prev }}" style="height: 54px; padding: 0; border-radius: 16px; font-weight: 800; font-size: 15px; white-space: nowrap; background: #FFFFFF; border: {{ prevBorder }}; color: {{ prevInk }}; box-shadow: {{ prevShadow }}; cursor: {{ prevCursor }}">まえへ　Previous</button>
-<button onClick="{{ next }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; white-space: nowrap; font-size: {{ nextSize }}">{{ nextLabel }}</button>
+<button disabled="{{ first }}" onClick="{{ prev }}" style="height: 54px; padding: 0; border-radius: 16px; font-weight: 800; font-size: 15px; white-space: nowrap; background: #FFFFFF; border: {{ prevBorder }}; color: {{ prevInk }}; box-shadow: {{ prevShadow }}; cursor: {{ prevCursor }}"><span lang="ja">まえへ</span>　Previous</button>
+<button onClick="{{ next }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; white-space: nowrap; font-size: {{ nextSize }}"><span lang="ja">{{ nextJa }}</span>　{{ nextEn }}</button>
 </div>
 </div>
 </sc-if>
@@ -171,17 +173,17 @@ a:hover{color:#1B2440}
 <sc-if value="{{ v.rest }}" hint-placeholder-val="{{ false }}">
 <div style="flex-grow: 1; min-height: 0; padding: 14px 16px 34px; display: flex; flex-direction: column">
 <sc-if value="{{ timeUp }}" hint-placeholder-val="{{ false }}">
-<div style="padding: 8px 12px; border-radius: 12px; background: #FDEBE6; font-size: 12px; font-weight: 700; line-height: 1.45"><span lang="ja" style="font-weight: 800; color: #C7361E">時間切れです。</span> Time ran out, so your answers were handed in as they were.</div>
+<div style="padding: 8px 12px; border-radius: 12px; background: #FDEBE6; font-size: 13px; font-weight: 700; line-height: 1.45"><span lang="ja" style="font-weight: 800; color: #C7361E">時間切れです。</span> Time ran out, so your answers were handed in as they were.</div>
 </sc-if>
 <div style="margin-top: 10px; display: flex; flex-direction: column; align-items: center; text-align: center">
 <svg viewBox="0 0 100 100" width="72" height="72" role="img" aria-label="Yaoki, a daruma with one eye painted"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></svg>
-<div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #5A6382">{{ restLabel }}</div>
+<div style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #5A6382"><span lang="ja">{{ restJa }}</span>　{{ restEn }}</div>
 <div role="timer" aria-label="{{ restAria }}" style="font-size: 56px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; color: {{ restInk }}">{{ restClock }}</div>
-<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">水を飲んで、目を休めましょう。<br>Drink some water and rest your eyes.</div>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5"><span lang="ja">水を飲んで、目を休めましょう。</span><br>Drink some water and rest your eyes.</div>
 </div>
 
 <div style="margin-top: 16px; padding: 10px 14px 12px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; flex-direction: column; gap: 8px">
-<div style="font-size: 11px; font-weight: 800; color: #C7361E">つぎの科目　NEXT SECTION</div>
+<div style="font-size: 11px; font-weight: 800; color: #C7361E"><span lang="ja">つぎの科目</span>　NEXT SECTION</div>
 <div style="display: flex; align-items: center; gap: 10px">
 <div style="width: 26px; height: 26px; border-radius: 8px; background: #1B2440; color: #FFFFFF; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{ up.n }}</div>
 <div style="flex-grow: 1; display: flex; flex-direction: column">
@@ -199,20 +201,20 @@ a:hover{color:#1B2440}
 <div style="margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; align-items: center; gap: 14px">
 <button aria-label="Play the test sound" onClick="{{ playCheck }}" style="width: 52px; height: 52px; border-radius: 50%; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 150ms; background: {{ checkBg }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{ checkInk }}" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
 <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 4px">
-<div style="font-size: 14px; font-weight: 800">音量チェック　Sound check</div>
+<div style="font-size: 14px; font-weight: 800"><span lang="ja">音量チェック</span>　Sound check</div>
 <div aria-hidden="true" style="height: 22px; display: flex; align-items: center; gap: 4px">
 <sc-for list="{{ checkBars }}" as="b" hint-placeholder-count="14">
 <div style="width: 4px; border-radius: 2px; height: {{ b.h }}; background: {{ b.bg }}"></div>
 </sc-for>
 </div>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.4">{{ checkNote }}</div>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.4"><span lang="ja">{{ checkJa }}</span> {{ checkEn }}</div>
 </div>
 </div>
 </sc-if>
 
 <div style="flex-grow: 1"></div>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.45">You can start early. On the real test day the break is longer.</div>
-<button onClick="{{ startNext }}" style="margin-top: 10px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px">{{ startLabel }}</button>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.45">You can start early. On the real test day the break is longer.</div>
+<button onClick="{{ startNext }}" style="margin-top: 10px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">つぎの科目へ</span>　{{ startEn }}</button>
 </div>
 </sc-if>
 
@@ -234,9 +236,9 @@ a:hover{color:#1B2440}
 </div>
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ speakerInk }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
 </div>
-<div role="img" aria-label="{{ phaseAria }}" lang="ja" style="display: flex; gap: 5px">
+<div role="img" aria-label="{{ phaseAria }}" style="display: flex; gap: 5px">
 <sc-for list="{{ phases }}" as="p" hint-placeholder-count="4">
-<div style="height: 26px; border-radius: 8px; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; white-space: nowrap; flex: {{ p.flex }}; background: {{ p.bg }}; color: {{ p.ink }}">{{ p.ja }}</div>
+<div lang="ja" style="height: 26px; border-radius: 8px; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; white-space: nowrap; flex: {{ p.flex }}; background: {{ p.bg }}; color: {{ p.ink }}">{{ p.ja }}</div>
 </sc-for>
 </div>
 </div>
@@ -244,28 +246,30 @@ a:hover{color:#1B2440}
 <sc-if value="{{ lq.printed }}" hint-placeholder-val="{{ true }}">
 <div lang="ja" style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px">
 <sc-for list="{{ lopts }}" as="o" hint-placeholder-count="4">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 48px; padding: 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="width: 30px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; background: {{ o.ovalBg }}; color: {{ o.ovalInk }}">{{ o.n }}</span><span>{{ o.label }}</span></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" data-press style="min-height: 48px; padding: 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 15px; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="width: 30px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; background: {{ o.ovalBg }}; color: {{ o.ovalInk }}">{{ o.n }}</span><span>{{ o.label }}</span></button>
 </sc-for>
 </div>
 </sc-if>
 <sc-if value="{{ lq.spoken }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 12px; display: grid; gap: 10px; grid-template-columns: {{ lq.cols }}">
 <sc-for list="{{ lopts }}" as="o" hint-placeholder-count="3">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-label="{{ o.aria }}" style="height: 64px; border-radius: 16px; font-size: 24px; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: 800; transform: {{ o.press }}">{{ o.n }}</button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-label="{{ o.aria }}" data-press style="height: 64px; border-radius: 16px; font-size: 24px; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: 800; transform: {{ o.press }}">{{ o.n }}</button>
 </sc-for>
 </div>
-<div style="margin-top: 10px; font-size: 12px; font-weight: 700; color: #5A6382; text-align: center; line-height: 1.5">{{ lq.spokenNote }}</div>
+<div style="margin-top: 10px; font-size: 13px; font-weight: 700; color: #5A6382; text-align: center; line-height: 1.5"><span lang="ja">{{ lq.noteJa }}</span>　{{ lq.noteEn }}</div>
 </sc-if>
 
 <div style="flex-grow: 1"></div>
 <div style="padding: 10px 12px; border-radius: 14px; display: flex; flex-direction: column; gap: 7px; transition: background 200ms; background: {{ foot.bg }}">
 <div style="display: flex; align-items: baseline; gap: 8px; font-size: 13px; font-weight: 800">
-<div style="flex-grow: 1">{{ foot.line }}</div>
+<div style="flex-grow: 1"><span lang="ja">{{ foot.ja }}</span>　{{ foot.en }}</div>
+<sc-if value="{{ foot.hasFactor }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="font-size: 12px; color: #5A6382">{{ foot.factor }}</div></sc-if>
 <div style="font-variant-numeric: tabular-nums">{{ foot.clock }}</div>
 </div>
-<div style="height: 8px; border-radius: 4px; background: #FFFFFF; overflow: hidden"><div style="height: 8px; border-radius: 4px; width: {{ foot.w }}; background: {{ foot.ink }}"></div></div>
+<sc-if value="{{ !foot.next }}" hint-placeholder-val="{{ true }}"><div style="height: 8px; border-radius: 4px; background: #FFFFFF; overflow: hidden"><div style="height: 8px; border-radius: 4px; width: {{ foot.w }}; background: {{ foot.ink }}"></div></div></sc-if>
+<sc-if value="{{ foot.next }}" hint-placeholder-val="{{ false }}"><button onClick="{{ endAnswer }}" data-press style="height: 48px; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px; white-space: nowrap"><span lang="ja">{{ foot.nextJa }}</span>　{{ foot.nextEn }}</button></sc-if>
 </div>
-<div style="margin-top: 8px; font-size: 11px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.45">音声は一度だけです。まえの問題にはもどれません。<br>The audio plays once. You cannot go back to a question.</div>
+<div style="margin-top: 8px; font-size: 11px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.45"><span lang="ja">音声は一度だけです。まえの問題にはもどれません。</span><br>The audio plays once. You cannot go back to a question.</div>
 </div>
 </sc-if>
 
@@ -273,7 +277,7 @@ a:hover{color:#1B2440}
 <div style="flex-grow: 1; min-height: 0; padding: 14px 16px 34px; display: flex; flex-direction: column">
 <div style="display: flex; align-items: flex-end; gap: 12px">
 <div style="flex-grow: 1; display: flex; flex-direction: column">
-<div style="font-size: 12px; font-weight: 700; color: #5A6382">正解数　Correct answers</div>
+<div style="font-size: 12px; font-weight: 700; color: #5A6382"><span lang="ja">正解数</span>　Correct answers</div>
 <div style="display: flex; align-items: baseline; gap: 6px"><h1 style="margin: 0; font-size: 52px; font-weight: 800; line-height: 1.1">{{ score }}</h1><div style="font-size: 18px; font-weight: 700; color: #5A6382">/ {{ of }}</div></div>
 </div>
 <svg viewBox="0 0 100 100" width="64" height="64" role="img" aria-label="Yaoki, a daruma with one eye painted" style="flex-shrink: 0"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></svg>
@@ -293,24 +297,24 @@ a:hover{color:#1B2440}
 </div>
 <div style="display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap">
 <div style="font-size: 17px; font-weight: 800">{{ r.score }}</div>
-<div style="font-size: 11px; font-weight: 500; color: #5A6382">{{ r.time }}</div>
+<div style="font-size: 11px; font-weight: 500; color: #5A6382">{{ r.time }}<sc-if value="{{ r.hasFactor }}" hint-placeholder-val="{{ false }}"><span lang="ja"> · {{ r.factor }}</span></sc-if></div>
 </div>
 </div>
 </sc-for>
 </div>
 
-<div style="margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: #E8ECFB; font-size: 12px; font-weight: 500; line-height: 1.5"><strong lang="ja" style="font-weight: 800">ミニ模試は形式の練習です。</strong> Your score in each area is kept for the Readiness tab. The real paper gives three scores out of 60 and a pass judgement.</div>
+<div style="margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: #E8ECFB; font-size: 13px; font-weight: 500; line-height: 1.5"><strong lang="ja" style="font-weight: 800">ミニ模試は形式の練習です。</strong> Your score in each area goes to the Readiness tab, which estimates the paper's three scores out of 60 against its pass marks.</div>
 
 <sc-if value="{{ anyWrong }}" hint-placeholder-val="{{ true }}">
-<div style="margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; line-height: 1.45">
+<div style="margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; line-height: 1.45">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>
 <div>{{ savedLine }}</div>
 </div>
 </sc-if>
 
 <div style="flex-grow: 1"></div>
-<button onClick="{{ toAnswers }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px">解答と解説　Answers and reasons</button>
-<a href="Mock.dc.html" onClick="{{ toMock }}" style="margin-top: 6px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800">とじる　Close</a>
+<button onClick="{{ toAnswers }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">解答と解説</span>　Answers and reasons</button>
+<a href="Mock.dc.html" onClick="{{ toMock }}" style="margin-top: 6px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800"><span lang="ja">とじる</span>　Close</a>
 </div>
 </sc-if>
 
@@ -332,10 +336,10 @@ a:hover{color:#1B2440}
 <sc-if value="{{ r.hasAsk }}" hint-placeholder-val="{{ false }}">
 <div lang="ja" style="font-size: 13px; font-weight: 700; line-height: 1.5">{{ r.ask }}</div>
 </sc-if>
-<div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 14px; font-weight: 600; line-height: 1.55"><sc-for list="{{ r.full }}" as="g" hint-placeholder-count="3"><span style="border-radius: 4px; background: {{ g.bg }}; padding: {{ g.pad }}">{{ g.t }}</span></sc-for></div>
-<div style="font-size: 12px; font-weight: 500; line-height: 1.4">{{ r.why }}</div>
+<div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 14px; font-weight: 600; line-height: 1.55"><sc-for list="{{ r.full }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.hi }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">正解：</span></sc-if><span style="border-radius: 4px; background: {{ g.bg }}; padding: {{ g.pad }}">{{ g.t }}</span><sc-if value="{{ g.hi }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">（ここまで）</span></sc-if></sc-for></div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere"><sc-for list="{{ r.why }}" as="w" hint-placeholder-count="1"><sc-if value="{{ w.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ w.t }}</span></sc-if><sc-if value="{{ !w.ja }}" hint-placeholder-val="{{ true }}">{{ w.t }}</sc-if></sc-for></div>
 <sc-if value="{{ r.hasScript }}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ r.toggle }}" aria-expanded="{{ r.open }}" style="align-self: flex-start; height: 44px; margin: -6px 0 -8px; padding: 0; border: 0; background: none; color: #2F4FD0; font-size: 12px; font-weight: 800">{{ r.toggleLabel }}</button>
+<button onClick="{{ r.toggle }}" aria-expanded="{{ r.open }}" style="align-self: flex-start; height: 44px; margin: -6px 0 -8px; padding: 0; border: 0; background: none; color: #2F4FD0; font-size: 12px; font-weight: 800"><span lang="ja">{{ r.toggleJa }}</span>　{{ r.toggleEn }}</button>
 <sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
 <div lang="ja" style="margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: #F4F5F9; display: flex; flex-direction: column; gap: 3px; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 13px; font-weight: 600; line-height: 1.55">
 <sc-for list="{{ r.script }}" as="l" hint-placeholder-count="5">
@@ -356,7 +360,7 @@ a:hover{color:#1B2440}
 <div role="dialog" aria-modal="true" aria-label="Answer sheet" style="padding: 10px 16px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; animation: yk-up 240ms ease-out">
 <div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
 <div style="display: flex; align-items: baseline; gap: 8px">
-<h2 style="margin: 0; flex-grow: 1; font-size: 18px; font-weight: 800">解答用紙 <span style="font-size: 13px; font-weight: 700; color: #5A6382">Answer sheet</span></h2>
+<h2 style="margin: 0; flex-grow: 1; font-size: 18px; font-weight: 800"><span lang="ja">解答用紙</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">Answer sheet</span></h2>
 <div style="font-size: 12px; font-weight: 800; color: #5A6382">{{ sheetCount }}</div>
 </div>
 <div style="display: flex; flex-direction: column; border: 2px solid #1B2440; border-radius: 14px; overflow: hidden">
@@ -374,8 +378,8 @@ a:hover{color:#1B2440}
 <div><span lang="ja" style="font-weight: 700; color: #1B2440">提出すると、この科目にはもどれません。</span><br>After you submit, you cannot come back to this section.</div>
 </div>
 <div style="display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px">
-<button onClick="{{ closeSheet }}" style="height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; font-weight: 800; font-size: 16px">もどる　Back</button>
-<button onClick="{{ submitNow }}" style="height: 54px; border-radius: 16px; background: #1B2440; border: 2px solid #1B2440; box-shadow: 0 4px 0 #2F4FD0; color: #FFFFFF; font-weight: 800; font-size: 16px">提出する　Submit</button>
+<button onClick="{{ closeSheet }}" style="height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; font-weight: 800; font-size: 16px"><span lang="ja">もどる</span>　Back</button>
+<button onClick="{{ submitNow }}" style="height: 54px; border-radius: 16px; background: #1B2440; border: 2px solid #1B2440; box-shadow: 0 4px 0 #2F4FD0; color: #FFFFFF; font-weight: 800; font-size: 16px"><span lang="ja">提出する</span>　Submit</button>
 </div>
 </div>
 </div>
@@ -386,11 +390,11 @@ a:hover{color:#1B2440}
 <div role="dialog" aria-modal="true" aria-label="Listening paused" style="padding: 18px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; animation: yk-up 240ms ease-out">
 <h2 lang="ja" style="margin: 0; font-size: 18px; font-weight: 800">{{ pausedJa }}</h2>
 <div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ pausedEn }}</div>
-<button onClick="{{ resume }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px">{{ resumeLabel }}</button>
+<button onClick="{{ resume }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">{{ resumeJa }}</span>　{{ resumeEn }}</button>
 <sc-if value="{{ pausedNoStart }}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ resumeSilent }}" style="margin-top: 4px; height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px">音声なしで続ける　Continue without sound</button>
+<button onClick="{{ resumeSilent }}" style="margin-top: 4px; height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px"><span lang="ja">音声なしで続ける</span>　Continue without sound</button>
 </sc-if>
-<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #C7361E">中止する　Quit</a>
+<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #C7361E"><span lang="ja">中止する</span>　Quit</a>
 </div>
 </div>
 </sc-if>
@@ -401,8 +405,8 @@ a:hover{color:#1B2440}
 <div role="dialog" aria-modal="true" aria-label="Quit the mock?" style="padding: 18px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; animation: yk-up 240ms ease-out">
 <h2 lang="ja" style="margin: 0; font-size: 18px; font-weight: 800">模試を中止しますか？</h2>
 <div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">Quit the mock? Nothing from this run is saved, and the clock keeps running while you decide.</div>
-<button onClick="{{ closeQuit }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px">つづける　Continue</button>
-<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #C7361E">中止する　Quit</a>
+<button onClick="{{ closeQuit }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">つづける</span>　Continue</button>
+<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #C7361E"><span lang="ja">中止する</span>　Quit</a>
 </div>
 </div>
 </sc-if>
@@ -413,8 +417,39 @@ a:hover{color:#1B2440}
 /* every section clock and the break run at this rate: a test sets it small to reach the time-up path */
 const CLOCK = 1;
 const N = window.ykN1;
-const mark = (t) => ({ t, bg: '#FFE9B0', pad: '0 3px' });
-const plainSeg = (t) => ({ t, bg: 'transparent', pad: '0' });
+const mark = (t) => ({ t, bg: '#FFE9B0', pad: '0 3px', hi: true });
+const plainSeg = (t) => ({ t, bg: 'transparent', pad: '0', hi: false });
+/* the clock setting (app.prefs.time, CONTRACTS 1, a11y-10): 1 as the paper has it, 1.5 or 2 for more time (each section
+   clock and each listening answer time that many times as long), 0 for no clock (section 1's clock counts up, an answer
+   time waits for Next, and nothing ends by time). Anything else counts as 1 */
+const timeOf = (app) => { const t = ((app && app.prefs) || {}).time; return t === 1.5 || t === 2 || t === 0 ? t : 1; };
+/* the setting as the screen shows it beside a time, and in words */
+const FACTOR = { 1.5: '1.5倍', 2: '2倍' };
+const FACTOR_EN = { 1.5: 'one and a half times', 2: 'twice' };
+/* a length of time in words, for a screen reader: 15 minutes, 40 seconds */
+const dur = (sec) => (sec >= 60 ? Math.round(sec / 60) + (Math.round(sec / 60) === 1 ? ' minute' : ' minutes') : sec + (sec === 1 ? ' second' : ' seconds'));
+/* English with Japanese quoted in it, as runs: each Japanese run (with the figures written into it) is drawn in
+   lang="ja", so a screen reader reads it with a Japanese voice (a11y-6). Kana, kanji, Japanese punctuation and
+   full-width forms, written as code points so this file's own characters stay the ones it shows */
+const cps = (a, b) => String.fromCharCode(a) + '-' + String.fromCharCode(b);
+const JA = '[' + cps(0x3000, 0x303f) + cps(0x3040, 0x30ff) + cps(0x3400, 0x4dbf) + cps(0x4e00, 0x9fff) + cps(0xf900, 0xfaff) + cps(0xff00, 0xffef) + ']';
+const KANA_KANJI = new RegExp('[' + cps(0x3040, 0x30ff) + cps(0x3400, 0x9fff) + ']');
+const FIG = '[0-9](?:[0-9,.:]*[0-9])?';
+const RUN = new RegExp('(?:' + FIG + ')?' + JA + '+(?:' + FIG + JA + '+)*(?:' + FIG + ')?', 'g');
+const runs = (text) => {
+const t = String(text || '');
+const out = [];
+let at = 0;
+t.replace(RUN, (m, i) => {
+if (!KANA_KANJI.test(m)) return m;
+if (i > at) out.push({ t: t.slice(at, i), ja: false });
+out.push({ t: m, ja: true });
+at = i + m.length;
+return m;
+});
+if (at < t.length) out.push({ t: t.slice(at), ja: false });
+return out;
+};
 /* the four areas of the N1 paper, in its order. The answers are gone through by area, so each list fits one screen */
 const AREAS = [{ k: 'v', ja: '文字・語彙' }, { k: 'g', ja: '文法' }, { k: 'r', ja: '読解' }, { k: 'l', ja: '聴解' }];
 /* what the audio does in each kind of listening question, in order; the answer time follows, as long as the file's
@@ -442,24 +477,26 @@ const prev = out[out.length - 1];
 const lead = prev && prev.text && prev.line === 'none' ? (prev.t.match(NO_END) || [''])[0] : '';
 if (lead) prev.t = prev.t.slice(0, -lead.length);
 out.push({ slots: [...t].map((c) => ({ star: c === '★' })), lead, tail: '' });
-} else if (t[0] === '【') out.push({ text: true, t: t.slice(1, -1), line: '2px solid #1B2440', ws: 'nowrap' });
+} else if (t[0] === '【') out.push({ text: true, t: t.slice(1, -1), line: '2px solid #1B2440', ws: 'nowrap', ul: true });
 else {
 const prev = out[out.length - 1];
 const tail = prev && prev.slots ? (t.match(NO_START) || [''])[0] : '';
 if (tail) prev.tail = tail;
-if (t.length > tail.length) out.push({ text: true, t: t.slice(tail.length), line: 'none', ws: 'normal' });
+if (t.length > tail.length) out.push({ text: true, t: t.slice(tail.length), line: 'none', ws: 'normal', ul: false });
 }
 });
 return out.filter((g) => !g.text || g.t);
 };
 /* a passage paragraph or a text of a pair: 【…】 underlined */
-const lineSegs = (text) => noRuby(text).split(/(【[^】]*】)/).filter((t) => t).map((t) => (t[0] === '【' ? { t: t.slice(1, -1), line: '2px solid #1B2440' } : { t, line: 'none' }));
+const lineSegs = (text) => noRuby(text).split(/(【[^】]*】)/).filter((t) => t).map((t) => (t[0] === '【' ? { t: t.slice(1, -1), line: '2px solid #1B2440', ul: true } : { t, line: 'none', ul: false }));
 /* the answer in its sentence: 【…】 marked */
 const fullSegs = (text) => noRuby(text).split(/(【[^】]*】)/).filter((t) => t).map((t) => (t[0] === '【' ? mark(t.slice(1, -1)) : plainSeg(t)));
 /* a mock file (content/mocks/m<id>.json), ready to run: its items numbered through the paper (n) and inside their
    section (no), and each listening item's audio parts with their clips: named in the file, or m<id>.<n>.<part> */
-const build = (f) => {
+const build = (f, time) => {
 if (!f || !Array.isArray(f.sections) || f.sections.length < 2) return null;
+/* how many times the paper's time each clock gives (no clock keeps the paper's time, for the estimates) */
+const fx = time > 0 ? time : 1;
 const items = [];
 const secs = f.sections.map((s, k) => {
 const list = (s.items || []).map((x, j) => {
@@ -474,14 +511,14 @@ const said = x.audio || [];
 it.parts = PARTS[x.kind].map((p) => {
 const a = said.filter((y) => y.part === p.k)[0] || { lines: [] };
 return { ...p, clip: a.clip || 'm' + f.id + '.' + n + '.' + p.k, lines: a.lines || [] };
-}).concat([{ k: 'ans', ja: '解答', en: 'answer time', wait: (x.wait || 8) * 1000, sim: Math.round((x.wait || 8) * 7.5) * 100 }]);
+}).concat([{ k: 'ans', ja: '解答', en: 'answer time', wait: Math.round((x.wait || 8) * 1000 * fx), sim: Math.round((x.wait || 8) * 7.5 * fx) * 100, open: time === 0 }]);
 it.script = it.parts.reduce((all, p) => all.concat(p.lines || []), []).map((l) => ({ who: l[0], segs: N.segs(l[1]).map((g) => ({ t: g.t, r: g.r, ruby: g.ruby, plain: g.plain })) }));
 }
 items.push(it);
 return n;
 });
 const clocked = k < f.sections.length - 1;
-return { n: k + 1, ja: s.ja, short: s.short || s.ja, en: s.en, total: clocked ? Math.max(1, Math.round((s.min || 10) * 60 * CLOCK)) : 0, items: list };
+return { n: k + 1, ja: s.ja, short: s.short || s.ja, en: s.en, clocked, total: clocked ? Math.max(1, Math.round((s.min || 10) * 60 * CLOCK * fx)) : 0, items: list };
 });
 const listen = secs[secs.length - 1];
 /* a file this screen cannot run (no question in a section, a listening question without its audio) counts as no mock */
@@ -489,7 +526,7 @@ if (!secs[0].items.length || !listen.items.length || listen.items.some((n) => !i
 const clips = [CHECK];
 listen.items.forEach((n) => items[n - 1].parts.forEach((p) => { if (p.clip && p.k !== 'ans') clips.push(p.clip); }));
 return {
-id: f.id, title: f.title || 'ミニ模試', en: f.en || 'Mini mock', items, secs, listen, clips,
+id: f.id, title: f.title || 'ミニ模試', en: f.en || 'Mini mock', items, secs, listen, clips, time: time === 0 || time > 0 ? time : 1, untimed: time === 0,
 brk: Math.max(1, Math.round((f.break == null ? 1 : f.break) * 60 * CLOCK)),
 areas: AREAS.map((a) => ({ ...a, items: items.filter((it) => it.area === a.k).map((it) => it.n) })).filter((a) => a.items.length),
 };
@@ -498,7 +535,7 @@ areas: AREAS.map((a) => ({ ...a, items: items.filter((it) => it.area === a.k).ma
 const pick = (app) => {
 const all = N.mocks || [];
 const want = app && app.mock && app.mock.id;
-return build(all.filter((m) => want != null && same(m.id, want))[0] || all[0]);
+return build(all.filter((m) => want != null && same(m.id, want))[0] || all[0], timeOf(app));
 };
 /* the result kept for a mock: the last run (app.mock), or the plan's; null when it was not taken or its answers are not kept */
 const keptFor = (app, mk) => {
@@ -509,6 +546,8 @@ return r && r.a ? r : null;
 };
 /* how long a part lasts: the clip plus a breath, the silent wait, or the stand-in time when there is no sound */
 const partMs = (p, sound) => {
+/* an answer time with no clock waits for Next */
+if (p.open) return Infinity;
 if (!sound) return p.sim;
 if (p.k === 'ans') return p.wait;
 return ((window.ykSound && window.ykSound.ms(p.clip)) || p.sim) + 400;
@@ -516,7 +555,7 @@ return ((window.ykSound && window.ykSound.ms(p.clip)) || p.sim) + 400;
 /* about how long a part takes with sound: its clip and a breath, or before the clip is made, about 150 ms a character and 600 ms */
 const estMs = (p) => (p.k === 'ans' ? p.wait : ((window.ykSound && window.ykSound.ms(p.clip)) || 600 + 150 * p.lines.reduce((n, l) => n + N.plain(l[1]).length, 0)) + 400);
 const WAVE = [10, 18, 26, 14, 30, 22, 12, 28, 36, 20, 14, 26, 32, 18, 10, 24, 30, 18, 12, 22, 34, 16, 26, 12];
-const BASE = { view: 'intro', live: false, sec: 0, i: 0, answers: {}, flags: {}, t: 600, used: [null], sheet: false, quit: false, paused: false, noStart: false, timeUp: false, next: 1, bt: 60, checkP: 0, checking: false, checkMs: 2000, checkSound: true, sound: false, li: 0, ph: 0, pt: 0, tab: 0, open: null };
+const BASE = { say: '', view: 'intro', live: false, sec: 0, i: 0, answers: {}, flags: {}, t: 600, used: [null], sheet: false, quit: false, paused: false, noStart: false, timeUp: false, next: 1, bt: 60, checkP: 0, checking: false, checkMs: 2000, checkSound: true, sound: false, li: 0, ph: 0, pt: 0, tab: 0, open: null };
 /* the designed moments shown when the artboard is not inside the prototype: a run with three slips (the 3rd and
    5th questions and the second listening question), at points scaled to the mock's own clocks */
 const designed = (mk, view) => {
@@ -547,7 +586,7 @@ firstState(props) {
 this.mk = pick(props && props.app);
 const mk = this.mk;
 if (!mk) return { ...BASE, view: 'none' };
-const base = { ...BASE, t: mk.secs[0].total, bt: mk.brk };
+const base = { ...BASE, t: mk.untimed ? 0 : mk.secs[0].total, bt: mk.brk };
 /* inside the prototype a run starts at the briefing, or reopens at its result once it is done (unless Again was tapped); on its own the artboard shows the designed moment named by the view tweak */
 if (props && props.go) {
 const app = props.app || {};
@@ -591,6 +630,8 @@ this.clockOff();
 this.lastTick = 0;
 /* the section clock and the break follow real time, so they keep running when the app is put aside */
 this.paperEnds = Date.now() + this.state.t * 1000;
+/* with no clock, section 1's clock counts up from when it started */
+this.paperFrom = Date.now() - this.state.t * 1000;
 this.breakEnds = Date.now() + this.state.bt * 1000;
 this.timer = setInterval(() => this.onTick(), 100);
 }
@@ -630,6 +671,7 @@ const now = Date.now();
 if (this.lastTick && now < this.lastTick - 1000) {
 const back = this.lastTick - now;
 this.paperEnds -= back;
+this.paperFrom -= back;
 this.breakEnds -= back;
 if (this.cueAt) this.cueAt -= back;
 if (this.changedAt) this.changedAt -= back;
@@ -638,10 +680,18 @@ this.lastTick = now - 100;
 const gap = this.lastTick ? now - this.lastTick : 0;
 const dt = this.lastTick ? Math.min(gap, 1500) : 100;
 this.lastTick = now;
-if (s.view === 'paper') {
+if (s.view === 'paper' && this.mk.untimed) {
+const up = Math.max(0, Math.floor((now - this.paperFrom) / 1000));
+if (up !== s.t) this.setState({ t: up });
+} else if (s.view === 'paper') {
 const left = Math.max(0, Math.ceil((this.paperEnds - now) / 1000));
 if (left <= 0) this.submitSection(true);
-else if (left !== s.t) this.setState({ t: left });
+else if (left !== s.t) {
+const patch = { t: left };
+/* thirty seconds left is said once, never each second (a11y-4, a11y-10) */
+if (left <= 30 && !this.warned && this.mk.secs[s.sec].total > 60) { this.warned = true; patch.say = '30 seconds left in this section.'; }
+this.setState(patch);
+}
 }
 if (s.view === 'break') {
 const patch = {};
@@ -708,7 +758,11 @@ if (li >= this.mk.listen.items.length) this.finishRun();
 else {
 /* a new question puts new answer buttons under the finger: a tap already on its way is ignored */
 if (li !== s.li) this.changedAt = now;
-this.setState({ li, ph, pt, sound });
+const patch = { li, ph, pt, sound };
+/* a new question, and its answer time, are said (a11y-4) */
+const said = moved ? this.sayPart(li, ph, sound) : '';
+if (said) patch.say = said;
+this.setState(patch);
 if (moved) {
 this.far = 0;
 this.backTo = null;
@@ -725,6 +779,45 @@ if (!sound || !snd) return;
 const part = this.listenItem(li).parts[ph];
 if (part.k !== 'ans') snd.play(part.clip, from || 0);
 else snd.halt();
+/* the clips of the next one or two parts go to the decoder now, not the whole paper at once (perf-6) */
+snd.ready(this.ahead(li, ph + 1));
+}
+/* the clips of the next n (two) spoken parts from part ph of listening question li on; an answer time has none */
+ahead(li, ph, n) {
+const out = [];
+const L = this.mk.listen.items;
+for (let i = li, k = ph; i < L.length && out.length < (n || 2); k++) {
+const parts = this.mk.items[L[i] - 1].parts;
+if (k >= parts.length) { i++; k = -1; continue; }
+if (parts[k].k !== 'ans' && parts[k].clip) out.push(parts[k].clip);
+}
+return out;
+}
+/* what a screen reader is told when the listening moves on: the new question, or its answer time with how long it
+   lasts (never each second) */
+sayPart(li, ph, sound) {
+const it = this.listenItem(li);
+const part = it.parts[ph];
+const L = this.mk.listen.items.length;
+if (ph === 0) return 'Question ' + (li + 1) + ' of ' + L + '.';
+if (part.k !== 'ans') return '';
+const n = it.options.length;
+const pick = it.kind === 'task' ? 'Answer now' : 'Choose ' + Array.from({ length: n }, (_, k) => k + 1).join(', ').replace(/, (\d+)$/, ' or $1') + ' now';
+return part.open ? pick + ', then tap Next.' : pick + ': ' + dur(Math.round(partMs(part, sound) / 1000)) + '.';
+}
+/* with no clock, an answer time waits: Next goes on to the next question, or to the result after the last */
+endAnswer() {
+const s = this.state;
+if (s.view !== 'listening' || s.paused) return;
+const part = this.listenItem(s.li).parts[s.ph];
+if (part.k !== 'ans') return;
+const li = s.li + 1;
+if (li >= this.mk.listen.items.length) { this.finishRun(); return; }
+this.changedAt = Date.now();
+this.far = 0;
+this.backTo = null;
+this.setState({ li, ph: 0, pt: 0, say: this.sayPart(li, 0, s.sound) });
+this.cue(li, 0, s.sound, 0);
 }
 /* can this mock's listening be played here? Only once every clip of it exists (until then it runs on timing alone).
    Asked from a tap, which is what lets a browser start sound */
@@ -743,19 +836,19 @@ this.far = 0;
 this.backTo = null;
 this.lastTick = 0;
 this.changedAt = Date.now();
-this.setState({ view: 'listening', li, ph: 0, pt: 0, paused: false, noStart: false, timeUp: false, live: true, sound });
+this.setState({ view: 'listening', li, ph: 0, pt: 0, paused: false, noStart: false, timeUp: false, live: true, sound, say: 'Listening. ' + this.sayPart(li, 0, sound) + ' The audio plays once.' });
+/* the clip that is due goes to the decoder first, and the next one or two behind it (cue) */
 this.cue(li, 0, sound, 0);
-/* the clip that is due goes to the decoder first, the others behind it */
-if (sound) snd.ready(this.mk.clips);
 if (!this.timer) this.clockOn();
 }
 submitSection(timeUp) {
 const s = this.state;
 const used = s.used.slice();
-used[s.sec] = this.mk.secs[s.sec].total - (timeUp ? 0 : s.t);
+/* with no clock, the time it took */
+used[s.sec] = this.mk.untimed ? s.t : this.mk.secs[s.sec].total - (timeUp ? 0 : s.t);
 this.breakEnds = Date.now() + this.mk.brk * 1000;
 this.changedAt = Date.now();
-this.setState({ view: 'break', next: s.sec + 1, bt: this.mk.brk, checkP: 0, checking: false, used, sheet: false, quit: false, timeUp: !!timeUp });
+this.setState({ view: 'break', next: s.sec + 1, bt: this.mk.brk, checkP: 0, checking: false, used, sheet: false, quit: false, timeUp: !!timeUp, say: (timeUp ? 'Time is up: your answers were handed in.' : 'Section ' + (s.sec + 1) + ' handed in.') + ' Break: ' + dur(this.mk.brk) + '.' });
 }
 startNext() {
 /* at N1 the only section after the break is listening */
@@ -786,7 +879,7 @@ const patch = { mock: { id: mk.id, a, used: s.used, done: true, score, of, at } 
 /* the plan keeps every mock's last result; the sample plan of the canvas is not saved */
 if (app.plan && app.plan.days) patch.plan = N.result(app.plan, 'mocks', mk.id, { score, of, at, by, a, used: s.used });
 if (this.props.save) this.props.save(patch);
-this.setState({ view: 'result', live: false, quit: false, paused: false, noStart: false });
+this.setState({ view: 'result', live: false, quit: false, paused: false, noStart: false, say: 'Result: ' + score + ' of ' + of + ' correct.' });
 }
 /* MOCK-METHODS */
 listenVals(s, fmt, choose, look) {
@@ -802,8 +895,12 @@ const left = Math.max(1, Math.ceil((cur.ms - s.pt) / 1000));
 const drain = Math.max(0, 100 - (s.pt / cur.ms) * 100).toFixed(1) + '%';
 /* a live run without sound still keeps the exam's timing, and says that nothing is playing */
 const silent = s.live && !s.sound;
-let foot = { bg: '#E8ECFB', line: silent ? '音声は再生されません　No sound here' : '音声が流れています　Audio playing', clock: '', w: (frac * 100).toFixed(1) + '%', ink: '#2F4FD0' };
-if (cur.k === 'ans') foot = { bg: '#FFE9B0', line: '解答時間　Answer now', clock: fmt(left), w: drain, ink: '#1B2440' };
+const lastOne = s.li >= this.mk.listen.items.length - 1;
+let foot = { bg: '#E8ECFB', ja: silent ? '音声は再生されません' : '音声が流れています', en: silent ? 'No sound here' : 'Audio playing', clock: '', w: (frac * 100).toFixed(1) + '%', ink: '#2F4FD0', next: false, factor: '' };
+/* with no clock the answer time counts up and waits for Next; with more time it is that many times as long */
+if (cur.k === 'ans' && cur.open) foot = { bg: '#FFE9B0', ja: '解答時間', en: 'Answer, then tap Next', clock: fmt(Math.floor(s.pt / 1000)), w: '100%', ink: '#1B2440', next: true, nextJa: lastOne ? '結果へ' : 'つぎへ', nextEn: lastOne ? 'See the result' : 'Next question', factor: '' };
+else if (cur.k === 'ans') foot = { bg: '#FFE9B0', ja: '解答時間', en: 'Answer now', clock: fmt(left), w: drain, ink: '#1B2440', next: false, factor: FACTOR[this.mk.time] || '' };
+foot.hasFactor = !!foot.factor;
 return {
 lq: {
 ...it,
@@ -812,7 +909,8 @@ mondai: it.m + '　' + it.type,
 printed: it.kind === 'task',
 spoken: it.kind !== 'task',
 cols: 'repeat(' + it.options.length + ', minmax(0, 1fr))',
-spokenNote: it.kind === 'gist' ? '質問も選択肢も音声だけです　The question and the choices are spoken, not printed.' : '選択肢は音声だけです　The choices are spoken, not printed.',
+noteJa: it.kind === 'gist' ? '質問も選択肢も音声だけです' : '選択肢は音声だけです',
+noteEn: it.kind === 'gist' ? 'The question and the choices are spoken, not printed.' : 'The choices are spoken, not printed.',
 },
 lpos: (Math.min(s.li, this.mk.listen.items.length - 1) + 1) + ' / ' + this.mk.listen.items.length,
 lopts: it.options.map((label, k) => ({ n: k + 1, label, aria: (it.kind === 'quick' ? 'Reply ' : 'Choice ') + (k + 1), on: pick === k + 1, pick: choose(it, k + 1), ...look(pick === k + 1) })),
@@ -847,7 +945,9 @@ n: sec.n,
 ja: sec.short,
 rule: k === 0 ? 'none' : '2px solid #EEF0F6',
 score: tally(sec),
-time: sec.total ? (s.used[k] == null ? '' : fmt(s.used[k]) + ' of ' + fmt(sec.total)) : 'paced by the audio',
+time: !sec.clocked ? 'paced by the audio' : s.used[k] == null ? '' : mk.untimed ? fmt(s.used[k]) + ', no time limit' : fmt(s.used[k]) + ' of ' + fmt(sec.total),
+factor: sec.clocked && FACTOR[mk.time] ? FACTOR[mk.time] : '',
+hasFactor: !!(sec.clocked && FACTOR[mk.time]),
 marks: of(sec).map((it) => sign(right(it))),
 marksLabel: of(sec).filter(right).length + ' of ' + sec.items.length + ' correct',
 })),
@@ -879,11 +979,12 @@ yours: 'あなたの答え：' + (mine ? N.plain((it.short || it.options)[mine -
 hasAsk: !inSentence && !!it.ask,
 ask: N.plain(it.ask),
 full: inSentence ? it.full : [mark(it.answer + '　' + it.options[it.answer - 1])],
-why: it.why,
+why: runs(it.why),
 hasScript: !!it.script,
 open: s.open === it.n,
 toggle: () => this.setState({ open: this.state.open === it.n ? null : it.n }),
-toggleLabel: s.open === it.n ? 'スクリプトを閉じる　Hide the script' : 'スクリプトを見る　Show the script',
+toggleJa: s.open === it.n ? 'スクリプトを閉じる' : 'スクリプトを見る',
+toggleEn: s.open === it.n ? 'Hide the script' : 'Show the script',
 script: it.script || [],
 };
 }),
@@ -932,6 +1033,8 @@ const usage = item.kind === 'usage';
 const sentence = item.kind === 'sentence';
 const q = {
 ...item,
+/* a 漢字読み word is read with its reading by any Japanese voice: a hidden note says so before it (a11y-2) */
+kanjiNote: item.type === '漢字読み',
 mondai: item.m + '　' + item.type,
 isWord: sentence,
 isUsage: usage,
@@ -955,8 +1058,9 @@ const snd = window.ykSound;
 if (silent) this.noSound = true;
 const sound = !this.noSound && this.soundOn();
 const part = this.listenItem(st.li).parts[st.ph];
-/* how far through the part the run was, carried over when it changes between sound and timing alone */
-let from = Math.min(1, st.pt / partMs(part, st.sound)) * partMs(part, sound);
+/* how far through the part the run was, carried over when it changes between sound and timing alone (an answer time
+   with no clock goes on from where it stood) */
+let from = part.open ? st.pt : Math.min(1, st.pt / partMs(part, st.sound)) * partMs(part, sound);
 if (sound && part.k !== 'ans') from = st.sound ? Math.max(0, Math.min(st.pt, snd.ms(part.clip)) - 2000) : 0;
 if (sound !== st.sound) this.far = 0;
 /* where a silent part stood, in case the sound that is tried again does not come */
@@ -964,8 +1068,8 @@ this.backTo = st.sound ? null : st.pt;
 this.heard = false;
 this.lastTick = 0;
 this.setState({ paused: false, noStart: false, pt: from, sound });
+/* the part goes on, and the next one or two clips are decoded behind it (cue) */
 this.cue(st.li, st.ph, sound, from);
-if (sound) snd.ready(mk.clips);
 };
 /* was something being said when the section paused? */
 const nowParts = this.listenItem(s.li).parts;
@@ -974,9 +1078,9 @@ const answered = list.filter((it) => s.answers[it.n]).length;
 const blanks = list.length - answered;
 const flagOn = !!s.flags[item.n];
 const last = s.i === list.length - 1;
-const low = v.paper && s.t <= 30;
+const low = v.paper && !mk.untimed && s.t <= 30;
 /* how a section is announced in the briefing and at the break */
-const card = (x) => ({ n: x.n, ja: x.ja, en: x.en, count: x.items.length + '問', time: x.total ? span(x.total) : '音声が終わるまで' });
+const card = (x) => ({ n: x.n, ja: x.ja, en: x.en, count: x.items.length + '問', time: !x.clocked ? '音声が終わるまで' : mk.untimed ? '時間制限なし' : span(x.total) + (FACTOR[mk.time] ? '・' + FACTOR[mk.time] : '') });
 const upNext = mk.secs[Math.min(s.next, mk.secs.length - 1)];
 /* about how long the whole mock takes: the section clock, the break and the listening audio with its answer times, to the next 5 minutes */
 const listenMs = mk.listen.items.reduce((sum, n) => sum + mk.items[n - 1].parts.reduce((t, p) => t + estMs(p), 0), 0);
@@ -993,26 +1097,32 @@ return {
 v,
 band: { quit: running, home: v.intro || v.result, back: v.answers, title: titles[0], sub: titles[1], clock: v.paper, sheet: v.paper },
 clock: fmt(s.t),
-clockLabel: 'Time left in this section: ' + fmt(s.t),
+clockLabel: mk.untimed ? 'Time so far in this section: ' + fmt(s.t) + ', no time limit' : 'Time left in this section: ' + fmt(s.t) + (FACTOR_EN[mk.time] ? ', with ' + FACTOR_EN[mk.time] + " the paper's time" : ''),
+hasFactor: !!FACTOR[mk.time],
+factor: FACTOR[mk.time] || '',
+say: s.say,
 clockBg: low ? '#E2452B' : '#FFFFFF',
 clockInk: low ? '#FFFFFF' : '#1B2440',
 doneCount: answered + '/' + list.length,
 introTitle: '試験と同じ形式で、' + mk.items.length + '問',
 introSub: 'The real format, cut short: both sections in order, one break, one result. About ' + minutes + ' minutes.',
 brief: [{ sec: true, ...card(mk.secs[0]) }, { brk: true }, { sec: true, ...card(mk.listen) }],
-breakLabel: '休憩 ' + span(mk.brk) + '　Break',
+breakJa: '休憩 ' + span(mk.brk),
 rules: [
-{ ja: '時間', en: 'Section 1 has one clock for vocabulary, grammar and reading. You divide it yourself, and it never pauses.' },
+{ ja: '時間', en: mk.untimed ? 'Section 1 has no time limit, as set in the menu: its clock counts up, so you see how long you take.' : 'Section 1 has one clock for vocabulary, grammar and reading' + (FACTOR_EN[mk.time] ? ", with " + FACTOR_EN[mk.time] + " the paper's time, as set in the menu" : '') + '. You divide it yourself, and it never pauses.' },
 { ja: '提出', en: 'Once you submit a section, you cannot go back.' },
-{ ja: '聴解', en: 'The audio plays once and sets the pace.' },
+{ ja: '聴解', en: mk.untimed ? 'The audio plays once and sets the pace. After each question, answer and tap Next.' : 'The audio plays once and sets the pace.' + (FACTOR_EN[mk.time] ? ' Each answer time is ' + FACTOR_EN[mk.time] + ' as long.' : '') },
 { ja: '結果', en: 'Mistakes go to your notebook with the reasons.' },
 ],
 begin: () => {
-/* the tap that starts the run also lets sound start later, and the listening clips are decoded while section 1 is answered */
+/* the tap that starts the run also lets sound start later, and the first listening clips are decoded while section 1
+   is answered (the others as the listening goes, perf-6) */
 const snd = window.ykSound;
-if (this.soundOn()) snd.ready(mk.clips);
+if (this.soundOn()) snd.ready(this.ahead(0, 0));
 this.changedAt = Date.now();
-this.setState({ ...BASE, t: mk.secs[0].total, bt: mk.brk, view: 'paper', live: true });
+this.warned = false;
+const s1 = mk.secs[0];
+this.setState({ ...BASE, t: mk.untimed ? 0 : s1.total, bt: mk.brk, view: 'paper', live: true, say: 'Section 1, question 1 of ' + s1.items.length + '. ' + (mk.untimed ? 'No time limit.' : dur(s1.total) + ' on the clock.') });
 this.clockOn();
 },
 wake: () => {
@@ -1042,16 +1152,17 @@ prevBorder: s.i === 0 ? '2px solid #DDE1EC' : '2px solid #1B2440',
 prevInk: s.i === 0 ? '#C9D0E3' : '#1B2440',
 prevShadow: s.i === 0 ? 'none' : '0 4px 0 #1B2440',
 prevCursor: s.i === 0 ? 'default' : 'pointer',
-prev: () => { if (settled()) this.setState({ i: Math.max(0, s.i - 1) }); },
-nextLabel: last ? '解答用紙へ　Answer sheet' : 'つぎへ　Next',
+prev: () => { if (settled()) this.setState({ i: Math.max(0, s.i - 1), say: 'Question ' + Math.max(1, s.i) + ' of ' + list.length + '.' }); },
+nextJa: last ? '解答用紙へ' : 'つぎへ',
+nextEn: last ? 'Answer sheet' : 'Next',
 nextSize: last ? '15px' : '16px',
 next: () => {
 if (!settled()) return;
 if (last) this.changedAt = Date.now();
-this.setState(last ? { sheet: true } : { i: s.i + 1 });
+this.setState(last ? { sheet: true, say: 'Answer sheet: ' + answered + ' of ' + list.length + ' answered.' } : { i: s.i + 1, say: 'Question ' + (s.i + 2) + ' of ' + list.length + '.' });
 },
 sheetOpen: v.paper && s.sheet,
-openSheet: () => { this.changedAt = Date.now(); this.setState({ sheet: true }); },
+openSheet: () => { this.changedAt = Date.now(); this.setState({ sheet: true, say: 'Answer sheet: ' + answered + ' of ' + list.length + ' answered.' }); },
 closeSheet: () => { this.changedAt = Date.now(); this.setState({ sheet: false }); },
 sheetCount: answered + ' / ' + list.length + ' answered',
 sheetRows: list.map((it, k) => {
@@ -1060,10 +1171,11 @@ return {
 no: it.no,
 type: it.type,
 flag: !!s.flags[it.n],
-label: 'Question ' + it.no + ', ' + it.type + ', ' + (a ? 'answer ' + a : 'not answered'),
+/* an English name, so it is not read with an English voice in Japanese (a11y-6); the type is on the row and the question */
+label: 'Question ' + it.no + ', ' + (a ? 'answer ' + a : 'not answered') + (s.flags[it.n] ? ', flagged' : ''),
 rule: k === 0 ? 'none' : '2px solid #EEF0F6',
 bg: k === s.i ? '#F4F5F9' : '#FFFFFF',
-go: () => { this.changedAt = Date.now(); this.setState({ i: k, sheet: false }); },
+go: () => { this.changedAt = Date.now(); this.setState({ i: k, sheet: false, say: 'Question ' + (k + 1) + ' of ' + list.length + '.' }); },
 ovals: it.options.map((_, j) => (a === j + 1
 ? { n: j + 1, border: '2px solid #1B2440', bg: '#1B2440', ink: '#FFFFFF' }
 : { n: j + 1, border: '2px solid #C9D0E3', bg: '#FFFFFF', ink: '#5A6382' })),
@@ -1081,7 +1193,8 @@ pausedEn: s.noStart
 : spoken
 ? 'The audio stopped because the app was interrupted. When you continue, it picks up a moment before the place where it stopped.'
 : 'The section paused because the app was interrupted. When you continue, it goes on from where it stopped.',
-resumeLabel: s.noStart ? 'もう一度試す　Try again' : 'つづける　Continue',
+resumeJa: s.noStart ? 'もう一度試す' : 'つづける',
+resumeEn: s.noStart ? 'Try again' : 'Continue',
 resume: resume(false),
 resumeSilent: resume(true),
 askQuit: () => this.setState({ quit: true }),
@@ -1089,25 +1202,29 @@ closeQuit: () => { this.changedAt = Date.now(); this.setState({ quit: false }); 
 toMock,
 toResult: () => this.setState({ view: 'result' }),
 timeUp: v.rest && s.timeUp,
-restLabel: s.bt > 0 ? '休憩の残り時間　Break left' : '時間です　Time to start',
+restJa: s.bt > 0 ? '休憩の残り時間' : '時間です',
+restEn: s.bt > 0 ? 'Break left' : 'Time to start',
 restAria: 'Break time left: ' + fmt(s.bt),
 restClock: fmt(s.bt),
 restInk: s.bt > 0 ? '#1B2440' : '#C7361E',
 up: card(upNext),
 /* the break before listening carries the sound check */
-soundCheck: upNext.total === 0,
+soundCheck: !upNext.clocked,
 playCheck: () => {
 const snd = window.ykSound;
 const ok = !!(snd && snd.has(CHECK) && snd.unlock());
-if (ok) { snd.ready(mk.clips); snd.play(CHECK); }
+/* the test sound, and the first listening clips decoded behind it (perf-6) */
+if (ok) { snd.play(CHECK); snd.ready(this.ahead(0, 0)); }
 this.setState({ checking: true, checkP: 0, checkMs: ok ? snd.ms(CHECK) : 2000, checkSound: ok });
 },
 checkBg: s.checking ? '#F2B43A' : '#2F4FD0',
 checkInk: s.checking ? '#1B2440' : '#FFFFFF',
 checkBars: [8, 14, 20, 12, 18, 22, 10, 16, 20, 12, 8, 18, 14, 10].map((h, n) => ({ h: h + 'px', bg: n < Math.round(s.checkP * 14) ? '#2F4FD0' : '#C9D0E3' })),
-checkNote: s.checking ? 'Playing the test sound…' : s.checkP < 1 ? 'イヤホンをつけて、音量を調節してください。 Set your volume before the audio starts.' : s.checkSound ? '聞こえましたか。 If not, turn it up and play it again.' : '音声を再生できません。 No sound in this viewer, so the listening section will run on timing alone.',
-startLabel: 'つぎの科目へ　Start section ' + upNext.n,
+checkJa: s.checking ? '' : s.checkP < 1 ? 'イヤホンをつけて、音量を調節してください。' : s.checkSound ? '聞こえましたか。' : '音声を再生できません。',
+checkEn: s.checking ? 'Playing the test sound…' : s.checkP < 1 ? 'Set your volume before the audio starts.' : s.checkSound ? 'If not, turn it up and play it again.' : 'No sound in this viewer, so the listening section will run on timing alone.',
+startEn: 'Start section ' + upNext.n,
 startNext: () => { if (settled()) this.startNext(); },
+endAnswer: () => { if (settled()) this.endAnswer(); },
 ...this.listenVals(s, fmt, choose, look),
 ...this.resultVals(s, fmt),
 };
