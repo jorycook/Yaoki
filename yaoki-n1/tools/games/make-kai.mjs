@@ -23,8 +23,9 @@
 //     what the other's word means or what the other's right option means (ハードル "a hurdle, obstacle" and ネック's
 //     障害): a cautious addition to the spec's two rules, since a shell of another pair's must never stand in;
 //   - read: a first read by hand of the pairs the rules leave together whose shells share a kanji or a run of kana, or
-//     whose options' JMdict senses meet: the pairs below, whose right shells read rightly in each other's sentence (or
-//     nearly, the form alone wrong). A person reading --list adds to them (SPEC 7).
+//     whose options' JMdict senses meet, and a second of every pair in each other's sentence after the play-tests:
+//     the pairs below, whose right shells read rightly in each other's sentence (or nearly, the form alone wrong). A
+//     person reading --list adds to them (SPEC 7).
 // The list keeps the bank's word order (the game's rotations are places in it).
 //
 // usage: node yaoki-n1/tools/games/make-kai.mjs           the counts
@@ -52,6 +53,32 @@ const READ = [
   ['かさむ', '膨れ上がる'], ['膨大', '計り知れない'], ['当てこすり', '婉曲'], ['気が滅入る', 'しょんぼり'], ['糸口', 'ブレークスルー'],
   ['引けを取らない', '遜色ない'], ['やむを得ず', '心ならずも'], ['存分に', 'ゆうに'], ['定評', '誉れ'], ['うさんくさい', '眉唾'],
   ['もどかしい', '癪に障る'],
+  /* a second reading after the play-tests (p-dk-1): pairs whose right shells read rightly in each other's sentence,
+     or so nearly that a learner would be marked wrong for a fair reading. Speed */
+  ['早急', '間髪を入れず'], ['早急', '迅速'], ['間髪を入れず', '迅速'], ['迅速', 'てきぱき'], ['間髪を入れず', 'てきぱき'],
+  ['早急', 'てきぱき'],
+  /* unclear, suspicious, hidden */
+  ['判然としない', 'うやむや'], ['得体の知れない', 'うさんくさい'], ['得体の知れない', '眉唾'], ['揉み消す', '隠蔽'],
+  /* bold, devoted, stubborn */
+  ['果敢', 'いっそ'], ['寝食を忘れる', 'ひたすら'], ['寝食を忘れる', '寸暇を惜しんで'], ['ひたすら', '寸暇を惜しんで'],
+  ['かたくな', 'あくまで'],
+  /* by itself, little by little */
+  ['無意識', 'おのずと'], ['日増しに', 'じわじわ'], ['着々と', 'じわじわ'], ['着々と', '日増しに'],
+  /* far ahead */
+  ['格段に', '群を抜く'],
+  /* all of them */
+  ['軒並み', 'あまねく'], ['軒並み', 'こぞって'], ['軒並み', '根こそぎ'], ['軒並み', '一様に'], ['軒並み', '総じて'],
+  ['あまねく', '一様に'], ['あまねく', '総じて'], ['こぞって', '一様に'], ['こぞって', '総じて'], ['根こそぎ', '一様に'],
+  ['根こそぎ', '総じて'], ['一様に', '総じて'],
+  /* with care */
+  ['入念', '几帳面'], ['入念', '抜け目ない'], ['丹念', '周到'], ['丹念', '几帳面'], ['丹念', '抜け目ない'], ['周到', '抜け目ない'],
+  ['几帳面', '抜け目ない'], ['吟味する', '検証'],
+  /* feelings */
+  ['動揺', 'ナーバス'], ['ナーバス', '気に病む'], ['癪に障る', '鼻につく'], ['辟易する', '業を煮やす'], ['くじける', 'しょんぼり'],
+  ['横柄', '威圧的'], ['威圧的', '威厳'], ['あっさり', '潔い'],
+  /* again and again; holding back */
+  ['再三', 'ひっきりなし'], ['再三', 'やたらに'], ['しきりに', 'ひっきりなし'], ['しきりに', 'やたらに'], ['先送り', '渋る'],
+  ['渋る', '躊躇'],
 ];
 /* a word's stem as an inflected form keeps it: a verb or an adjective loses its last kana (捗る → 捗, 著しい → 著し) */
 function stemOf(w) { const a = Array.from(w); return KANA.test(a[a.length - 1]) && a.length > 1 ? a.slice(0, -1).join('') : w; }
