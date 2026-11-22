@@ -51,7 +51,7 @@
     exam: { ja: '文法', en: 'Choose the form' },
     compare: { ja: '使い分け', en: 'Tell the three apart' },
     ctx: { ja: '語彙', en: 'Choose the word' },
-    use: { ja: '用法', en: 'Choose the sentence' },
+    use: { ja: '用法', en: 'Stamp the one that uses it rightly' },
   };
   var len = function (s) { return Array.from(String(s == null ? '' : s)).length; };
 
@@ -161,8 +161,9 @@
     return KICK[item.kind === 'gap' ? item.from : item.kind] || KICK.drill;
   }
   var RIGHT_AS = { gap: 'the right form', ctx: 'the right word', use: 'the right sentence' };
-  /* の使い方 held together by word joiners, so a long word's title breaks before it, never inside it */
-  var USAGE = 'の\u2060使\u2060い\u2060方';
+  /* 用法's title, on one line of the card (12 characters of 26 px): 「見計らう」の使い方, or a long word alone,
+     「非の打ち所がない」, as the kicker says what to do */
+  function title(item) { return '「' + item.w + '」' + (len(item.w) <= 6 ? 'の使い方' : ''); }
 
   /* ---------------------------------------------------------------- the board */
   function el(tag, parent, attrs) {
@@ -292,7 +293,9 @@
       ink.style.cssText = 'display: inline-block; font-family: ' + KLEE + '; font-weight: 600; font-size: 20px; line-height: 28px; color: ' + RED + '; transform: rotate(' + rot + 'deg)';
       box.appendChild(ink);
       var w = box.offsetWidth || 80;
-      box.style.left = Math.max(2, Math.min(388 - w, x - w / 2)) + 'px';
+      /* inside the frame, lifted (1.04) as it is */
+      var edge = 2 + Math.ceil(w * 0.02);
+      box.style.left = Math.max(edge, Math.min(390 - edge - w, x - w / 2)) + 'px';
       box.style.top = yy - 19 + 'px';
       return { box: box, ink: ink, w: w };
     }
@@ -589,7 +592,7 @@
       var k = st.picked >= 0 ? st.order[st.picked] : -1;
       return {
         kicker: kicker(item),
-        prompt: use ? { kind: 'doc', title: '「' + item.w + '」' + USAGE, lead: 'Stamp the sentence that uses it rightly' } : { kind: 'sentence', segs: segsOf(item, st.outcome === 'right' ? rightOf(item) : '') },
+        prompt: use ? { kind: 'doc', title: title(item), lead: '' } : { kind: 'sentence', segs: segsOf(item, st.outcome === 'right' ? rightOf(item) : '') },
         layout: use ? 'list' : 'grid2',
         options: options,
         action: null,

@@ -5,11 +5,14 @@
 //      g.<id>.d<n> with the option tapped; no ヒント button, however long an item waits;
 //   2. a compare check (a weak round with g.<id>.c among the weak spots): three seals, its note for the option tapped;
 //      missed twice, it stays on the weak list and never reaches the notebook;
-//   3. a 用法 item (set u2): the list layout, four sentences 350 px wide; right: 承認 lands on that row; wrong: the faint
-//      承認 is wiped away;
+//   3. a 用法 item (set u2): its title, what to do, the list layout, four sentences 350 px wide; right: 承認 lands on
+//      that row; wrong: the faint 承認 is wiped away, the explanation fits;
 //   4. set rv: only N2 and N3 items (no N4 course item in a round shown, nor in 50 deals);
-//   5. the 40-character sentences with their longest answer stamped: the inspector clean asked, stamped and missed;
-//      reduced motion: the ink in the gap at once, the pile grown, nothing left moving after a tap;
+//   5. the texts with the most to hold, asked, missed and stamped, the inspector clean each time and the explanation
+//      after a miss fitting its area without scrolling: the gap questions with the longest sentence and answer (40
+//      characters, a 9-character answer, a 10-character seal), and 用法's longest word and sentences (on a plan made in
+//      April with every unit met); the same gap questions under reduced motion: the ink in the gap at once with its
+//      はなまる, the pile grown, nothing left moving after a tap;
 //   6. the console clean throughout.
 // The rounds are chosen in Node with the same engine and bank the app loads (the scripts of LEVELS.N1 in build.mjs), and
 // the first showing the app deals is checked against the Node deal. Screenshots: check/out/hanko-*.png.
@@ -226,7 +229,8 @@ const noHanko = (page) => page.evaluate(() => document.querySelectorAll('[data-y
       const item = itemOf(s.src);
       const rows = await page.locator('[data-k="choice"]').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left) }; }));
       ok(rows.length === 4 && rows.every((r) => r.w >= 346 && r.h >= 56 && r.x <= 21), s.src + ': the list layout, four sentences the width of the screen, got ' + J(rows));
-      ok((await page.locator('[data-d="head"]').textContent()).replace(/\u2060/g, '').includes('「' + item.w + '」の使い方'), s.src + ': 「' + item.w + '」の使い方');
+      const head = await page.locator('[data-d="head"]').textContent();
+      ok(head.includes('「' + item.w + '」' + (Array.from(item.w).length <= 6 ? 'の使い方' : '')) && head.includes('Stamp the one that uses it rightly'), s.src + ': 「' + item.w + '」の使い方 (a long word alone) and what to do, got ' + head);
       const live = await page.evaluate(() => document.querySelector('[data-d="side"]').textContent);
       ok(live.includes(item.w + ': which sentence uses it rightly?'), s.src + ': the screen reader is told what to do');
       if (uses === 1) {
@@ -254,6 +258,8 @@ const noHanko = (page) => page.evaluate(() => document.querySelectorAll('[data-y
         await page.waitForTimeout(150);
         const info = await H.snap(page, 'hanko-use-fb');
         ok(H.clean(info), '用法, missed: ' + J(info.issues.concat(info.errors)));
+        const fit = await page.evaluate(() => { const sd = document.querySelector('[data-d="side"]'); return sd.scrollHeight - sd.clientHeight; });
+        ok(fit <= 1, s.src + ': missed, the explanation fits its area without scrolling, ' + fit + ' px over');
         ok(await page.locator('[data-yk-approve]').count() === 0, s.src + ': the faint 承認 is wiped away');
         await H.gotIt(page);
       }
@@ -336,6 +342,17 @@ const noHanko = (page) => page.evaluate(() => document.querySelectorAll('[data-y
         const info = await H.snap(page, tag + '-ask-' + n);
         ok(H.clean(info), tag + ', asked (' + s.src + '): ' + J(info.issues.concat(info.errors)));
       }
+      if (s.shows === 1 && item.kind === 'use') {
+        /* the title takes one line, a long word's too (it drops の使い方) */
+        const lines = await page.evaluate(() => {
+          const t = [...document.querySelectorAll('[data-d="head"] div')].filter((d) => getComputedStyle(d).fontSize === '26px')[0];
+          if (!t) return null;
+          const all = document.createRange();
+          all.selectNodeContents(t);
+          return { text: t.textContent, lines: new Set([...all.getClientRects()].map((x) => Math.round(x.top))).size };
+        });
+        ok(lines && lines.lines === 1, tag + ' ' + s.src + ': the title on one line, got ' + J(lines));
+      }
       if (s.shows === 1 && n === 0) {
         /* missed first, then right on its comeback */
         await page.locator('[data-k="choice"]').nth(wrongIdx(s)).click();
@@ -343,6 +360,8 @@ const noHanko = (page) => page.evaluate(() => document.querySelectorAll('[data-y
         if (run.reduced) ok(await H.noLongAnimations(page), tag + ': nothing moving after a miss');
         const info = await H.snap(page, tag + '-fb');
         ok(H.clean(info), tag + ', missed (' + s.src + '): ' + J(info.issues.concat(info.errors)));
+        const fit = await page.evaluate(() => { const sd = document.querySelector('[data-d="side"]'); return sd.scrollHeight - sd.clientHeight; });
+        ok(fit <= 1, tag + ', missed (' + s.src + '): the explanation fits its area without scrolling, ' + fit + ' px over');
         ok(await noHanko(page) === 0, tag + ': the smudge is gone once it has been wiped');
         await H.gotIt(page);
         n += 1;
