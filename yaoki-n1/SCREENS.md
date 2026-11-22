@@ -9,6 +9,11 @@ Every screen in `project/` reads both through `window.ykN1` (`project/n1.js`). N
 - `project/n1.js` makes and keeps the plan, and builds questions from the bank. Read its comments for the details.
 - The plan lives in the app's saved state as `app.plan`. The shell (`yaoki-app/src/Shell.dc.html`) passes it to every
   screen and saves it.
+- The plan is checked against the bank when it is read, from a save or a backup (`planOk` in `yaoki-app/src/yk-app.js`):
+  a lesson, kanji, word, reading or listening item the bank does not have is left out of its day, and a plan whose days
+  cannot be read (a day with no date, or of no known kind) is no plan: a save opens the goal screen with the notebook
+  and the rest kept, and a backup holding one is refused as damaged (a backup that lost only some parts says what it
+  left out). `N.view` too leaves out a lesson, kanji or word it cannot find, so no screen looks up what is not there.
 
 ## A screen's head
 
@@ -102,7 +107,12 @@ name is `q.src` (`x.…`), and `N.item(src)` rebuilds it for the notebook.
   drill, ★ or exam-style question of the week's lessons, in the place of an exam-style one), and the test is as long
   either way. Every question's options are in an order of the test's own, the answer kept, so a question met in the
   week does not keep its answer in the same place. A kanji asks the word with the most wrong readings of its own,
-  another than the day quiz's when two have as many.
+  another than the day quiz's when two have as many. The test asks the week's kanji, words and lessons whether or not
+  their days are done: `N.weekLeft(plan, wk)` lists the places of the week's study days not taught yet (empty days left
+  out): a day's kanji and words until its kanji and words lesson is done or has reached its quiz (`ks` 4), its lesson
+  until the teaching pages are read (`g` 1). `N.unmet(plan)` gives a test of a question's name (`src`), true for a
+  kanji, word or lesson question (`k.…`, `w.…`, `g.…`) laid out on a study day where it is not taught yet: a test's
+  miss on one is not a mistake to keep (WeekTest, below).
 - **A mixed review** (a review day, or the test of a week with nothing new): `N.testFor(plan, i)` asks a question a
   minute of the day's time, `pace × 0.85`, less its reading (6) and listening (3): on a review day with both, 16, 29 or
   42 questions at 30, 45 or 60 minutes; six of them of the earlier levels, the rest kanji, words and grammar (6 : 4 : 6)
@@ -122,7 +132,7 @@ or an object (`gd`, `kq` below) is kept as given. Save it with
 | key | done when | screens |
 |---|---|---|
 | `g` | 1: teach pages and compare page read · 2: drills and ★ done · 3: exam-style done | Teach, Compare, Drill, Star, Exam |
-| `k` | 1: kanji and words quiz done | Scene |
+| `k` | 1: kanji and words quiz done (saved at its last answer) | Scene |
 | `r` | 1: reading done (a study day's, or a review day's again) | Reading |
 | `l` | 1: listening done (a study day's, or a review day's again) | Listening |
 | `t` | 1: week test done (test day) | WeekTest |
@@ -139,11 +149,12 @@ Two screens also keep the learner's place inside a part, in the same `p`, so it 
 | `kn` | 1: the lesson went on without handwriting (nothing counted as written, the words not written out) | Scene |
 
 Drill opens at its place while `g` is below 2 and ignores both keys once the drills and the ★ are done. Change the
-plan does not carry them, so a lesson moved on with its steps starts its drills again. Scene opens a lesson part-way
-on the furthest step reached (a step with nothing left to do, the words all written, passes to the next), its quiz on
-the first question not answered with the answers kept, or on the score once every question is answered; a finished
-lesson (`k` 1) opens from the start, every step open; answers kept for a quiz that is no longer the same (a new plan,
-another bank) are dropped.
+plan carries them with a lesson that moves on part-way, so its drills open where they were left. Scene opens a lesson
+part-way on the furthest step reached (a step with nothing left to do, the words all written, passes to the next), its
+quiz on the first question not answered with the answers kept. The lesson is done at its last answer: Scene saves
+`k: 1` (and `kq: null`) as the last question is answered, not at できた Done, so a finished lesson (`k` 1) opens from
+the start, every step open; the score opens again only for an older save that kept every answer, which is then saved
+done. Answers kept for a quiz that is no longer the same (a new plan, another bank) are dropped.
 
 `N.done(day)` tells whether a day is complete: every part it holds is done. A review day is done with its mixed review
 and, when it holds them, its reading and its listening. A finished day is stamped 済 on the path.
@@ -163,10 +174,10 @@ stamped if it is done later.
 Change the plan (`N.replan`) keeps today whole once it is under way (a lesson half done stays on today with its steps;
 a day is under way once a part is begun: a lesson's steps, a part done, or the kanji and words lesson past its kanji
 step, `ks` 2 or more, or with its quiz part-way, `kq`, so Scene's place survives a re-plan), and a day before today,
-or one opened early, with only what was done on it: a lesson started there moves on with its steps (`p.g`) to the
-day it now falls on. A day ahead with nothing finished on it keeps nothing and takes new work, so
-no day ahead is left empty. What is not done is laid out again from today. Days past a new, earlier exam leave the
-plan, and what was done on them joins the credit (`plan.past`).
+or one opened early, with only what was done on it: a lesson started there moves on with its steps (`p.g`) and its
+place in the drills (`gn`, `gd`) to the day it now falls on. A day ahead with nothing finished on it keeps nothing and
+takes new work, so no day ahead is left empty. What is not done is laid out again from today. Days past a new, earlier
+exam leave the plan, and what was done on them joins the credit (`plan.past`).
 
 `N.progress(plan)` counts what has been learnt so far, part by part: `{ g, k, w, r, l }` (grammar lessons with all three
 steps, kanji and words with their quiz, reading, listening), the credit a re-planned plan keeps from an earlier calendar
@@ -230,10 +241,12 @@ and keeps it under 12,000 characters of JSON (the oldest weak spots go first, th
 
 The keys of `cur`, `rings` and `bests` are `<game>.<set>`, or `<game>.<stage>.<set>` for 聞きかるた, with `mix` and `rv`
 as sets of their own. The hub writes `settings`, and `now` through `ykGames.play(props, req, from)`, as Today's ひと息
-and WeekTest's 苦手をゲームで do; Round writes the
-whole record at the end of a round (`ykGames.finish`) and only `weak` when a round is given up; Eyes writes `eyes`; the
-Shell keeps `stamped` and `last` (below). Start over keeps only `settings` (`ykGames.fresh`); Change the plan keeps it
-all; a backup carries it; tests pass it as `&games=<json>`.
+and WeekTest's 苦手をゲームで do; Round writes the whole record at the end of a round (`ykGames.finish`) and only `weak`
+when a round is given up, or when the page is hidden or closed mid-round (once each time); Eyes writes `eyes`; the
+Shell keeps `stamped` and `last` (below). Only a round that counts writes `rings`, `bests` and `runs`: every round
+dealt but a weak round and one with a read shown as text, whatever its length (and a best of no answer right first time
+is kept but is no new best). Start over keeps only `settings` (`ykGames.fresh`); Change the plan keeps it all; a backup
+carries it; tests pass it as `&games=<json>`.
 
 ### Once-only moments: `app.fx`
 
@@ -295,24 +308,24 @@ gives `null` from `N.item`, and the screens leave it out.
 | screen | what it shows | next |
 |---|---|---|
 | Goal | the exam session (`N.sessions()`; when it re-plans, `N.sessions(undefined, plan.exam)`, which keeps the plan's exam while it is ahead, even within the two weeks a new goal needs), daily time (30/45/60), and what that plan covers (`N.preview`). With a plan already made it re-plans (`N.replan`). A first goal chooses, once, the first session whose plan at the chosen pace covers the whole course (else the latest), so the date never jumps as the pace changes, and 片目を入れる paints Yaoki's first eye. The re-plan card counts, on the days from today on, only the parts not done (a lesson below `g` 3, kanji and words without `k`, a reading or listening item without `r` or `l`): with `N.progress(plan)` that is exactly what the new plan holds. With no plan yet, a link opens the menu (`props.menu`), so a backup can be loaded on a new phone first. | Main |
-| Main | the week path: the selected week's 7 days with their titles, stamps, today, and the week test. Arrows move between weeks. A tapped day sets `plan.open` (`N.withOpen`). A day ahead of today asks before it opens early. The red line and "days behind" run to `N.current`, past the days `N.passed` gives. It takes `app.fx` once: for a day stamped, the red line's new leg, the 済 count's pulse and Yaoki's hop; for a week filled, the week's wave and 一週間 済！; for a learner back after two days or more, おかえり！. It draws the day's はなまる (`games.hana`) as a badge on a 済 node and its strip cell, never in place of 済. From the exam day its call-out says いってらっしゃい！ on the day, then 試験おつかれさま, which opens Eyes, and once both eyes are painted 両目が入りました, which opens Goal; Yaoki has his second eye once `games.eyes.exam` is the plan's exam. The level chip opens the menu. | Today, WeekTest, Eyes, Goal |
+| Main | the week path: the selected week's 7 days with their titles, stamps, today, and the week test. Arrows move between weeks. A tapped day sets `plan.open` (`N.withOpen`). A day ahead of today asks before it opens early. The red line and "days behind" run to `N.current`, past the days `N.passed` gives. It takes `app.fx` once: for a day stamped, the red line's new leg, the 済 count's pulse and Yaoki's hop; for a week filled, the week's wave and 一週間 済！; for a learner back after two days or more, おかえり！. It draws the day's はなまる (`games.hana`) as a badge on a 済 node and its strip cell, never in place of 済. From the exam day its call-out says いってらっしゃい！ on the day, then 試験おつかれさま, which opens Eyes, and once both eyes are painted 両目が入りました, which opens Goal; Yaoki has his second eye once `games.eyes.exam` is the plan's exam. A week test whose week still has study days not taught (`N.weekLeft`) asks first, even on its own day: 週テストの前に · Before the week test names those days, says that mistakes on what they teach stay out of the notebook, and offers the first of them (1日目へ · Day 1 first, when it can open) beside 受ける Take it; a test day ahead asks to open early and says the same. The level chip opens the menu (`props.menu`, read by the template from the props, so it still opens if the path's logic fails). | Today, WeekTest, Eyes, Goal |
 | Today | up to 4 cards for the open day's parts, each with its steps. A review day has a mixed-review card and, when it holds them, its reading and listening cards, as a study day's; it is stamped when all three are done. The mistakes due show in a line to the notebook (in the stamp note while the day is open, in the 完了 card once it is done; a review day has a notebook card instead). It takes `app.fx` once, in its constructor: a part's 済 presses in (`fx.rose`), and on the day just done (`fx.day`) ink dots burst from the 完了 card's 済 and Yaoki rises behind it with ひと息, which opens the games' pick in Round (`from: 'Today'`; the hub when no game is open). | Teach, Drill, Exam, Scene, Reading, Listening, WeekTest, Main, Notebook, Round |
 | Teach | the 3 patterns, one page each (its own page state) | Compare |
 | Compare | the 3 patterns side by side and the quick check; saves `g: 1` | Drill |
 | Drill | the 3 drills in turn; it opens again where the learner left it (`gn`, `gd`) until the ★ is done | Star |
 | Star | the ★ question, graded on the tile put on the ★; saves `g: 2` | Today |
 | Exam | the 3 exam-style questions on a clock of 150 s times `app.prefs.time` (at 0 the time used counts up and never ends the step); saves `g: 3` | Today |
-| Scene | the day's kanji, each written three times in its sheet before the next (and before the words); its words; then its words of two kanji or more, written one kanji at a time; then a quiz (`N.kanjiQuiz`, every kanji of the day, and `N.wordQ`); saves `k: 1`, and `wrote` and `wroteWords` as it goes. It keeps its place (`ks`, `kq`, `kn`) and opens there again; it offers 知ってる I know it for a kanji not written yet, and 手書きなしで進む Continue without handwriting (Writing, above) | Today |
+| Scene | the day's kanji, each written three times in its sheet before the next (and before the words); its words; then its words of two kanji or more, written one kanji at a time; then a quiz (`N.kanjiQuiz`, every kanji of the day, and `N.wordQ`); saves `k: 1` as the quiz's last question is answered (and as it opens on the score of an older save), not at Done, and `wrote` and `wroteWords` as it goes. It keeps its place (`ks`, `kq`, `kn`) and opens there again; it offers 知ってる I know it for a kanji not written yet, and 手書きなしで進む Continue without handwriting (Writing, above) | Today |
 | Reading | the day's reading item, on a study or review day, with its time budget times `app.prefs.time` (none at 0); saves `r: 1` | Today |
 | Listening | the day's listening item, on a study or review day; offline, a clip not on the phone gives the notice with Retry instead of the silent stand-in (Sound); saves `l: 1` | Today |
-| WeekTest | `N.testFor(plan, i, app.mistakes)`: the week test on a test day (the week's missed items first), the mixed review on a review day; saves `t` or `v` and the result. Its clock is about a minute a question times `app.prefs.time` (none at 0). The result draws a はなまる ring round its hanko at 80% or more, grows the area bars and presses a filled week's stamps in turn, and under a weak area offers 苦手をゲームで, that area's game in おまかせ when it is open (Round, `from: 'WeekTest'`). Its onward button is 第N週へ On to week N, or とじる Close when the run fills its week (Main then opens on that full week, for its wave). | Main, Round |
+| WeekTest | `N.testFor(plan, i, app.mistakes)`: the week test on a test day (the week's missed items first), the mixed review on a review day; saves `t` or `v` and the result. Its clock is about a minute a question times `app.prefs.time` (none at 0). The result draws a はなまる ring round its hanko at 80% or more, grows the area bars and presses a filled week's stamps in turn, and under a weak area offers 苦手をゲームで, that area's game in おまかせ when it is open (Round, `from: 'WeekTest'`). Its onward button is 第N週へ On to week N, or とじる Close when the run fills its week (Main then opens on that full week, for its wave). While study days of its week are not taught (`N.weekLeft`), its intro says how many of its questions are on them and that mistakes on those stay out of the notebook; a miss on what is not taught yet (`N.unmet`) is not filed, and its row in the result is marked 未習. Back from 苦手をゲームで it opens on the same result, kept for the visit (never saved; any other way out lets it go). A review day's mixed review whose reading or listening is still to do says what is left to stamp the day (あと少し) and leads back to it (今日へ Back to today, or N日目へ). | Main, Round, Today |
 | Notebook | the mistakes (`app.mistakes` through `N.item`), what is due today; 50 rows at a time (Show 50 more), in each area and in the cleared group | Review |
-| Review | the due mistakes, one by one, kept with `N.reviewed`; a right answer pops a pip, and the third lands 卒業. A listening item whose clip is not on the phone, offline, gives the notice with Retry (Sound) | Notebook |
+| Review | the due mistakes, one by one, kept with `N.reviewed` as each answer is checked (so a reload, or a phone that puts the app aside, keeps them), and again at the end; a right answer pops a pip, and the third lands 卒業. A listening item whose clip is not on the phone, offline, gives the notice with Retry, and one that does not play, the 'did not play' line (Sound) | Notebook |
 | Mock | the mini mocks (`N.mocks`) and their results | MockRun |
-| MockRun | one mini mock, timed by section; its clocks and each listening answer time follow `app.prefs.time` (at 0 section 1 counts up and an answer waits for Next); it decodes the next one or two clips ahead (`ykSound.ready`) | Mock |
+| MockRun | one mini mock, timed by section; its clocks and each listening answer time follow `app.prefs.time` (at 0 section 1 counts up and an answer waits for Next), and the band's sub line shows the factor after the section's place (1.5倍, 2倍), so the section's title keeps its room beside the clock; it decodes the next one or two clips ahead (`ykSound.ready`) | Mock |
 | Readiness | progress in each part, week test and mock results, the estimate against the pass marks (19 a section, 100 in all) from the week tests, mixed reviews and mini mocks, each mock's areas, days left (late and "every day done" passing over `N.passed` days), and what the plan covers | Notebook, Mock |
-| Games | the hub, あそぶ: the top card (`ykGames.pick`: the warm-up, the weak spots or a spaced mix), a tile per game (`ykGames.sets`: its rings, its sets with a はなまる and its best, or what it needs), the start sheet, the settings sheet (`games.settings`, written at once) and the weak sheet; a note leads to Today while the open day is not done. はじめる calls `ykGames.play(props, req, 'Games')`, which keeps the request as `games.now` and opens Round | Round, Today, Notebook |
-| Round | one round of `games.now` (`ykGames.round`), drawn from the game's module (`ykGames.def(id)`) and its board; at the end `ykGames.finish` gives the new `app.games`, written whole, and at most three notebook entries (`props.miss`); a round given up writes only the weak list | `games.now.from`: Games, Today or WeekTest |
+| Games | the hub, あそぶ: the top card (`ykGames.pick`: the warm-up, the weak spots or a spaced mix), a tile per game (`ykGames.sets`: its rings, its sets with a はなまる and its best, or what it needs; a set, a tile or a length chip shows open only when the engine deals that round at that length), the start sheet, the settings sheet (`games.settings`, written at once) and the weak sheet, each modal for a keyboard (focus in, Tab kept, Escape closes it, focus back to its opener); a note leads to Today while the open day is not done, is not after today and the exam is still ahead. はじめる calls `ykGames.play(props, req, 'Games')`, which keeps the request as `games.now` and opens Round | Round, Today, Notebook |
+| Round | one round of `games.now` (`ykGames.round`), drawn from the game's module (`ykGames.def(id)`) and its board; at the end `ykGames.finish` gives the new `app.games`, written whole, and at most three notebook entries (`props.miss`); a round given up, or left mid-round when the page is hidden or closed, writes only the weak list | `games.now.from`: Games, Today or WeekTest (the hub when the screen named is not in the app) |
 | Eyes | the second eye, from Main's call-out from the day after the exam: 合格した！ writes `games.eyes = { two: today, exam: plan.exam }` and paints it; 今回はだめだった saves nothing; まだ goes back. With `games.eyes` for this exam already, its end state at once | Goal, Main |
 
 In test mode (`?yktest` on a developer's machine, which puts `yk-test` on the page's `<html>`) Round, the hub and Eyes
@@ -353,7 +366,10 @@ What else `sound.js` gives a screen:
   phone is offline shows, instead of the silent stand-in,
   `<span lang="ja">音声を再生できません</span> · This recording is not on the phone yet. Connect to the internet to hear it.`
   with a Retry button (`retry`, then play again), keeps the replies locked and does not count the attempt. Online, a
-  failed clip keeps the stand-in timing.
+  failed clip keeps the stand-in timing. A recording that is there (`ykSound.ms(key)` above 0) but does not play (it
+  would not decode, or no sound came in time) shows, under the player, `<span lang="ja">音声が出ませんでした</span> ·
+  The recording did not play.` with how to try again (Listening: Tap Replay; Review: Tap the play button), until a play
+  is heard; the timing is unchanged.
 - `ykSound.ready(keys)` decodes ahead the first clips of the list, at most 7 (the player keeps the 8 decoded clips used
   last, about 20 MB in all, never the one playing): pass the next one or two to be played, not a whole paper.
 - `ykSound.play(key, from, lead, until)`: `from` skips that many ms into the clip, `lead` starts it that many seconds
@@ -383,6 +399,20 @@ The classes `yaoki-app/src/app.css` gives the screens of both apps:
   saying (the verdict, "Question 3 of 8", the replies opening, the answer time, 30 seconds left once; never each
   second of a clock). An underlined segment says where it starts and ends inside its `lang="ja"` run:
   `<span class="yk-sr">下線部：</span>粗悪<span class="yk-sr">（下線ここまで）</span>`.
+  Round is different: when an item is asked the focus goes to the question card (not the first answer), which says
+  the place in the round and the game's prompt (`sr()`), and the live line is empty then, except while a read waits
+  for きく (the focus is then on きく, and the live line says both). "A hint is ready: the ヒント Hint button, after the
+  options." is said when the ヒント button appears, and never in a game or at a moment that offers no hint.
+- Language: every run of Japanese inside English text carries `lang="ja"`, and English inside a Japanese container
+  `lang="en"`, so a screen reader reads each in its own voice. Round's options are named by their own text (the
+  Japanese label, then the state in English words in a hidden run), not by an `aria-label`.
+- A second tap never lands on what replaced the first: for 350 ms after a tap that changes the screen, loads a backup
+  or starts over, the Shell stops a click inside the stage within 40 px of that tap (a tap elsewhere goes through);
+  Round's options and Eyes' new buttons take no tap for 350 ms after they appear, for the same reason.
+- Focus: a sheet that covers the screen (Round's quit sheet; the hub's start, settings and weak sheets) takes the focus
+  as it opens, keeps Tab inside it, closes on Escape and gives the focus back to the control that opened it. A control
+  replaced by the next state hands the focus to what took its place (Goal's はじめる after 片目を入れる, Star's next tile
+  or Check, Eyes' 次の目標), never to the page.
 - `yk-sel`: text a learner may select, look up or have spoken (iOS Speak Selection): passages, example sentences,
   explanations and the kanji sheet's words; never buttons, links, cards or the writing pad.
 - `data-press`: a 3D button's pressed look, sinking 3 px onto its shadow. Only on buttons with the flat
