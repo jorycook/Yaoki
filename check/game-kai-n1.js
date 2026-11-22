@@ -107,11 +107,13 @@ function checkField(s, where) {
     /* right: the copy flies, then the 言い換え stands in the underline's place, in stamp red */
     const first = s;
     await page.locator('[data-k="choice"]').nth(s.right[0]).click();
-    await page.waitForSelector('[data-yk-gap]', { timeout: 800 }).catch(() => null);
-    const stamp = await page.locator('[data-yk-gap]').count() ? (await page.locator('[data-yk-gap]').textContent()).trim() : '';
-    ok(stamp === itemOf(first.src).right && (await page.locator('[data-yk-under]').count()) === 0, 'right: the 言い換え takes the underline\'s place, got ' + J(stamp));
-    const ink = await page.locator('[data-yk-gap] > span').evaluate((e) => getComputedStyle(e.parentNode).color).catch(() => '');
-    ok(ink === 'rgb(199, 54, 30)', 'right: the 言い換え in stamp red, got ' + ink);
+    /* read at once, in the page: the stamp lasts half a second */
+    const got = await page.waitForFunction(() => {
+      const gap = document.querySelector('[data-yk-gap]');
+      return gap ? { text: gap.textContent.trim(), ink: getComputedStyle(gap).color, under: document.querySelectorAll('[data-yk-under]').length } : null;
+    }, null, { timeout: 1500, polling: 10 }).then((h) => h.jsonValue()).catch(() => null);
+    ok(got && got.text === itemOf(first.src).right && got.under === 0, 'right: the 言い換え takes the underline\'s place, got ' + J(got));
+    ok(got && got.ink === 'rgb(199, 54, 30)', 'right: the 言い換え in stamp red, got ' + J(got && got.ink));
     info = await snapNow(page, 'game-kai-stamp');
     ok(H.clean(info), 'the 言い換え in its sentence: the inspector: ' + J(info.issues.concat(info.errors)));
     s = await H.waitPhase(page, ['ask'], 4000);
