@@ -22,7 +22,8 @@ WORD is `FORMAT.md`'s WORD (`w`, `r`, `en`, `ex`, `q`) with one more field: `kin
 
 - Genuinely N1: words that come up in N1 文脈規定, 言い換え類義 and 用法 questions (adverbs of manner and degree,
   compound verbs, Sino-Japanese nouns and する verbs, な and い adjectives, katakana words, idioms). No word that is
-  taught by the syllabus or by another lesson's bank; no word that is the lesson's own grammar.
+  taught by the syllabus or by another lesson's bank, under any spelling (捗る and はかどる, こつこつ and コツコツ, 没頭
+  and 没頭する are one word: the check compares readings too); no word that is the lesson's own grammar.
 - Each lesson's fifteen mix the kinds (at least four kinds) and the question types (at least four of each of
   文脈規定, 言い換え類義 and 用法), and vary the answer position.
 - Lengths: `w` 8, `r` 12, `en` 34, `ex.ja` 30 (the word in `【】`), `ex.en` 70; questions as in `FORMAT.md`.

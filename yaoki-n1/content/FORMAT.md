@@ -7,7 +7,7 @@ One file per lesson: `content/lessons/u<unit>l<lesson>.json` (8 units of 6 lesso
 ## Markup inside Japanese text
 
 - `【…】` marks text the screen highlights: the grammar pattern in an example, the clue in a drill, the signposts in a reading passage, the underlined word in a question.
-- `漢字《よみ》` puts furigana over the kanji just before it (one run of kanji). Use it only on teach-page examples, for words above N1 or rare readings, at most two per sentence.
+- `漢字《よみ》` puts furigana over the kanji just before it (one run of kanji). The reading is that of the whole run, as the screen sets it over the run and the voice says it instead: 観光三昧《かんこうざんまい》, not 観光三昧《ざんまい》. Use it only on teach-page examples, for words above N1 or rare readings, at most two per sentence.
 - `（　　）` (full-width brackets around two full-width spaces) is the blank in a question.
 - Lengths below count what the learner sees: markup and furigana are not counted.
 
@@ -49,7 +49,7 @@ One file per lesson: `content/lessons/u<unit>l<lesson>.json` (8 units of 6 lesso
 | `intro` | one or two plain sentences: what the three share and what tells them apart | 95 |
 | `check.scene` | a 2 to 7 character Japanese label for the quick-check sentence (新人のころ) | 7 |
 | `check.ja` | one sentence with `（　　）` where exactly one of the three patterns fits | 21 |
-| `check.options` | the three patterns as they would be written in the blank, in pattern order | 6 each |
+| `check.options` | the three patterns as they would be written in the blank, in pattern order, in full (からというもの, never からという…) | 8 each, 20 in all |
 | `check.answer` | 1, 2 or 3 | |
 | `check.notes` | one note per option, starting `せいかい！` for the answer and `おしい！` for the others, then why | 75 each |
 
@@ -90,7 +90,7 @@ Two of kind `"form"` and one of kind `"order"`, each about one of the lesson's p
 Question types (vary them across the five words; each lesson should have at least two types):
 
 - `{ "type": "文脈規定", "ja": sentence with （　　）, "options": [4 words], "answer", "why" }` — ja 36, options 8 each, why 140. The word is the answer; the others are real words of the same kind that do not fit.
-- `{ "type": "言い換え類義", "ja": sentence with the word in 【】, "options": [4 words or short phrases], "answer", "why" }` — ja 36, options 10 each, why 140. The answer is closest in meaning to the word.
+- `{ "type": "言い換え類義", "ja": sentence with the word in 【】, "options": [4 words or short phrases], "answer", "why" }` — ja 36, options 10 each, why 140. The answer is closest in meaning to the word. Each option takes the place of the underlined text and must read on into the sentence there, so the underline takes in what the options replace: a particle, する, or the な or だ of a な-adjective (弟は【ずぼらで】、 with だらしなくて, not 弟は【ずぼら】で、; 【膨大な】量 with 非常に多い, not 【膨大】な量).
 - `{ "type": "用法", "options": [4 sentences using the word], "answer", "why" }` — options 24 each, why 140. Exactly one sentence uses the word correctly.
 
 ### READING (読解スキル, one short passage, a clock)

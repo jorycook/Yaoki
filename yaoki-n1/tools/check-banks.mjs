@@ -13,6 +13,32 @@ const files = process.argv.slice(2).length ? process.argv.slice(2) : [...list(pa
 const visible = (s) => String(s).replace(/《[^》]*》/g, '').replace(/[【】]/g, '');
 const len = (s) => [...visible(s)].length;
 const BLANK = '（　　）';
+/* furigana that read only part of their kanji (check-content.mjs): the reading stands for the whole run before 《》 */
+const shortFurigana = (s) => [...String(s).matchAll(/([一-鿿々〆ヶ]+)《([^》]*)》/g)]
+  .filter((f) => { const k = [...f[1]].length, r = [...f[2]].length; return r < k || (k >= 3 && r <= k); })
+  .map((f) => f[0]);
+/* a 言い換え類義 question whose options do not fit in the underline's place, as a message (check-content.mjs) */
+const underlineMisfit = (q) => {
+  const m = /^(.*)【([^】]+)】(.*)$/.exec((q && q.ja) || '');
+  const right = q && Array.isArray(q.options) ? String(q.options[q.answer - 1] || '') : '';
+  if (!m || !right) return '';
+  const [, before, under, after] = m;
+  const take = 'the options replace more than the underline: take what follows 】 (a particle, な, だ or する) into 【】';
+  /* a noun ending in と (こと), or a ず form before だ (向こう見ずだ), reads on well */
+  const fine = /こと$/.test(right) || (/ず$/.test(right) && /^だ/.test(after));
+  if (!fine && /[てでくにとず]$/.test(right) && /^(で|に|と|さ|し|す|な|だ|の|て)/.test(after) && !/[てでくにと]$/.test(under)) return take;
+  if ((/の$/.test(right) && /^の/.test(after)) || (/ずつ$/.test(right) && /^と/.test(after))) return take;
+  if (/[てで]$/.test(right) && /^[しすさ]/.test(after) && !/^しま/.test(after)) return take;
+  /* a whole predicate or modifier (多い, 変わらない, 捨てる, 確かめた, 偉そうな, 取り組むべき) before the word's own ending */
+  const whole = !fine && /([いうくすつぬぶむぐるただなず]|べき)$/.test(right);
+  if (whole && /^(な|だ|です|に[なすし]|と[なしす])/.test(after)) return take;
+  if (whole && /^[すしさせ]/.test(after) && !/^しま/.test(after)) return take;
+  if (whole && /^の(?![はがをにでもかだ])/.test(after)) return take;
+  if (/[たるいう]$/.test(right) && /^(を|しま)/.test(after)) return take;
+  if (/の$/.test(before) && /[うくすつぬぶむぐるた]$/.test(right) && !/[をにがはで]/.test(right))
+    return 'the right option is a verb, which cannot follow the の before 【: take the noun before の into 【】, or leave it out';
+  return '';
+};
 let problems = 0;
 let where = '';
 const bad = (msg) => { problems += 1; console.log(`${where}: ${msg}`); };
@@ -25,6 +51,7 @@ const str = (v, label, max, o = {}) => {
   if (o.noMark && (open || /《/.test(v))) bad(`${label}: no markup here`);
   if (o.blank && !v.includes(BLANK)) bad(`${label}: needs the blank （　　）`);
   if (/《/.test(v) && !/[一-鿿々]《/.test(v)) bad(`${label}: 《》 must follow kanji`);
+  for (const f of shortFurigana(v)) bad(`${label}: ${f}: the reading must cover the whole run of kanji before 《》`);
   if (o.ja && /[,.!?()]/.test(visible(v).replace(/[0-9]+[.,][0-9]+/g, ''))) bad(`${label}: use Japanese punctuation`);
   return true;
 };
@@ -33,11 +60,28 @@ const arr = (v, label, n) => { if (!Array.isArray(v) || (n && v.length !== n)) {
 const distinct = (v, label) => { if (Array.isArray(v) && new Set(v.map(visible)).size !== v.length) bad(`${label}: options repeat`); };
 const read = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { where = path.basename(f); bad('not valid JSON: ' + e.message); return null; } };
 
-/* the words the syllabus teaches: a bank may not repeat them, nor itself */
+/* the words the syllabus teaches: a bank may not repeat them, nor itself, by spelling or by reading. Two words read the
+   same are one word written two ways (捗る and はかどる, こつこつ and コツコツ, 何かと and なにかと), unless both are written
+   with kanji and the kanji differ (再三 and 採算 are two words). A する verb is the same word as its noun. */
 const syllabus = fs.existsSync(path.join(C, 'syllabus.json')) ? JSON.parse(fs.readFileSync(path.join(C, 'syllabus.json'), 'utf8')) : null;
+const bare = (s) => String(s || '').replace(/(.)する$/, '$1');
+const hira = (s) => bare(s).replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const kanjiOf = (w) => bare(w).replace(/[^一-鿿々〆ヶ]/g, '');
 const taught = new Map();
-if (syllabus) for (const w of syllabus.weeks) for (const d of w.days) for (const v of d.vocab) taught.set(v.w, `syllabus u${w.n}l${d.d}`);
+const taughtR = new Map();
+if (syllabus) for (const w of syllabus.weeks) for (const d of w.days) for (const v of d.vocab) {
+  taught.set(bare(v.w), `syllabus u${w.n}l${d.d}`);
+  taughtR.set(hira(v.r), { w: v.w, at: `syllabus u${w.n}l${d.d}` });
+}
 const bankWords = new Map();
+const bankR = new Map();
+/* a word taught already under another spelling with the same reading, or null */
+const sameWord = (v, byReading) => {
+  const prev = byReading.get(hira(v.r));
+  if (!prev || bare(prev.w) === bare(v.w)) return null;
+  const a = kanjiOf(prev.w), b = kanjiOf(v.w);
+  return a && b && a !== b ? null : prev;
+};
 
 function word(v, at) {
   str(v.w, `${at}.w`, 8, { noMark: true }); str(v.r, `${at}.r`, 12, { noMark: true }); str(v.en, `${at}.en`, 34);
@@ -45,7 +89,11 @@ function word(v, at) {
   if (v.ex) { str(v.ex.ja, `${at}.ex.ja`, 30, { mark: true, ja: true }); str(v.ex.en, `${at}.ex.en`, 70); } else bad(`${at}.ex: missing`);
   const q = v.q || {};
   if (q.type === '文脈規定') { str(q.ja, `${at}.q.ja`, 36, { blank: true, ja: true }); if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 8, { noMark: true })); }
-  else if (q.type === '言い換え類義') { str(q.ja, `${at}.q.ja`, 36, { mark: true, ja: true }); if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 10, { noMark: true })); }
+  else if (q.type === '言い換え類義') {
+    str(q.ja, `${at}.q.ja`, 36, { mark: true, ja: true });
+    if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 10, { noMark: true }));
+    { const fit = underlineMisfit(q); if (fit) bad(`${at}.q.ja: ${fit}`); }
+  }
   else if (q.type === '用法') { if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 24, { noMark: true, ja: true })); }
   else bad(`${at}.q.type: 文脈規定, 言い換え類義 or 用法`);
   distinct(q.options, `${at}.q`);
@@ -66,10 +114,12 @@ function checkWords(f, d) {
       const at = `lesson ${l} word ${i + 1}`;
       const t = word(v, at);
       kinds.add(v.kind); types[t] = (types[t] || 0) + 1; answers.add(v.q && v.q.answer);
-      const key = v.w;
-      if (taught.has(key)) bad(`${at}: ${key} is taught already (${taught.get(key)})`);
-      else if (bankWords.has(key)) bad(`${at}: ${key} is in the bank already (${bankWords.get(key)})`);
-      else bankWords.set(key, `u${d.unit}l${l}`);
+      const key = bare(v.w);
+      const same = sameWord(v, taughtR) || sameWord(v, bankR);
+      if (taught.has(key)) bad(`${at}: ${v.w} is taught already (${taught.get(key)})`);
+      else if (bankWords.has(key)) bad(`${at}: ${v.w} is in the bank already (${bankWords.get(key)})`);
+      else if (same) bad(`${at}: ${v.w} (${v.r}) is ${same.w}, taught already (${same.at}): the same word, by its reading`);
+      else { bankWords.set(key, `u${d.unit}l${l}`); bankR.set(hira(v.r), { w: v.w, at: `u${d.unit}l${l}` }); }
     });
     if (kinds.size < 4) bad(`lesson ${l}: mix at least four kinds of word`);
     for (const t of ['文脈規定', '言い換え類義', '用法']) if ((types[t] || 0) < 4) bad(`lesson ${l}: at least four ${t} questions (${types[t] || 0})`);
