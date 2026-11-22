@@ -27,16 +27,26 @@
  *                                          //   meaning
  *     sets(ctx) -> [{ id, ja, en, min, gate, needMore }],   // every set in order; min: open items needed for the set
  *                                          //   to open (default 4). [C3] gate (optional): how many more must be met
- *                                          //   before the set can open at all (聞きかるた's six different readings):
- *                                          //   while it is above 0 the set is closed and no round takes its items.
- *                                          //   needMore (optional, { ja, en }): what one more step of the course
- *                                          //   brings, the need line of a set whose items are met but deal no round
- *                                          //   yet (はんこ: a second lesson). A set shows open only when the engine
- *                                          //   deals it at the length asked (ykGames.sets), else its need line: the
- *                                          //   count still to meet (need(), raised to the gate), the gate, needMore,
- *                                          //   else あと少し
- *     need(n, set) -> { ja, en },          // [WP0] optional: the line for a set that needs n more ("あと4語で開きます",
- *                                          //   "4 more words"); default "あと4" / "4 more to meet first"
+ *                                          //   before the set can open at all (聞きかるた's six different readings,
+ *                                          //   in ことば and 文; 0 in 返事): while it is above 0 the set is closed and
+ *                                          //   no round takes its items. needMore (optional, { ja, en }): what one
+ *                                          //   more step of the course brings, the need line of a set whose items are
+ *                                          //   met but deal no round yet (each game gives one: はんこ's あと1課で開きます
+ *                                          //   · 1 more lesson to meet, as a round takes at most two questions of a
+ *                                          //   lesson). A set shows open only when the engine deals it at the length
+ *                                          //   asked (ykGames.sets, below), else its need line: the count still to
+ *                                          //   meet (need(), raised to the gate), the gate, needMore, else あと少し ·
+ *                                          //   A little more to meet first.
+ *                                          //   ykGames.sets(id, app, t, stage, len) gives each set as the hub shows
+ *                                          //   it: { id, ja, en, open, n, min, size, need, rings, hana, best }, where
+ *                                          //   open: a round of it is dealt at len (5, 8, 12; else the settings'),
+ *                                          //   size: how many items that round holds, need: null when open, else
+ *                                          //   { n, ja, en, kind }, kind 'more' (n more to meet: need()), 'gate',
+ *                                          //   'step' (needMore) or 'little' (あと少し; n 0 for the last two)
+ *     need(n, set) -> { ja, en },          // [WP0] optional: the line for a set that needs n more; [C3] one pattern in
+ *                                          //   every game, あと{n}{counter}で開きます · {n} more {thing} to meet
+ *                                          //   ("あと4語で開きます", "4 more words to meet"; 問 questions, 文 sentences,
+ *                                          //   組 word pairs); default "あと4" / "4 more to meet first"
  *     items(ctx) -> [item],                // every item of the stage, open or not:
  *                                          //   { src, key, set, at, next, review, group, …the game's own data }
  *                                          //   src: the notebook's name for it (SCREENS.md "Mistakes") or a game-only one;
@@ -57,8 +67,9 @@
  *                                          //   1 or 2, so a comeback can deal its options anew). For the first item it is
  *                                          //   called as the intro starts (its options are drawn, off, under the intro)
  *     onShow(item, st, ctx) -> { st } | null,   // [WP0] optional: the showing is asked now (the intro is over, its
- *                                          //   options live, the live region has said sr()). A game that starts
- *                                          //   something here (karuta's read 600 ms later, through ctx.sh) returns its st
+ *                                          //   options live, the question card takes the focus and says sr()). A game
+ *                                          //   that starts something here (karuta's read 600 ms later, through ctx.sh)
+ *                                          //   returns its st
  *     view(item, st, ctx) -> view,         // what Round draws (below); called on every render, so keep it cheap
  *     tap(item, st, i, ctx) -> { st, outcome, wrong, events },   // option i tapped. outcome: 'right' | 'slip' | 'miss'
  *                                          //   | '' (none: the showing goes on); wrong: the label tapped (for the
@@ -67,18 +78,29 @@
  *     act(item, st, ctx) -> { st, outcome, wrong, events },       // the action button (ishi's わたる)
  *     hint(item, st, ctx) -> { st },                              // the ヒント button (Round marks the hint)
  *     play(item, st, ctx) -> { st, hint },                        // [WP0] the きく button (karuta): hint true when the
- *                                          //   tap counts as a hint (a replay), false for the first read under 読み上げを待つ
+ *                                          //   tap counts as a hint (a replay), false when it is free: the first read
+ *                                          //   under 読み上げを待つ, and [C3] a replay of a read that is owed (読み上げを
+ *                                          //   待つ, one the quit sheet held, or one cut off part-way), answered, or
+ *                                          //   shown as text
+ *     hold(item, st, ctx, on) -> { st } | null,                   // [C3] optional: Round's quit sheet opened over the
+ *                                          //   showing (on true) or closed (false); a game that plays or waits by
+ *                                          //   itself pauses (karuta: a read playing or about to come again stops and
+ *                                          //   is owed to きく, free; after つづける a read the sheet held comes by
+ *                                          //   itself, unless 読み上げを待つ keeps it for きく). See ctx.held
  *     notebook(item, wrong) -> { src, wrong } | null,             // only when the notebook asks this same question
  *     answer(item, st, ctx) -> [i],                              // [WP0] the right option(s) as shown now (ishi: its
  *                                          //   tiles in answer order): only for Round's test hook (ykGame.state().right)
  *     label(item) -> { ja, right, en },                           // one line of the result's list
- *     sr(item, st, ctx) -> string,                                // what the live region says as the item shows
+ *     sr(item, st, ctx) -> string | runs,                         // [C3] what a screen reader is told of the showing:
+ *                                          //   the question card, which takes the focus as the item is asked, says
+ *                                          //   "Question 3 of 8." and this; while a read waits for きく the focus is
+ *                                          //   on きく and the live line says both instead. Called on every render
  *     board: { mount(el, api) -> board },                         // the SVG board (below)
  *     selfCheck(ctx) -> [problem strings],                        // Node: every item exactly one right; [] when sound
  *   };
  *
  *   ctx = { N, app, today, met, stage, settings, data: window.__ykGameData[id], sound: window.ykSound || null, req,
- *           open(item), R, keep, sh }
+ *           open(item), R, keep, sh, held }
  *     req   the round asked for ({ mode, set, day, stage, len, again })
  *     open  [WP0] (item) => bool: the engine's own test of an open item (met by today, by yesterday for a next item, or
  *           review; and eligible: not a mock, not held by the notebook)
@@ -91,6 +113,15 @@
  *           changes its showing with sh.set((st) => newSt), which Round ignores once the showing is over; sh.later runs
  *           fn after ms of real time (scaled for tests only when scaled is true: a clip plays at its own pace);
  *           sh.noSound() counts a read that fell back to text (R.noSound); sh.live(text) speaks in the live region
+ *     held  [C3] true while Round's quit sheet is up (set by Round; hold() above): a game starts nothing by itself then
+ *           (karuta's read waits for きく, free)
+ *
+ *   [C3] Mixed text (K3): sr(), sh.live(), the prompt's sub (word, sentence), lead (doc) and en (read), feedback.en and
+ *   feedback.why, and options[].say are each a string or runs [{ t, ja }]. Round splits a string by script (kanji, kana
+ *   and full-width forms, with the digits written beside them: あと4問, are Japanese; the rest is English) and gives
+ *   each run its language (lang="ja", lang="en"); a game hands runs of its own, [{ t, ja: true }, { t }], where a split
+ *   by script would be wrong (Latin letters inside a Japanese line). The other texts are strings: labels, kicker.ja and
+ *   feedback.ja are Japanese and kicker.en English; label()'s en is split as above
  *
  *   view = {
  *     kicker: { ja: '漢字読み', en: 'Choose the reading' },
@@ -104,17 +135,25 @@
  *           | { kind: 'doc', title, lead }                             // はんこ's 用法: 「見計らう」の使い方
  *           | { kind: 'read', state: 'wait'|'play'|'done'|'text', who, text, reading, en, sub },   // karuta's 読み札:
  *                                                                      //   a wave while wait or play (who: 女 or 男
- *                                                                      //   beside it, 返事), the text once done or text
+ *                                                                      //   beside it, 返事), the text once done or text.
+ *                                                                      //   [C3] Each prompt's sub, lead and en: a string
+ *                                                                      //   or runs (a read shows its en, else its sub)
  *     layout: 'grid2' | 'grid6' | 'list' | 'tiles' | 'rows3',
- *     options: [{ label, sub, state, badge, aria, size }],  // state: idle right wrong glow used placed locked off;
+ *     options: [{ label, sub, state, badge, say, size }],  // state: idle right wrong glow used placed locked off;
  *                                                     //   used, locked and off are disabled; placed (faded,
  *                                                     //   aria-pressed) stays tappable: 飛び石 takes a laid tile back;
- *                                                     //   size: [WP0] px, to override the layout's own
+ *                                                     //   size: [WP0] px, to override the layout's own;
+ *                                                     //   say: [C3] the state in English words ('right', 'not this
+ *                                                     //   one', 'the right reading', 'placed second'; '' for none), a
+ *                                                     //   string or runs. A button's name is its own text, the label
+ *                                                     //   in Japanese, then say (no aria-label). It replaces aria: an
+ *                                                     //   older game's aria is still read, its label taken off the front
  *     action: { ja, en, enabled } | null,             // ishi's わたる
  *     play: { on, aria, enabled } | null,             // karuta's きく
  *     hintable: bool, hinted: bool,
  *     feedback: { tone: 'right'|'wrong'|'info', ja, en, why } | null,   // info and wrong also show while the showing is
- *                                                     //   asked (ishi's hint after a slip, karuta's おてつき！)
+ *                                                     //   asked (ishi's hint after a slip, karuta's おてつき！); [C3]
+ *                                                     //   en and why: a string or runs
  *     done: bool,                                     // the showing has ended (right or a miss)
  *   };
  *
