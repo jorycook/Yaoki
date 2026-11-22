@@ -349,8 +349,8 @@ jobs.push({
    its first showing missed through to the feedback (a karuta お手つき and a first wrong 飛び石 crossing are slips, so the
    wrong taps go on until the feedback comes), わかった, the rest right, the comeback included. A 聞きかるた round opened by
    its address waits for a tap before it reads (the page has had no user activation): the board is tapped first, as on
-   a phone the tap on はじめる starts it, and きく if the read still waits. On day 1 a game with too little met yet
-   (karuta, 貝あわせ) may show its empty state instead (SPEC 4.4), and that state is looked at */
+   a phone the tap on はじめる starts it, and きく if the read still waits. On day 1 karuta and 貝あわせ have nothing met to
+   ask yet and show their empty state (SPEC 4.4), and that state is looked at */
 const GAME_IDS = ['daruma', 'hanko', 'ishi', 'karuta', 'kai'];
 async function playRound(t, id, day) {
   const page = t.page;
@@ -381,9 +381,12 @@ async function playRound(t, id, day) {
     return s;
   };
   let s = await phase(['ask', 'empty', 'soon']);
-  if (s.phase !== 'ask') {
+  /* on day 1 nothing of the course has been met: 聞きかるた and 貝あわせ, which ask only what the lessons teach, show their
+     empty state; the other three deal (the earlier levels' review) */
+  const none = day === 1 && (id === 'karuta' || id === 'kai');
+  if (s.phase !== 'ask' || none) {
     await t.shot(s.phase);
-    t.expect(s.phase === 'empty' && day === 1 && (id === 'karuta' || id === 'kai'), `${id} on day ${day}: a round should be dealt, got ${s.phase}`);
+    t.expect(none ? s.phase === 'empty' : false, none ? `${id} on day 1: nothing met yet, so its empty state should show, got ${s.phase}` : `${id} on day ${day}: a round should be dealt, got ${s.phase}`);
     return;
   }
   if (id === 'karuta') {
