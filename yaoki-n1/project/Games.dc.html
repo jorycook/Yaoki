@@ -48,7 +48,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div data-d="card" style="padding: 12px 14px; border-radius: 16px; background: #FFFFFF; border: {{ g.border }}; display: flex; align-items: center; gap: 12px; flex-shrink: 0">
 <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px">
 <div lang="ja" style="font-size: 16px; font-weight: 800; line-height: 22px">{{ g.ja }}</div>
-<div style="font-size: 12px; font-weight: 700; line-height: 17px; color: #5A6382">{{ g.en }} · <span lang="ja">{{ g.skillJa }}</span> {{ g.skillEn }}</div>
+<div style="font-size: 12px; font-weight: 700; line-height: 17px; color: #5A6382">{{ g.en }} · <span lang="ja" style="white-space: nowrap">{{ g.skillJa }}</span> {{ g.skillEn }}</div>
 </div>
 <sc-if value="{{ g.ready }}" hint-placeholder-val="{{ true }}"><a href="Round.dc.html" onClick="{{ g.start }}" data-k="go" aria-label="{{ g.aria }}" style="height: 44px; flex-shrink: 0; box-sizing: border-box; padding: 0 16px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-size: 14px; font-weight: 800; display: flex; align-items: center; white-space: nowrap"><span lang="ja">はじめる</span>　Start</a></sc-if>
 <sc-if value="{{ !g.ready }}" hint-placeholder-val="{{ false }}"><div style="flex-shrink: 0; padding: 4px 10px; border-radius: 10px; background: #F4F5F9; color: #5A6382; font-size: 12px; font-weight: 800; white-space: nowrap"><span lang="ja">準備中</span> · Coming soon</div></sc-if>

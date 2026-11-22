@@ -66,7 +66,7 @@ export function readJSON(f) { return JSON.parse(fs.readFileSync(path.join(CONTEN
 
 export function hash(file) { return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 12); }
 export function hashes() { return { bank: hash(BANK_FILE), clips: hash(CLIPS_FILE) }; }
-const ascii = (s) => s.replace(/[\u007f-￿]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+const ascii = (s) => s.replace(/[\u007f-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 export function dataText(id, data, stamp = hashes()) {
   if (!IDS.includes(id)) throw new Error('not a game id: ' + id);
   const body = { v: 1, bank: stamp.bank, clips: stamp.clips };
@@ -87,8 +87,8 @@ export function readData(id) {
    A line: forms (;) TAB readings (;) TAB flags (a rank digit 0/2/3, u usually kana, o old) TAB senses (|, each a class
    letter and its gloss) */
 export const kata2hira = (s) => String(s).replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
-export const isKanji = (c) => /[一-鿿々〆ヶ]/.test(c);
-export const isKana = (c) => /[぀-ヿー]/.test(c);
+export const isKanji = (c) => /[\u4e00-\u9fff\u3005\u3006\u30f6]/.test(c);
+export const isKana = (c) => /[\u3040-\u30ff]/.test(c);
 let JM = null;
 /* byForm: written form -> [{ k, r, rank, uk, old, gloss }]; byReading: hiragana reading -> the same entries */
 export function jm() {

@@ -145,7 +145,7 @@ html:not(.yk-still) [data-yk-game] [data-yk-wave="play"] i{animation:yk-g-wave 6
 <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
 <div style="font-size: 12px; font-weight: 700; color: #5A6382"><span lang="ja">一回で正解</span>　Right first time</div>
 <div style="font-size: 56px; font-weight: 800; line-height: 62px; white-space: nowrap">{{ res.score }}</div>
-<sc-if value="{{ res.run }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 800; line-height: 19px"><span lang="ja">連続</span> {{ res.run }}<sc-if value="{{ res.newRun }}" hint-placeholder-val="{{ false }}"> · <span lang="ja">記録更新</span> a new record</sc-if></div></sc-if>
+<sc-if value="{{ res.run }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 800; line-height: 19px"><div lang="ja" style="white-space: nowrap">連続 {{ res.run }}<sc-if value="{{ res.newRun }}" hint-placeholder-val="{{ false }}"> · 記録更新</sc-if></div><sc-if value="{{ res.newRun }}" hint-placeholder-val="{{ false }}"><div>Your longest run yet</div></sc-if></div></sc-if>
 <sc-if value="{{ res.marks }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="{{ res.marksAria }}" lang="ja" style="font-size: 13px; font-weight: 800; line-height: 19px; color: #5A6382">{{ res.marks }}</div></sc-if>
 </div>
 <div style="position: relative; width: 168px; height: 150px; flex-shrink: 0; display: flex; align-items: center; justify-content: center">
@@ -159,7 +159,7 @@ html:not(.yk-still) [data-yk-game] [data-yk-wave="play"] i{animation:yk-g-wave 6
 <sc-for list="{{ res.notebook }}" as="n" hint-placeholder-count="1"><div style="font-size: 13px; font-weight: 700; line-height: 18px"><span lang="ja">ノートへ {{ n.ja }}</span> · missed twice, now in the notebook</div></sc-for>
 <sc-if value="{{ res.noSound }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; line-height: 18px; color: #5A6382"><span lang="ja">{{ res.noSound }}</span> · read as text, so no ring or best this time</div></sc-if>
 <button aria-expanded="{{ res.listOpen }}" onClick="{{ res.toggle }}" style="align-self: flex-start; height: 44px; flex-shrink: 0; padding: 0 4px; border: 0; background: transparent; font-size: 13px; font-weight: 800; color: #2F4FD0; display: flex; align-items: center; gap: 4px"><span lang="ja">このラウンド</span>　This round<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: {{ res.chevron }}"><path d="M6 9l6 6 6-6"/></svg></button>
-<sc-if value="{{ res.listOpen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0"><sc-for list="{{ res.list }}" as="r" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: #F4F5F9"><div lang="ja" style="width: 28px; flex-shrink: 0; font-size: 13px; font-weight: 800; text-align: center; color: {{ r.ink }}">{{ r.mark }}</div><div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; font-size: 16px; line-height: 22px; overflow-wrap: anywhere">{{ r.ja }}<span style="font-size: 13px; color: #5A6382">　{{ r.right }}</span></div><div style="font-size: 12px; font-weight: 500; line-height: 16px; color: #5A6382; overflow-wrap: anywhere">{{ r.en }}</div></div></div></sc-for></div></sc-if>
+<sc-if value="{{ res.listOpen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px; flex-shrink: 0"><sc-for list="{{ res.list }}" as="r" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: #F4F5F9"><div role="img" aria-label="{{ r.markEn }}" style="width: 28px; flex-shrink: 0; font-size: 13px; font-weight: 800; text-align: center; color: {{ r.ink }}">{{ r.mark }}</div><div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column"><div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; font-size: 16px; line-height: 22px; overflow-wrap: anywhere">{{ r.ja }}<span style="font-size: 13px; color: #5A6382">　{{ r.right }}</span></div><div style="font-size: 12px; font-weight: 500; line-height: 16px; color: #5A6382; overflow-wrap: anywhere">{{ r.en }}</div></div></div></sc-for></div></sc-if>
 </div>
 <div data-d="act" style="display: flex; gap: 8px; flex-shrink: 0">
 <button data-k="go" onClick="{{ res.again }}" style="flex: 1 1 0; min-width: 0; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px"><span lang="ja">もう一度</span>　Again</button>
@@ -218,12 +218,20 @@ const LOOK = {
   locked: { bg: '#E0F3EF', border: '2px solid #0B7A6B', shadow: 'none', op: 1 },
   off: { bg: '#FFFFFF', border: '2px solid #1B2440', shadow: '0 3px 0 #1B2440', op: 1 },
 };
-const MARK = { clean: { t: '◎', ink: '#0B7A6B', en: 'clean' }, kiai: { t: '起', ink: '#C98B4F', en: 'right on its comeback' }, ok: { t: '○', ink: '#2F4FD0', en: 'right after a hint' }, out: { t: '✕', ink: '#C7361E', en: 'missed twice' }, miss: { t: '✕', ink: '#C7361E', en: 'missed' } };
+/* each item's mark in the result's list, and what it means (its name for a screen reader) */
+const MARK = { clean: { t: '◎', ink: '#0B7A6B', en: 'right first time' }, kiai: { t: '起', ink: '#C98B4F', en: 'right on its comeback' }, ok: { t: '○', ink: '#2F4FD0', en: 'right after a hint or a slip' }, out: { t: '✕', ink: '#C7361E', en: 'missed twice' }, miss: { t: '✕', ink: '#C7361E', en: 'missed' } };
 const TIER = [['たいへん', 'よく', 'できました'], ['よく', 'できました'], ['がんばり', 'ましょう']];
 const TIER_EN = ['たいへんよくできました: excellent', 'よくできました: well done', 'がんばりましょう: keep going'];
 /* a stand-in board for a game without one (or whose board failed): nothing moves, everything resolves */
 const NOBOARD = { intro() { return Promise.resolve(); }, show() { return Promise.resolve(); }, right() { return Promise.resolve(); }, slip() { return Promise.resolve(); }, miss() { return Promise.resolve(); }, back() { return Promise.resolve(); }, event() { return Promise.resolve(); }, end() { return Promise.resolve(); }, finish() {}, destroy() {} };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+/* a warm-up's plan dates as the learner reads them, in order and as the hub's pick names them (yk-games.js warmWhy):
+   10月10日, or two of one month 10月10・11日 */
+const mdOf = (ds) => {
+const q = ds.filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().map((d) => d.split('-').map(Number));
+if (q.length === 2 && q[0][1] === q[1][1]) return q[0][1] + '月' + q[0][2] + '・' + q[1][2] + '日';
+return q.map((x) => x[1] + '月' + x[2] + '日').join('・');
+};
 
 class Component extends DCLogic {
 constructor(props) {
@@ -701,7 +709,7 @@ return Object.assign(base, {
 stillJa: empty ? 'まだ遊べません' : '準備中',
 stillEn: empty ? 'Not enough met yet' : 'Coming soon',
 stillNeed: need,
-stillLine: empty ? 'A game only asks what you have met in your lessons, and the earlier levels.' : (def ? def.ja + ' (' + def.en + ')' : 'This game') + ' is on its way.',
+stillLine: !empty ? (def ? def.ja + ' (' + def.en + ')' : 'This game') + ' is on its way.' : this.req.mode === 'weak' ? 'An item you miss in a round is a weak spot until you get it right three times in a row.' : 'A game only asks what you have met in your lessons, and the earlier levels.',
 hud: { pills: [] }, kicker: {}, pr: {}, opts: [], action: {}, hintBtn: {}, fb: {}, got: {}, playBtn: {}, card: {},
 });
 }
@@ -793,7 +801,7 @@ hasOpts: opts.length > 0,
 cols: L.cols,
 opts,
 action: a ? { on: true, ja: a.ja || '', en: a.en || '', off: !a.enabled || ph !== 'ask', tap: () => this.act(), bg: a.enabled ? '#2F4FD0' : '#E8ECFB', ink: a.enabled ? '#FFFFFF' : '#5A6382' } : { on: false },
-playBtn: pl ? { on: true, aria: pl.aria || 'Play the read again', off: pl.enabled === false || closed, tap: () => this.replay(), bg: pl.on ? '#F2B43A' : '#2F4FD0', op: pl.enabled === false || closed ? 0.5 : 1 } : { on: false },
+playBtn: pl ? { on: true, aria: pl.aria || 'Listen again', off: pl.enabled === false || closed, tap: () => this.replay(), bg: pl.on ? '#F2B43A' : '#2F4FD0', op: pl.enabled === false || closed ? 0.5 : 1 } : { on: false },
 hintBtn: { on: ph === 'ask' && s.hintOn && set.hints === 'stuck' && !!view && !!view.hintable && !view.done, tap: () => this.hint() },
 fb,
 live: s.live,
@@ -807,7 +815,7 @@ const boardBottom = 98 + def.boardH;
 const fade = Math.max(98, boardBottom - 70);
 let setJa = 'おまかせ';
 if (this.req.mode === 'weak') setJa = '苦手';
-else if (this.req.mode === 'day') setJa = String(this.req.day || '').split('+').map((d) => { const q = d.split('-'); return +q[1] + '月' + +q[2] + '日'; }).join('・') + 'の漢字';
+else if (this.req.mode === 'day') setJa = mdOf(String(this.req.day || '').split('+')) + 'の漢字';
 else if (this.req.mode === 'set') { let one = null; try { one = (def.sets(R.ctx) || []).filter((x) => x.id === this.req.set)[0]; } catch (e) { one = null; } setJa = one ? one.ja : this.req.set; }
 const ring = r.ring;
 const marks = [r.kiai ? '起 ' + r.kiai : '', r.stars ? '★ ' + r.stars : '', r.grads.length ? '卒業 ' + r.grads.length : ''].filter(Boolean);
@@ -840,14 +848,14 @@ tierEn: TIER_EN[r.tier] || TIER_EN[2],
 ring: r.tier === 0,
 ringPath: G.hanamaru(66, 12),
 rings,
-day: r.day && r.day.hana ? { ja: r.day.dates.map((d) => { const q = d.split('-'); return +q[1] + '月' + +q[2] + '日'; }).join('・') + 'に はなまる！', en: (r.day.dates.length > 1 ? 'Their 済 stamps now have one' : 'Its 済 now has one') } : null,
+day: r.day && r.day.hana ? { ja: mdOf(r.day.dates) + 'に はなまる！', en: (r.day.dates.length > 1 ? 'Their 済 stamps now have one' : 'Its 済 now has one') } : null,
 best: r.best && r.best.isNew && r.of ? r.best.c + ' / ' + r.best.n : '',
 notebook: r.notebook.map((x) => ({ ja: x.ja })),
 noSound: r.noSound ? '音なし ' + r.noSound : '',
 listOpen,
 chevron: listOpen ? 'rotate(180deg)' : 'none',
 toggle: () => this.setState({ listOpen: !this.state.listOpen }),
-list: r.list.map((x) => ({ ja: x.ja, right: x.right, en: x.en, mark: (MARK[x.mark] || MARK.clean).t, ink: (MARK[x.mark] || MARK.clean).ink })),
+list: r.list.map((x) => ({ ja: x.ja, right: x.right, en: x.en, mark: (MARK[x.mark] || MARK.clean).t, markEn: (MARK[x.mark] || MARK.clean).en, ink: (MARK[x.mark] || MARK.clean).ink })),
 again: () => this.again(false),
 weakOn,
 weak: () => this.again(true),

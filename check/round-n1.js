@@ -5,7 +5,8 @@
 //   2. Quit mid-round: the sheet, back to the hub, plays unchanged, the weak list kept;
 //   3. reduced motion: a whole round with nothing moving longer than 1 ms after any tap, Yaoki's face changing on a miss;
 //   4. html.yk-still in test mode (no idle loop), &motion=1 drops it (Yaoki breathes), nothing left running after Round;
-//   5. the empty state (a weak round with no weak spots); 6. a game not built yet says 準備中;
+//   5. the empty state (a weak round with no weak spots); 6. a game not built yet says 準備中; 6b. the ヒント button
+//      (after the item has been up a while, unless the hints setting is never): its line, and the answer not clean;
 //   7. saved progress keeps app.games (a reload, a screen change), and a save without games loads with games null;
 //   8. the tab bar: five tabs on Main, Mock, Notebook and Readiness, Games opening the hub, and the Notebook tab's count
 //      of mistakes due today (finding journey-4), in its name and on its icon, nothing when none are due.
@@ -314,6 +315,33 @@ function nextTook(page, idx) {
       await r.page.close();
     }
     note('empty and soon: checked' + (stubs.length ? ' (not built yet: ' + stubs.join(', ') + ')' : ' (every game is built: the soon step is skipped)'));
+  }
+
+  // ---------- 6b. the hint: offered once the item has been up a while (8 s, a twentieth of it here), never when off ----------
+  {
+    const { page, logs } = await H.openRound(browser, { g: 'probe', mode: 'set', set: 'p5', len: 5 });
+    watch(logs, 'hint');
+    await H.waitPhase(page, 'ask');
+    const hintBtn = page.locator('[data-d="side"] button:has-text("Hint")');
+    await hintBtn.waitFor({ timeout: 3000 }).catch(() => {});
+    ok(await hintBtn.count() === 1, 'the ヒント button shows once the item has been up a while');
+    await hintBtn.click();
+    await page.waitForTimeout(100);
+    const live = (await page.locator('[aria-live]').allTextContents()).join(' ');
+    ok(/ヒント/.test(live) && /Its meaning/.test(live) && await hintBtn.count() === 0, 'ヒント: its line in the live region, the button gone, got ' + J(live));
+    const info = await H.snap(page, 'round-n1-hint');
+    ok(H.clean(info), 'the hint: ' + J(info.issues.concat(info.errors)));
+    await H.answer(page, true);
+    const s = await H.waitPhase(page, ['ask', 'end', 'result']);
+    ok(s.clean === 0 && s.run === 0, 'right after a hint: not clean, the run starts again, got ' + J({ clean: s.clean, run: s.run }));
+    await page.close();
+    const off = await H.openRound(browser, { g: 'probe', mode: 'set', set: 'p5', len: 5, games: { settings: { sfx: 'quiet', len: 8, hints: 'never', wait: false } } });
+    watch(off.logs, 'hint never');
+    await H.waitPhase(off.page, 'ask');
+    await off.page.waitForTimeout(900);
+    ok(await off.page.locator('[data-d="side"] button:has-text("Hint")').count() === 0, 'hints set to never: no ヒント button');
+    await off.page.close();
+    note('the hint: checked');
   }
 
   // ---------- 7. saved progress keeps app.games ----------

@@ -459,6 +459,14 @@ function playRounds(g, n, id, stage, plan, today, label) {
   for (let x = G.advance(R4); x; x = G.advance(R4)) G.mark(R4, 'right');
   const f4 = G.finish(R4, { plan: null, games: g4 }, today);
   ok(!f4.games.weak.probe[pk[0]] && f4.result.grads.length === 1, 'a third clean answer in a row: 卒業');
+  /* a hint makes a right answer ok (not clean); a read that fell back to text (karuta's 音なし: Round's sh.noSound(),
+     mark 'nosound') leaves the round uncounted: no ring and no best, whatever its tier */
+  const g5 = G.sanitize({});
+  const R5 = G.round('probe', { mode: 'set', set: 'p1', len: 5 }, { plan: null, games: g5 }, today);
+  for (let x = G.advance(R5), k = 0; x; x = G.advance(R5), k++) { if (!k) { G.mark(R5, 'nosound'); G.mark(R5, 'hint'); } G.mark(R5, 'right'); }
+  ok(R5.noSound === 1 && R5.clean === 4 && R5.items.filter((x) => x.out === 'ok').length === 1, 'a hint: right but not clean; a read as text is counted, got ' + J({ noSound: R5.noSound, clean: R5.clean }));
+  const f5 = G.finish(R5, { plan: null, games: g5 }, today);
+  ok(f5.result.tier === 0 && !f5.result.counted && f5.result.noSound === 1 && !f5.result.best && !f5.result.ring.added && !f5.games.rings['probe.p1'] && !f5.games.bests['probe.p1'], 'a round with a read as text earns no ring and no best, got ' + J({ counted: f5.result.counted, ring: f5.result.ring, best: f5.result.best }));
 }
 
 /* the warm-up and the day's はなまる (synthetic daruma with a warm deck) */
