@@ -389,6 +389,30 @@ test('engine-4: Change the plan in the middle of today\'s lesson keeps it on tod
   assert.ok(w3.days.every((x) => !(x.d >= w.days[6].d && x.t === 0 && N.empty(x))), 'and at another pace, no day ahead with nothing on it');
   assert.ok(w3.days.some((x) => x.t === 0 && x.g === w.days[wl].g && x.p.g === 2), 'the lesson still has its steps');
 });
+/* the kanji and words lesson part-way (Scene keeps its place in p: ks the furthest step, kq the quiz part-way, kn on
+   without handwriting) counts as started, so Change the plan keeps today whole and the place is not lost */
+test('engine-4: Change the plan in the middle of today\'s kanji lesson keeps today and its place (ks, kq, kn)', () => {
+  const E = at('2026-11-18');
+  let p = E.make({ start: '2026-11-18', exam: '2027-07-04', pace: 45 });
+  p = E.mark(p, 0, { g: 3, k: 1, r: 1, l: 1 });
+  p = E.mark(p, 1, { g: 3, k: 1, r: 1, l: 1 });
+  const t = '2026-11-20';
+  const i = 2;
+  const before = JSON.parse(JSON.stringify(p.days[i]));
+  assert.ok(before.k.length && before.w.length, 'day 2 holds kanji and words');
+  const places = [{ ks: 2 }, { ks: 3, kn: 1 }, { ks: 4, kq: { z: 'q', m: [true, false] } }];
+  places.forEach((place) => {
+    const q = E.mark(p, i, place);
+    assert.ok(N.started(q.days[i]), 'counted as started: ' + JSON.stringify(place));
+    [60, 30].forEach((pace) => {
+      const r = at(t).replan(q, { pace });
+      const y = r.days[i];
+      same([y.g, y.k, y.w, y.r, y.l, y.p], [before.g, before.k, before.w, before.r, before.l, place], 'today stays whole with its place ' + JSON.stringify(place) + ', at ' + pace + ' min');
+      no(planIssues(N, r), 'nothing of today laid out again, ' + JSON.stringify(place) + ' at ' + pace + ' min');
+    });
+  });
+  assert.ok(!N.started(E.mark(p, i, { ks: 1 }).days[i]) && !N.started(E.mark(p, i, { kq: { z: 'q', m: [] } }).days[i]), 'the kanji step alone, or a quiz with no answer kept, is not a start');
+});
 
 /* ---------- engine-5: an earlier exam after working ahead ---------- */
 test('engine-5: days done early past a new, earlier exam keep what was learnt on them', () => {

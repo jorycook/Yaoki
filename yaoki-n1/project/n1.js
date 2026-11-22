@@ -241,7 +241,9 @@
     /* a part whose bank entry is gone (a plan saved against another bank) is not required */
     return (x.g < 0 || x.g >= LESSONS.length || p.g >= 3) && (!x.k.length && !x.w.length || p.k >= 1) && (x.r < 0 || x.r >= READINGS.length || p.r >= 1) && (x.l < 0 || x.l >= LISTENINGS.length || p.l >= 1);
   }
-  function started(x) { var p = x && x.p; return !!(p && (p.g || p.k || p.r || p.l || p.t || p.v)); }
+  /* a part begun: a lesson's steps, a part done, or the kanji and words lesson past its first step (Scene's p.ks, the
+     furthest step reached: 2 the words) or with its quiz part-way (p.kq), so a re-plan keeps its place (ks, kq, kn) */
+  function started(x) { var p = x && x.p; return !!(p && (p.g || p.k || p.r || p.l || p.t || p.v || p.ks >= 2 || (p.kq && Array.isArray(p.kq.m) && p.kq.m.length))); }
 
   /* a kept day not finished gives back what was not done, to be laid out again. A lesson started on it (p.g 1 or 2)
      goes with its steps: carry gets { g, pg }, and the steps move to the day the lesson lands on (engine-4) */
