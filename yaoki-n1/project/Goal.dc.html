@@ -21,6 +21,14 @@ a:hover{color:#1B2440}
 rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes yk-fade{from{opacity:0}to{opacity:1}}
+html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]){transform-origin:50% 94%;animation:yk-m-breathe 2.2s ease-in-out infinite alternate}
+html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]) circle{transform-origin:50px 42px;animation:yk-m-blink 4.6s linear infinite}
+@keyframes yk-m-breathe{from{transform:none}to{transform:scale(1.008,1.022)}}
+@keyframes yk-m-blink{0%,94%,100%{transform:none}96.5%{transform:scaleY(.1)}}
+@keyframes yk-m-hop{0%{transform:none}15%{transform:scale(1.05,.92)}45%{transform:translateY(-18px) scale(.97,1.04)}75%{transform:scale(1.06,.9)}100%{transform:none}}
+@keyframes yk-m-eye{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:none}}
+@keyframes yk-m-ring{0%{opacity:0;transform:none}10%{opacity:.9}100%{opacity:0;transform:scale(2.4)}}
+@keyframes yk-m-brush{0%{opacity:0;transform:translate(26px,-30px) rotate(12deg)}30%{opacity:1;transform:translate(6px,-8px) rotate(4deg)}50%{opacity:1;transform:none}62%{opacity:1;transform:translate(-1px,1px) rotate(-3deg)}80%{opacity:1;transform:translate(10px,-12px) rotate(6deg)}100%{opacity:0;transform:translate(30px,-34px) rotate(12deg)}}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 20px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden; position: relative">
@@ -32,14 +40,14 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-if>
 
 <div style="display: flex; align-items: center; gap: 16px; margin-top: 8px">
-<svg viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="{{ darumaLabel }}" style="flex-shrink: 0"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440" style="opacity: {{ pupil }}; transition: opacity 300ms ease-out"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></svg>
+<svg viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="{{ darumaLabel }}" style="flex-shrink: 0; overflow: visible"><g style="transform-origin: 50px 94px; animation: {{ eye.hop }}"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><g style="{{ eye.pupil }}"><circle cx="61" cy="42" r="4" fill="#1B2440"/></g><circle cx="61" cy="42" r="4" fill="none" stroke="#1B2440" stroke-width="1.5" style="{{ eye.ring }}"/><g style="{{ eye.brush }}"><path d="M66 33l20-22" stroke="#C98B4F" stroke-width="4" stroke-linecap="round"/><path d="M61.5 41.5c-2.5-3-1.5-7.5 2.5-9.5l3.5 3.5c-1.5 4-3 5.5-6 6z" fill="#1B2440"/></g><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></g></svg>
 <div style="display: flex; flex-direction: column; gap: 4px">
 <h1 lang="ja" style="margin: 0; font-size: 26px; font-weight: 800; line-height: 1.25">{{ heading }}</h1>
 <sc-if value="{{ blank }}" hint-placeholder-val="{{ true }}">
 <div style="font-size: 14px; font-weight: 500; color: #5A6382; line-height: 1.45">Set a goal and Yaoki gets one eye. He gets the other when you pass.</div>
 </sc-if>
 <sc-if value="{{ painted }}" hint-placeholder-val="{{ false }}">
-<div style="font-size: 14px; font-weight: 700; color: #C7361E; line-height: 1.45"><span lang="ja">片目が入りました。</span> One eye in. One to go.</div>
+<div style="font-size: 14px; font-weight: 700; color: #C7361E; line-height: 1.45; animation: yk-up 240ms ease-out 900ms both"><span lang="ja">片目が入りました。</span> One eye in. One to go.</div>
 </sc-if>
 <sc-if value="{{ re }}" hint-placeholder-val="{{ false }}">
 <div style="font-size: 14px; font-weight: 500; color: #5A6382; line-height: 1.45">Change the plan. What you have done so far stays.</div>
@@ -50,12 +58,10 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ first }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 13px; font-weight: 800"><span lang="ja">レベル</span>　Level</div>
-<div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px">
-<sc-for list="{{ levels }}" as="l" hint-placeholder-count="1">
-<button aria-pressed="{{ l.on }}" onClick="{{ l.pick }}" style="height: 48px; border-radius: 14px; font-weight: 800; font-size: 16px; border: {{ l.border }}; background: {{ l.bg }}; box-shadow: {{ l.shadow }}; color: {{ l.color }}">{{ l.label }}</button>
-</sc-for>
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="flex-shrink: 0; height: 32px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: #E8ECFB; color: #2F4FD0; font-weight: 800; font-size: 16px; display: flex; align-items: center">N1</div>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.4"><span lang="ja">N5〜N2は別のアプリです。</span> N5 to N2 have their own app.</div>
 </div>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382"><span lang="ja">N5〜N2は別のアプリです。</span> N5 to N2 have their own app.</div>
 </div>
 </sc-if>
 
@@ -67,7 +73,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ exam.ja }}</div>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382"><sc-if value="{{ exam.expected }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="margin-right: 4px">予定</span></sc-if>{{ exam.en }}</div>
 </div>
-<div lang="ja" style="flex-shrink: 0; white-space: nowrap; padding: 6px 8px; border-radius: 10px; background: #FDEBE6; color: #C7361E; font-size: 13px; font-weight: 800">{{ exam.left }}</div>
+<div lang="ja" style="flex-shrink: 0; white-space: nowrap; padding: 6px 8px; border-radius: 10px; background: #FDEBE6; color: #B02F19; font-size: 13px; font-weight: 800">{{ exam.left }}</div>
 </button>
 </div>
 
@@ -88,14 +94,17 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 
 <div style="flex-grow: 1"></div>
+<sc-if value="{{ first }}" hint-placeholder-val="{{ true }}">
+<div style="flex-shrink: 0; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 8px; font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.45"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><div>Once you start, the course's sound (about 52 MB) downloads in the background so it plays offline. Best on Wi-Fi.</div></div>
+</sc-if>
 <sc-if value="{{ blank }}" hint-placeholder-val="{{ true }}">
-<button onClick="{{ paint }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; background: #C7361E; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">片目を入れる</span>　Paint the first eye</button>
+<button data-press onClick="{{ paint }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; background: #C7361E; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">片目を入れる</span>　Paint the first eye</button>
 </sc-if>
 <sc-if value="{{ painted }}" hint-placeholder-val="{{ false }}">
-<a href="Main.dc.html" onClick="{{ start }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">はじめる</span>　Start</a>
+<a href="Main.dc.html" data-press onClick="{{ start }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">はじめる</span>　Start</a>
 </sc-if>
 <sc-if value="{{ re }}" hint-placeholder-val="{{ false }}">
-<a href="Main.dc.html" onClick="{{ update }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">プランを更新</span>　Update the plan</a>
+<a href="Main.dc.html" data-press onClick="{{ update }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">プランを更新</span>　Update the plan</a>
 </sc-if>
 
 <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
@@ -105,7 +114,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
 <h2 style="margin: 0; font-size: 18px; font-weight: 800"><span lang="ja">試験日をえらぶ</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">Choose your exam date</span></h2>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">The JLPT is held on the first Sunday of July and of December. A date not announced yet is the expected one.</div>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.45">The JLPT is held on the first Sunday of July and of December. A date not announced yet is the expected one.</div>
 </div>
 <sc-for list="{{ sessions }}" as="s" hint-placeholder-count="3">
 <button aria-pressed="{{ s.on }}" onClick="{{ s.pick }}" style="min-height: 68px; padding: 8px 14px; border-radius: 16px; border: {{ s.border }}; background: {{ s.bg }}; display: flex; align-items: center; gap: 12px; text-align: left">
@@ -114,10 +123,10 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ s.ja }}</div>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382"><sc-if value="{{ s.expected }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="margin-right: 4px">予定</span></sc-if>{{ s.en }}</div>
 </div>
-<div lang="ja" style="flex-shrink: 0; white-space: nowrap; padding: 6px 8px; border-radius: 10px; background: #FDEBE6; color: #C7361E; font-size: 13px; font-weight: 800">{{ s.left }}</div>
+<div lang="ja" style="flex-shrink: 0; white-space: nowrap; padding: 6px 8px; border-radius: 10px; background: #FDEBE6; color: #B02F19; font-size: 13px; font-weight: 800">{{ s.left }}</div>
 </button>
 </sc-for>
-<button onClick="{{ confirm }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">決定</span>　Confirm</button>
+<button data-press onClick="{{ confirm }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">決定</span>　Confirm</button>
 </div>
 </div>
 </sc-if>
@@ -131,10 +140,15 @@ super(props);
 const N = window.ykN1;
 /* with a plan already made (from the menu's "Change the plan") this screen re-plans it; without one it sets the first goal */
 const plan = props && props.app && props.app.plan;
-const ss = N.sessions();
+/* re-planning keeps the plan's exam while it is ahead, even within the two weeks a new goal needs (engine-2) */
+const ss = N.sessions(undefined, plan && plan.exam);
 const known = plan && ss.some((x) => x.date === plan.exam);
 const pace = plan && [30, 45, 60].indexOf(plan.pace) >= 0 ? plan.pace : 45;
-this.state = { re: !!plan, level: 'N1', exam: known ? plan.exam : ss.length ? ss[0].date : '', pace, painted: false, sheet: false, draft: '' };
+/* else the first session whose plan at this pace covers the whole course, or the latest: chosen once, here, so the date
+   never jumps under the learner as the pace changes (journey-14). A nearer session stays in the sheet */
+const whole = known ? null : ss.find((x) => N.preview({ start: N.today(), exam: x.date, pace }).all);
+const exam = known ? plan.exam : whole ? whole.date : ss.length ? ss[ss.length - 1].date : '';
+this.state = { re: !!plan, exam, pace, painted: false, sheet: false, draft: '' };
 this.memo = {};
 }
 /* 1113 as 1,113 */
@@ -149,14 +163,19 @@ return this.memo.val;
 /* what a new plan from today gives (N.preview), as the card's lines */
 firstCard(exam, pace) {
 const N = window.ykN1;
-const pv = this.figures('new ' + exam + ' ' + pace + ' ' + N.today(), null, () => N.preview({ start: N.today(), exam, pace }));
+const pv = this.figures('new ' + exam + ' ' + pace + ' ' + N.today(), null, () => {
+const p = N.preview({ start: N.today(), exam, pace });
+/* a plan too short for the course names the first later session that covers it all at this pace (journey-14) */
+const way = p.all ? null : N.sessions().find((x) => x.date > exam && N.preview({ start: N.today(), exam: x.date, pace }).all);
+return Object.assign({}, p, { way: way ? way.en : '' });
+});
 const lines = [];
 if (pv.all) {
 /* the study days past the teaching days are review */
 const review = pv.study > pv.cov.learn;
 lines.push(this.line('Everything is taught by week\u00a0' + pv.doneWeek + (review ? ', then the rest is review before the exam.' : '.') + this.perDay(pv.cov.k, pv.cov.w, pv.cov.learn)));
 } else {
-lines.push(this.warn(pace, pv.cov.g, pv.of.g, pv.cov.k, pv.of.k, ''));
+lines.push(this.warn(pace, pv.cov.g, pv.of.g, pv.cov.k, pv.of.k, '', pv.way));
 }
 lines.push(this.line('Each week: 6 study days, then a week test on day\u00a07. Starts today, ends the day before the exam.'));
 return { ja: pv.weeks + '週間プラン', en: 'Your ' + pv.weeks + '-week plan', lines };
@@ -169,28 +188,36 @@ const f = this.figures('re ' + exam + ' ' + pace + ' ' + t, plan, () => {
 const r = N.replan(plan, { exam, pace });
 /* done so far: what is learnt (N.progress), the credit kept from an earlier calendar included. A re-plan keeps all of it */
 const done = N.progress(plan);
-/* what the new days teach, the last of them, and whether review days follow. The days kept from the old plan (those
-   before today, and any worked on: today under way or a day opened early) hold only what is done, so they are left out */
+/* what the new days teach, the last of them, and whether review days follow: on the days from today on, only the
+   parts not done (a lesson below step 3, kanji and words without their quiz, a reading or listening item not done). So
+   today under way, a lesson moved on with its steps and a day opened early that now takes new work all count right,
+   and N.progress plus this is all the new plan holds (engine-4) */
 const add = { g: 0, k: 0, w: 0, r: 0, l: 0 };
 let last = -1, review = false;
 r.days.forEach((x, i) => {
-if (x.d < t || N.started(x)) return;
+if (x.d < t) return;
 if (x.t === 2) review = true;
 if (x.t !== 0) return;
-const n = { g: x.g >= 0 ? 1 : 0, k: x.k.length, w: x.w.length, r: x.r >= 0 ? 1 : 0, l: x.l >= 0 ? 1 : 0 };
+const p = x.p || {};
+const n = { g: x.g >= 0 && !(p.g >= 3) ? 1 : 0, k: p.k ? 0 : x.k.length, w: p.k ? 0 : x.w.length, r: x.r >= 0 && !p.r ? 1 : 0, l: x.l >= 0 && !p.l ? 1 : 0 };
 Object.keys(n).forEach((key) => { add[key] += n[key]; });
 if (n.g + n.k + n.w + n.r + n.l) last = i;
 });
 /* the week today falls in, counted the way the path counts weeks (by place in the plan) */
 const at = r.days.findIndex((x) => x.d >= t);
 const week = Math.floor((at < 0 ? r.days.length - 1 : at) / 7) + 1;
-return { r, done, add, last, review, week };
+/* the days before today not finished, as the path counts them behind (journey-17): what is left of a study day is laid
+   out again from today, and a week test or review missed stays open on the path without holding the learner back. Days
+   an earlier re-plan already moved on or passed over are not counted again */
+const missed = plan.days.filter((x, i) => x.d < t && !N.done(x) && !N.empty(x) && !N.passed(plan, i)).length;
+return { r, done, add, last, review, week, missed };
 });
 const r = f.r;
 const d = f.done;
 const weeks = Math.max(1, Math.ceil(N.diff(t, exam) / 7));
 const lines = [];
 lines.push(this.line(this.doneLine(d, r.of)));
+if (f.missed) lines.push(this.line((f.missed === 1 ? 'The missed day moves on' : 'The ' + f.missed + ' missed days move on') + ': nothing is lost.'));
 if (f.last < 0) lines.push(this.line('Everything has been taught: the days left are review before the exam.'));
 else if (r.cov.f >= 1) lines.push(this.line('The rest is taught by week\u00a0' + (Math.floor(f.last / 7) + 1) + (f.review ? ', then review until the exam.' : '.') + this.perDay(f.add.k, f.add.w, r.cov.learn)));
 else lines.push(this.warn(pace, d.g + f.add.g, r.of.g, d.k + f.add.k, r.of.k, ' in all'));
@@ -223,10 +250,11 @@ if (n(k)) parts.push(n(k) + ' kanji');
 if (n(w)) parts.push(n(w) + (n(w) === 1 ? ' word' : ' words'));
 return parts.length ? ' About ' + parts.join(' and ') + ' a day.' : '';
 }
-/* a pace that does not cover everything: in the warning colour */
-warn(pace, g, ofG, k, ofK, all) {
-const more = pace < 60 ? 'More daily time covers more.' : 'A later exam date covers more.';
-return { t: 'At ' + pace + ' minutes a day this plan covers ' + g + ' of ' + ofG + ' lessons and ' + this.num(k) + ' of ' + this.num(ofK) + ' kanji' + all + '. ' + more, color: '#C7361E', weight: 700 };
+/* a pace that does not cover everything: in the warning colour (AA on the card's tint, a11y-15), with the way out: a
+   later session that covers it all (way, its name), else more time or a later date */
+warn(pace, g, ofG, k, ofK, all, way) {
+const more = way ? 'Choose ' + way + ' for all ' + ofG + ' lessons.' : pace < 60 ? 'More daily time covers more.' : 'A later exam date covers more.';
+return { t: 'At ' + pace + ' minutes a day this plan covers ' + g + ' of ' + ofG + ' lessons and ' + this.num(k) + ' of ' + this.num(ofK) + ' kanji' + all + '. ' + more, color: '#B02F19', weight: 700 };
 }
 renderVals() {
 const N = window.ykN1;
@@ -237,11 +265,6 @@ const t = N.today();
 const look = (on) => on
 ? { border: '2px solid #1B2440', bg: '#2F4FD0', shadow: '0 3px 0 #1B2440', color: '#FFFFFF' }
 : { border: '2px solid #DDE1EC', bg: '#FFFFFF', shadow: 'none', color: '#1B2440' };
-/* this app is N1 only; N5 to N2 are a separate app */
-const levels = ['N1'].map((label) => {
-const on = s.level === label;
-return { label, on, pick: () => this.setState({ level: label }), ...look(on) };
-});
 /* N1 asks for more: each pace is a step up from the N5 to N2 app */
 const paces = [
 { min: 30, big: '30分', kana: 'かるく', small: 'Light' },
@@ -253,7 +276,7 @@ return { ...p, on, pick: () => this.setState({ pace: p.min }), ...look(on), subC
 });
 /* the coming JLPT sessions; a date not announced yet is the first Sunday of the month */
 const show = (x) => ({ date: x.date, ja: N.fmt.ja(x.date), expected: !x.announced, en: x.announced ? N.fmt.en(x.date) : 'Expected: first Sunday', left: 'あと' + N.diff(t, x.date) + '日' });
-const all = N.sessions();
+const all = N.sessions(undefined, re ? plan.exam : undefined);
 const chosen = all.find((x) => x.date === s.exam) || all[0];
 const exam = chosen ? show(chosen) : { date: '', ja: '', expected: false, en: '', left: '' };
 const sessions = all.map((x) => {
@@ -263,18 +286,23 @@ return { ...show(x), on, pick: () => this.setState({ draft: x.date }), border: o
 const card = !exam.date ? { ja: '', en: '', lines: [] } : re ? this.reCard(plan, exam.date, s.pace) : this.firstCard(exam.date, s.pace);
 const go = this.props.go;
 const save = this.props.save;
+/* the first eye (M2): painted in this visit, a brush dabs it in, the pupil pops, an ink ring spreads and Yaoki hops;
+   re-planning shows it as it is. Reduced motion (app.css) ends each at once: the pupil is there */
+const just = !re && s.painted;
+const eye = just
+? { pupil: 'transform-origin: 61px 42px; animation: yk-m-eye 420ms cubic-bezier(.34,1.56,.64,1) 380ms both', ring: 'opacity: 0; transform-origin: 61px 42px; animation: yk-m-ring 500ms ease-out 420ms both', brush: 'opacity: 0; transform-origin: 66px 33px; animation: yk-m-brush 900ms ease-in-out both', hop: 'yk-m-hop 900ms ease-out 900ms both' }
+: { pupil: re ? '' : 'opacity: 0', ring: 'opacity: 0', brush: 'opacity: 0', hop: 'none' };
 return {
 re,
 first: !re,
 heading: re ? 'プランを変える' : '目標を決めよう',
-levels,
 paces,
 exam,
 sessions,
 card,
 painted: !re && s.painted,
 blank: !re && !s.painted,
-pupil: re || s.painted ? 1 : 0,
+eye,
 darumaLabel: re || s.painted ? 'Yaoki, a daruma with one eye painted' : 'Yaoki, a daruma with both eyes still blank',
 paint: () => this.setState({ painted: true }),
 sheet: s.sheet,
