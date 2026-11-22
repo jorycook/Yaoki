@@ -189,7 +189,7 @@ const plan = this.plan();
 const s = this.state || {};
 const i = s.day != null && plan.days[s.day] ? s.day : N.openDay(plan);
 const v = N.view(plan, i);
-const entry = v && v.kind === 'study' ? v.reading : null;
+const entry = v && v.kind !== 'test' ? v.reading : null;
 const r = entry && entry.item;
 if (!r || !r.options || r.options.length < 4) return null;
 return { i, entry, r };

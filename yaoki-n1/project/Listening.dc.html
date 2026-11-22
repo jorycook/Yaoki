@@ -195,7 +195,7 @@ if (!N) return null;
 const plan = this.plan();
 const d = i != null && plan.days[i] ? i : N.openDay(plan);
 const v = N.view(plan, d);
-const e = v && v.kind === 'study' ? v.listening : null;
+const e = v && v.kind !== 'test' ? v.listening : null;
 const item = e && e.item;
 if (!item) return null;
 const quick = e.kind === 'quick';
