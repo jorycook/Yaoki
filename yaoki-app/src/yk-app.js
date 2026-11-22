@@ -96,9 +96,11 @@
     return s;
   }
   /* a goal set but no plan to go with it (an older or damaged save): the goal screen again, as on a first visit, with the
-     notebook, the writing and the mock result kept, rather than the canvas's sample plan shown as the learner's own */
+     notebook, the writing and the mock result kept, rather than the canvas's sample plan shown as the learner's own.
+     A plan without a single day is no plan: the goal screen would take it for one to change, and cannot */
   function settle(s) {
-    if (s.started && !(s.plan && s.plan.days.length)) { s.started = false; s.screen = 'Goal'; }
+    if (s.plan && !s.plan.days.length) s.plan = null;
+    if (s.started && !s.plan) { s.started = false; s.screen = 'Goal'; }
     return s;
   }
   function start() {

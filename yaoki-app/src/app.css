@@ -78,6 +78,10 @@ html.yk-sideways #yk-sideways [lang="ja"] { font-size: 20px; font-weight: 800; }
    it draws stays still; going deeper into a lesson keeps the screen's entrance (yk-in) */
 #yk-stage.yk-tab > .sc-host > div > div[style*="yk-in"] { animation: none !important; }
 
+/* the menu's sheet (Shell): it stops below the status bar's strip at the top and scrolls when it holds more (the clip
+   count, a backup's note), and its rows keep their height then rather than squeeze */
+.yk-sheet > * { flex-shrink: 0; }
+
 /* classes for the screens of both apps.
    yk-sr, text for a screen reader only: hidden from sight, still read out */
 .yk-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -50,7 +50,7 @@
 <sc-if value="{{ menuOpen }}">
 <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
 <button aria-label="Close the menu" onClick="{{ closeMenu }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
-<div role="dialog" aria-modal="true" aria-label="Menu" style="padding: 18px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
+<div role="dialog" aria-modal="true" aria-label="Menu" class="yk-sheet" style="box-sizing: border-box; max-height: 794px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
 
 <div style="display: flex; align-items: baseline; gap: 8px">
 <h2 lang="ja" style="margin: 0; font-size: 18px; font-weight: 800">メニュー</h2>
@@ -115,9 +115,9 @@
 <div style="padding: 14px 16px; border-radius: 16px; background: #FDEBE6; display: flex; flex-direction: column; gap: 4px">
 <div lang="ja" style="font-size: 15px; font-weight: 800; color: #C7361E">最初からやり直しますか？</div>
 <!-- #if N1 -->
-<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Start over? This erases what this app keeps on this phone, and it cannot be undone:</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Start over? This erases your progress on this phone, and it cannot be undone:</div>
 <!-- #else -->
-<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Start over? This erases what this app keeps on this phone for every level, and it cannot be undone:</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Start over? This erases your progress on this phone, at every level, and it cannot be undone:</div>
 <!-- #end -->
 <sc-for list="{{ erases }}" as="x" hint-placeholder-count="3"><div style="font-size: 13px; font-weight: 800; line-height: 1.45; padding-left: 12px; text-indent: -12px">· {{ x }}</div></sc-for>
 <!-- #if N1 -->
@@ -138,7 +138,7 @@
 <div lang="ja" style="font-size: 15px; font-weight: 800; color: #2F4FD0">バックアップを読み込みますか？</div>
 <div style="font-size: 13px; font-weight: 500; line-height: 1.5">Load the backup{{ loadFrom }}? It holds:</div>
 <sc-for list="{{ loads }}" as="x" hint-placeholder-count="3"><div style="font-size: 13px; font-weight: 800; line-height: 1.45; padding-left: 12px; text-indent: -12px">· {{ x }}</div></sc-for>
-<div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">It takes the place of everything this app keeps on this phone now.</div>
+<div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">It replaces the progress on this phone now.</div>
 </div>
 <button onClick="{{ load }}" disabled="{{ waiting }}" aria-describedby="yk-arm" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; transition: opacity 200ms; opacity: {{ armOpacity }}"><span lang="ja">読み込む</span>　Load the backup</button>
 <div id="yk-arm" class="yk-sr">{{ armSay }}</div>
@@ -305,10 +305,10 @@ cancelReset: () => { clearTimeout(this.armTimer); this.setState({ confirm: false
 erases: s.confirm ? window.ykApp.summary(s).concat(window.ykApp.summary(s).length ? [] : ['nothing yet: no progress has been saved']) : [],
 waiting: !s.armed,
 armOpacity: s.armed ? '1' : '0.45',
-armSay: s.armed ? '' : 'The button wakes in a moment.',
+armSay: s.armed ? '' : 'The button can be pressed in a moment.',
 saveBackup,
 loadBackup,
-loads: s.loadAsk ? window.ykApp.summary(s.loadAsk.state) : [],
+loads: s.loadAsk ? window.ykApp.summary(s.loadAsk.state).concat(window.ykApp.summary(s.loadAsk.state).length ? [] : ['no progress yet (it opens on the goal screen)']) : [],
 loadFrom: s.loadAsk && s.loadAsk.saved ? ' made on ' + s.loadAsk.saved : '',
 cancelLoad: () => { clearTimeout(this.armTimer); this.setState({ loadAsk: null, armed: false, note: '' }); },
 /* the backup takes the place of everything kept (the settings it holds too); the screen it opens on is its own */
@@ -360,7 +360,7 @@ const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', '
 /* the screens with the tab bar */
 const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Games'];
 /* the menu's time setting (app.prefs.time) */
-const TIMES = [{ v: 1, ja: 'ふつう', en: 'Normal', aria: 'Normal time' }, { v: 1.5, ja: '1.5倍', en: 'More', aria: 'One and a half times the time' }, { v: 2, ja: '2倍', en: 'Double', aria: 'Double the time' }, { v: 0, ja: 'なし', en: 'No clock', aria: 'No clock' }];
+const TIMES = [{ v: 1, ja: 'ふつう', en: 'Normal', aria: 'Normal time' }, { v: 1.5, ja: '1.5倍', en: 'More', aria: 'More time: one and a half times' }, { v: 2, ja: '2倍', en: 'Double', aria: 'Double the time' }, { v: 0, ja: 'なし', en: 'No clock', aria: 'No clock' }];
 const WHY = { 'not-backup': 'That file is not a backup of Yaoki N1.', 'other-app': 'That backup is from Yaoki (N5 to N2), not from Yaoki N1.', unread: 'That file could not be read.' };
 /* #else */
 const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Kana', 'KanaWrite', 'KanaWords', 'Extras', 'MockFull'];

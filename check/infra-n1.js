@@ -4,7 +4,8 @@
 //    Save a backup and Load a backup (a JSON file of what is saved, read back through the same checks as a save, a
 //    damaged part dropped, another app's backup or any other file refused), by download and by the share sheet;
 //  - the N1 app's settings (app.prefs.time): the menu row, saved, checked when read, kept by Start over and Change the plan;
-//  - an N1 save that has started but has no plan opens the goal screen and keeps the notebook and the writing;
+//  - an N1 save that has started but has no plan (or a plan without a single day) opens the goal screen and keeps the
+//    notebook and the writing;
 //  - with ?ykdate= (tests only) a mistake is dated on the test's day;
 //  - a move between two tab screens has no entrance animation, a move deeper keeps it; reduced motion shortens every CSS
 //    animation and transition that runs; the screens' classes yk-sr, yk-sel and data-press, and the touchstart listener;
@@ -12,7 +13,8 @@
 //    retry(), and only a few decoded clips are kept;
 //  - the offline worker: a first visit fetches no file the page has just loaded, a new build fetches only the files that
 //    changed; the N1 app's clips come five at a time; the menu counts the clips stored and says "stored" only once the
-//    app's own worker is in; the N1 address without its final slash opens the N1 app, online and offline;
+//    app's own worker is in, and at its tallest stays below the status bar's strip; the N1 address without its final
+//    slash opens the N1 app, online and offline;
 //  - the build warns when two screens declare a @keyframes of the same name that moves differently.
 // usage: node infra-n1.js   (about four minutes. Builds both apps, as run-app.sh does, so the build's needs apply: fontTools
 // for python3, NODE_PATH reaching sharp; into yaoki-app/$YK_TESTDIR, dist-test-infra by default, laid out as docs/ is, the
@@ -146,8 +148,8 @@ async function startOver(browser) {
     await click(page, 'button:has-text("Start over")', 120);
     const t = await text(page);
     const want = app.kind === 'n1'
-      ? ['最初からやり直しますか', 'cannot be undone', 'your plan for the exam on 6 December 2026, with 17 days stamped and 1 mini mock', '2 mistakes in the notebook', '3 kanji and 1 word written by hand', 'the games\' records', 'Your time setting stays']
-      : ['最初からやり直しますか', 'for every level', 'your N2 plan, with 2 days done and 1 week test', '1 full mock result', '1 mistake in the notebook', '2 kanji written by hand'];
+      ? ['最初からやり直しますか', 'This erases your progress on this phone, and it cannot be undone', 'your plan for the exam on 6 December 2026, with 17 days stamped and 1 mini mock', '2 mistakes in the notebook', '3 kanji and 1 word written by hand', 'the games\' records', 'Your time setting stays']
+      : ['最初からやり直しますか', 'This erases your progress on this phone, at every level', 'your N2 plan, with 2 days done and 1 week test', '1 full mock result', '1 mistake in the notebook', '2 kanji written by hand'];
     for (const w of want) ok(t.includes(w), `${app.key}: Start over should say "${w}", got: ` + t.slice(t.indexOf('最初から'), t.indexOf('最初から') + 400));
     ok(!/today's lessons/.test(t), `${app.key}: Start over should no longer speak of "today's lessons"`);
     const btn = page.locator('button:has-text("Start over")').first();
@@ -203,7 +205,7 @@ async function backups(browser) {
     };
     await pick(file);
     let t = await text(page);
-    ok(t.includes('バックアップを読み込みますか') && t.includes('made on ') && t.includes('It takes the place of everything'), `${app.key}: loading should ask first, with the backup's day, got ` + t.slice(0, 200));
+    ok(t.includes('バックアップを読み込みますか') && t.includes('made on ') && t.includes('It replaces the progress on this phone'), `${app.key}: loading should ask first, with the backup's day, got ` + t.slice(0, 200));
     const holds = app.kind === 'n1' ? ['with 1 day stamped', '1 mistake in the notebook', '2 kanji and 1 word written by hand'] : ['your N2 plan, with 1 day done', '1 mistake in the notebook', '2 kanji written by hand'];
     for (const w of holds) ok(t.includes(w), `${app.key}: the load question should say what the backup holds: "${w}"`);
     const load = page.locator('button:has-text("Load the backup")').first();
@@ -247,6 +249,8 @@ async function backups(browser) {
     // a backup that has started but holds no plan opens the goal screen, as such a save does
     const noPlan = await page.evaluate((t) => window.ykApp.readBackup(t), JSON.stringify({ yaoki: 'backup', app: 'n1', state: { started: true, mistakes: [{ src: 'w.u1l1.0' }] } }));
     ok(noPlan.ok && noPlan.state.started === false && noPlan.state.screen === 'Goal' && noPlan.state.mistakes.length === 1, 'n1: a backup started without a plan should open the goal screen with its notebook, got ' + JSON.stringify(noPlan.state).slice(0, 160));
+    const noDays = await page.evaluate((t) => window.ykApp.readBackup(t), JSON.stringify({ yaoki: 'backup', app: 'n1', state: { started: true, plan: { days: [] } } }));
+    ok(noDays.ok && noDays.state.started === false && noDays.state.plan === null && noDays.state.screen === 'Goal', 'n1: a backup whose plan has no days should bring no plan, got ' + JSON.stringify(noDays.state).slice(0, 160));
     const mainRead = await page.evaluate(() => [window.ykApp.readBackup('not json'), window.ykApp.readBackup('[1,2]'), window.ykApp.readBackup('{"yaoki":"backup","app":"n1","state":[1]}')]);
     ok(mainRead.every((r) => !r.ok && r.why === 'not-backup'), 'n1: text that is not a backup should be refused, got ' + JSON.stringify(mainRead));
     await ctx.close();
@@ -318,6 +322,12 @@ async function saves(browser) {
   await click(page, 'a:has-text("Start")', 800);
   const s = await stored(page, app);
   ok(s && s.started && s.plan && s.mistakes.length === 1 && s.wrote === '日本' && JSON.stringify(s.wroteWords) === '["日本"]' && s.mock && s.mock.done, 'n1: the plan made then should keep the notebook, the writing and the mock result, got ' + JSON.stringify(s && { started: s.started, plan: !!s.plan, m: s.mistakes, wrote: s.wrote, words: s.wroteWords, mock: !!s.mock }));
+  // a plan without a single day is no plan: the goal screen as on a first visit (it took such a plan for one to change,
+  // and stopped with a script error)
+  const errs = logs.length;
+  await seed(page, app, { started: true, mistakes: [{ src: 'w.u1l1.0', wrong: 'x', at: 1 }], plan: { v: 1, start: today(), exam: later(200), pace: 30, days: [], tests: {}, mocks: {} } });
+  ok(await screenIs(page, 'Goal') && (await page.locator('button:has-text("Paint the first eye")').count()) === 1 && logs.length === errs && !(await text(page)).includes('renderVals'),
+    'n1: a save whose plan has no days should open the goal screen as on a first visit, got ' + (await text(page)).slice(0, 120) + ' ' + JSON.stringify(logs.slice(errs)));
   await page.close();
   // a test that sets the day (?ykdate=) dates a mistake on that day, so it comes back the test's tomorrow
   page = await open(ctx, testUrl(app, 'screen=Drill&plan=demo&day=16&ykdate=2026-10-14'));
@@ -570,6 +580,21 @@ async function offline(browser) {
   t = await text(n1);
   ok(t.includes('Sound for offline use: all 1,493 clips.'), 'n1: with every clip stored the menu should say so, got ' + (t.match(/Sound for offline use:[^.]*\./) || ['nothing'])[0]);
   await n1.screenshot({ path: path.join(SCRATCH, 'menu-n1-offline.png') });
+  // the menu at its tallest (a plan, the clip count, the sound check's note, a backup's note): the sheet stops below the
+  // status bar's strip (the design's top 50 px, cut off in a browser) and scrolls, with its rows whole and Close in view
+  await click(n1, 'button[aria-label="Play the test sound"]', 4200);
+  await click(n1, 'button:has-text("Save a backup")', 500);
+  const sheet = await n1.evaluate(() => {
+    const st = document.getElementById('yk-stage').getBoundingClientRect();
+    const k = st.height / 844;
+    const d = document.querySelector('[role="dialog"]');
+    const r = d.getBoundingClientRect();
+    const close = [...d.querySelectorAll('button')].find((b) => /Close/.test(b.textContent)).getBoundingClientRect();
+    const squeezed = [...d.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim());
+    return { top: Math.round((r.top - st.top) / k), bottom: Math.round((r.bottom - st.top) / k), close: Math.round((close.bottom - st.top) / k), scrolls: d.scrollHeight > d.clientHeight + 1, squeezed };
+  });
+  ok(sheet.top >= 50 && sheet.close <= sheet.bottom && !sheet.squeezed.length, 'n1: the menu at its tallest should stay below the top 50 px with Close in view and no button squeezed, got ' + JSON.stringify(sheet));
+  await n1.screenshot({ path: path.join(SCRATCH, 'menu-n1-tallest.png') });
   await click(n1, 'button:has-text("Close")', 300);
   ok((await main.evaluate(() => window.__persist)) === 0, 'main: persist() is the N1 app\'s only');
   // offline: the N1 address without its slash still opens the N1 app (the main app's worker knows its store), an unknown name the main app
