@@ -51,14 +51,57 @@ been taught). A study day can hold any of these parts:
   `l.<lesson id>.<part>` in order; `task` and `point` print the four options, `gist` shows only the numbers 1 to 4 and
   the options are spoken in the `choices` part). `src` is `l.<lesson id>` or `l.<lesson id>.2`.
 
+A review day holds its mixed review (`N.testFor`, below) and, like a study day, a reading and a listening item:
+`v.reading` and `v.listening`, the same entries as above, marked `again: true`. They are items already taught,
+re-served the oldest first (what an earlier calendar taught, then the study days' items in date order), and round
+again once all have come back. Reading and Listening show a review day's item as they show a study day's, and save
+`r` and `l` to it, so they read `v.reading` / `v.listening` on any day but a test day. A review day of a plan made
+before review days held them (an older save) has neither; Change the plan lays them out on the review days it lays
+out again, and leaves the days it keeps as they are.
+
+How long a day takes: `N.minutes(plan, i)` gives `{ g, k, r, l, v, all }` in whole minutes by the plan's own estimates
+(`N.COST`: a lesson 25, a kanji 1, a word 1.5, a reading 6, a listening item 3; a test question 1, as WeekTest's clock
+allows), `k` with the day's words and `v` for a test or mixed review. The plan fills about `pace × 0.85` minutes a day
+(the rest is the notebook's): a learning day's kanji and words are shared by the time it has left after its lesson,
+reading and listening, so a lesson day holds fewer and the others more, and the days come out about even. A plan laid
+out before this keeps its days as they were. For "about N min" on a card or a day.
+
 ### Review of the earlier levels
 
 `N.dayReview(plan, i, n)` gives n questions of the N2 to N4 material for day i (`q.review` is true and `q.level` says
 the level): the N2 grammar bank, the main app's N2 to N4 course questions and the N2 kanji, in a fixed shuffled order
-per plan, taken in turn so each comes once before any comes back. The Scene quiz adds two to the day's quiz; the week
-test ends with four (section 復習); a review day's mixed review holds six. A question is of kind sentence (`q.ja` with
-its blank or 【underline】), usage (`q.word`, four sentences), order (`q.pre`, `q.post`, four tile options, pick the ★
-one, as a 文の文法2 question) or 漢字読み. Its name is `q.src` (`x.…`), and `N.item(src)` rebuilds it for the notebook.
+per plan. Each day takes its questions from where the days before it ended, `N.reviewAt(plan, i)` (the sum of their
+counts), so no two days share one and each comes once before any comes back. A day's count is
+`N.reviewCount(plan, i)`: two in a study day's quiz (when it has kanji or words, as Scene adds them only then), four
+at the end of a week test (section 復習), six in a mixed review (a review day, or the test of a week with nothing new:
+`N.weekMixed(plan, wk)`). Pass the day's own count as n, as Scene (2) does. Readiness's "met so far" is the sum of the
+counts of the days done. A question is of kind sentence (`q.ja` with its blank or 【underline】), usage (`q.word`, four
+sentences), order (`q.pre`, `q.post`, four tile options, pick the ★ one, as a 文の文法2 question) or 漢字読み. Its
+name is `q.src` (`x.…`), and `N.item(src)` rebuilds it for the notebook.
+
+### Quizzes and tests
+
+- **The day quiz** (Scene): `N.kanjiQuiz(plan, i, max)` asks every kanji of the day, one question each, with its word
+  that has the most wrong readings of its own; `max` (Scene passes 8) no longer cuts it short. Then `N.wordQ` for each
+  word and `N.dayReview(plan, i, 2)`.
+- **A kanji reading question** (`N.readingQ`, `k.…` and `x.k.…`) offers the word's own wrong readings. When the data
+  gives fewer than three, a verb or adjective of one kanji may take its kanji's other kun reading that the okurigana
+  proves wrong (煮る: にえる); then it borrows only readings of other words of the same shape (the same kana in the same
+  places: no verb's or adjective's reading for a noun) or the same okurigana, of about the same length. If that leaves
+  fewer than two, its second comes from the nearest words left, so it always has three options at least; a few have
+  three, never two or one. The notebook's question (`N.item`) has the same options as the quiz's.
+- **The week test**: `N.testFor(plan, i, mistakes)` on a test day, or `N.weekTest(plan, wk, mistakes)`: eight kanji,
+  six words and eight grammar questions of the week at most, then four of the earlier levels. Pass `app.mistakes`: what
+  the learner missed of the week comes first in its part (a missed kanji with the word missed, a missed word, a missed
+  drill, ★ or exam-style question of the week's lessons, in the place of an exam-style one), and the test is as long
+  either way. Every question's options are in an order of the test's own, the answer kept, so a question met in the
+  week does not keep its answer in the same place. A kanji asks the word with the most wrong readings of its own,
+  another than the day quiz's when two have as many.
+- **A mixed review** (a review day, or the test of a week with nothing new): `N.testFor(plan, i)` asks a question a
+  minute of the day's time, `pace × 0.85`, less its reading (6) and listening (3): on a review day with both, 16, 29 or
+  42 questions at 30, 45 or 60 minutes; six of them of the earlier levels, the rest kanji, words and grammar (6 : 4 : 6)
+  from everything learnt before the day, the credit of an earlier calendar (`plan.past`) included. Its options too are
+  in an order of its own.
 
 A short plan puts many kanji on a day, and a long one only a few. Leave out any part the day does not hold.
 The grammar screens show `N.lessonDay(plan, i)`'s lesson: the open day's, or the nearest earlier day's when the open
@@ -73,23 +116,31 @@ Progress is kept per day in `plan.days[i].p`. It only ever goes up. Save it with
 |---|---|---|
 | `g` | 1: teach pages and compare page read · 2: drills and ★ done · 3: exam-style done | Teach, Compare, Drill, Star, Exam |
 | `k` | 1: kanji and words quiz done | Scene |
-
-### Writing
-
-The kanji are written by hand (Write.dc.html, inside Scene). What has been written is kept outside the plan, for the
-whole app: `app.wrote` is a string of the kanji written three times, `app.wroteWords` the words written out one kanji at
-a time. Scene adds to them with `this.props.save({ wrote: app.wrote + c })` and `this.props.save({ wroteWords:
-app.wroteWords.concat(w) })` (the shell keeps both with the progress).
-| `r` | 1: reading done | Reading |
-| `l` | 1: listening done | Listening |
+| `r` | 1: reading done (a study day's, or a review day's again) | Reading |
+| `l` | 1: listening done (a study day's, or a review day's again) | Listening |
 | `t` | 1: week test done (test day) | WeekTest |
 | `v` | 1: mixed review done (review day) | WeekTest |
 
-`N.done(day)` tells whether a day is complete. A finished day is stamped 済 on the path.
+`N.done(day)` tells whether a day is complete: every part it holds is done. A review day is done with its mixed review
+and, when it holds them, its reading and its listening. A finished day is stamped 済 on the path.
 
 `N.empty(day)` is true for a study day with nothing on it: a missed day whose work a new plan (`N.replan`) moved to
 later days. Its `view(...).title` is 予定なし. It is never done or stamped, `N.current` passes over it, the path shows it
 as a quiet day that does not open, and Today shows it as a day with nothing left, with the way on to the day to work on.
+
+`N.passed(plan, i)` is true for a week test or review day dated before the plan was last made or changed
+(`plan.set`) and not done: Change the plan lays out again what was not done of the study days before today, but a test
+or review missed then cannot move, so it no longer holds the learner back. `N.current` passes over it; Main's red line
+and "days behind" and Readiness's "late" and "every day done" pass over it too. It still opens from the path, and is
+stamped if it is done later.
+
+`N.current(plan)` is the day to work on: the first day not done, passing over empty and passed days.
+
+Change the plan (`N.replan`) keeps today whole once it is under way (a lesson half done stays on today with its steps),
+and a day before today, or one opened early, with only what was done on it: a lesson started there moves on with its
+steps (`p.g`) to the day it now falls on. A day ahead with nothing finished on it keeps nothing and takes new work, so
+no day ahead is left empty. What is not done is laid out again from today. Days past a new, earlier exam leave the
+plan, and what was done on them joins the credit (`plan.past`).
 
 `N.progress(plan)` counts what has been learnt so far, part by part: `{ g, k, w, r, l }` (grammar lessons with all three
 steps, kanji and words with their quiz, reading, listening), the credit a re-planned plan keeps from an earlier calendar
@@ -97,6 +148,13 @@ steps, kanji and words with their quiz, reading, listening), the credit a re-pla
 
 Results: `N.result(plan, 'tests', wk, { score, of, at })` and `N.result(plan, 'mocks', id, {...})` return a copy of the
 plan with the result kept.
+
+### Writing
+
+The kanji are written by hand (Write.dc.html, inside Scene). What has been written is kept outside the plan, for the
+whole app: `app.wrote` is a string of the kanji written three times, `app.wroteWords` the words written out one kanji at
+a time. Scene adds to them with `this.props.save({ wrote: app.wrote + c })` and `this.props.save({ wroteWords:
+app.wroteWords.concat(w) })` (the shell keeps both with the progress).
 
 ## Mistakes
 
@@ -118,27 +176,54 @@ it from the bank with `N.item(src)`:
 Mistakes come back for review after 1, 3 and 7 days (`N.due`). They leave the notebook after three right answers in a
 row (`N.reviewed`).
 
+A name the bank cannot rebuild (a stale one, or `g.<lesson id>` with no question part from a damaged or foreign save)
+gives `null` from `N.item`, and the screens leave it out.
+
 ## Where each screen goes
 
 | screen | what it shows | next |
 |---|---|---|
-| Goal | the exam session (`N.sessions()`), daily time (30/45/60), and what that plan covers (`N.preview`). With a plan already made it re-plans (`N.replan`). | Main |
-| Main | the week path: the selected week's 7 days with their titles, stamps, today, and the week test. Arrows move between weeks. A tapped day sets `plan.open` (`N.withOpen`). A day ahead of today asks before it opens early. | Today, WeekTest |
-| Today | up to 4 cards for the open day's parts, each with its steps. A review day has a mixed-review card. | Teach, Drill, Exam, Scene, Reading, Listening, WeekTest, Main |
+| Goal | the exam session (`N.sessions()`; when it re-plans, `N.sessions(undefined, plan.exam)`, which keeps the plan's exam while it is ahead, even within the two weeks a new goal needs), daily time (30/45/60), and what that plan covers (`N.preview`). With a plan already made it re-plans (`N.replan`). | Main |
+| Main | the week path: the selected week's 7 days with their titles, stamps, today, and the week test. Arrows move between weeks. A tapped day sets `plan.open` (`N.withOpen`). A day ahead of today asks before it opens early. The red line and "days behind" run to `N.current`, past the days `N.passed` gives. | Today, WeekTest |
+| Today | up to 4 cards for the open day's parts, each with its steps. A review day has a mixed-review card and, when it holds them, its reading and listening cards, as a study day's; it is stamped when all three are done. | Teach, Drill, Exam, Scene, Reading, Listening, WeekTest, Main |
 | Teach | the 3 patterns, one page each (its own page state) | Compare |
 | Compare | the 3 patterns side by side and the quick check; saves `g: 1` | Drill |
 | Drill | the 3 drills in turn | Star |
 | Star | the ★ question; saves `g: 2` | Today |
 | Exam | the 3 exam-style questions on a clock; saves `g: 3` | Today |
-| Scene | the day's kanji, each written three times in its sheet before the next (and before the words); its words; then its words of two kanji or more, written one kanji at a time; then a quiz (`N.kanjiQuiz` and `N.wordQ`); saves `k: 1`, and `wrote` and `wroteWords` as it goes | Today |
-| Reading | the day's reading item; saves `r: 1` | Today |
-| Listening | the day's listening item; saves `l: 1` | Today |
-| WeekTest | `N.testFor(plan, i)`: the week test on a test day, the mixed review on a review day; saves `t` or `v` and the result | Main |
+| Scene | the day's kanji, each written three times in its sheet before the next (and before the words); its words; then its words of two kanji or more, written one kanji at a time; then a quiz (`N.kanjiQuiz`, every kanji of the day, and `N.wordQ`); saves `k: 1`, and `wrote` and `wroteWords` as it goes | Today |
+| Reading | the day's reading item, on a study or review day; saves `r: 1` | Today |
+| Listening | the day's listening item, on a study or review day; saves `l: 1` | Today |
+| WeekTest | `N.testFor(plan, i, app.mistakes)`: the week test on a test day (the week's missed items first), the mixed review on a review day; saves `t` or `v` and the result | Main |
 | Notebook | the mistakes (`app.mistakes` through `N.item`), what is due today | Review |
 | Review | the due mistakes, one by one, kept with `N.reviewed` | Notebook |
 | Mock | the mini mocks (`N.mocks`) and their results | MockRun |
 | MockRun | one mini mock, timed by section | Mock |
-| Readiness | progress in each part, week test and mock results, days left, and what the plan covers | Notebook, Mock |
+| Readiness | progress in each part, week test and mock results, days left (late and "every day done" passing over `N.passed` days), and what the plan covers | Notebook, Mock |
+
+### The engine's review fixes: what the screens change
+
+The engine (`n1.js`) took these fixes first; each screen's side is small. Strike an entry once its screen has it.
+
+- **Today** (journey-1): on a review day, push `r` and `l` to `parts` when `v.reading` / `v.listening` are there,
+  show their two rows as a study day's (the rows built under `v.kind === 'study'`), say so in the review day's hint, and
+  let the stamp note count the parts (`'the mixed review'` only when it is the one part). Optional: "about N min" from
+  `N.minutes(plan, i)` (journey-15), and `N.weekMixed(plan, v.wk)` for `mixedTest`.
+- **Reading** and **Listening** (journey-1): show the open day's item on a review day too: `v.kind !== 'test'` where
+  they test `v.kind === 'study'` (Reading's `entry`, Listening's `e`).
+- **WeekTest** (journey-6): `N.testFor(at.plan, at.i, app.mistakes)`, worked out once as now, and a line on the intro
+  that some questions come back from the week, the missed ones first.
+- **Goal** (engine-2): in re-plan mode, `N.sessions(undefined, plan.exam)` in the constructor and in `renderVals`, so
+  the plan's exam is listed and chosen while it is ahead. In `reCard` (engine-4), count on the days from today on only
+  the parts not done (a lesson below `g` 3, kanji and words without `k`, a reading or listening item without `r` or
+  `l`) rather than leave out every day that is started: a lesson that moved on with its steps starts its new day with
+  `p.g` and is still to finish, today under way keeps its unfinished parts, and a day opened early with nothing
+  finished on it takes new work. `N.progress(plan)` and that count then add up to all the new plan holds.
+- **Main** (engine-1): the red line passes a day `N.passed` gives (`!N.passed(plan, i)` beside `!done && !skip`). Its
+  "days behind" already follows `N.current`.
+- **Readiness** (engine-1): `allDone` counts `N.passed(plan, i)` days as passed over. Its "met so far" can stay, or sum
+  `N.reviewCount(plan, i)` over the days done; `N.weekMixed` is a cheaper `mixedWeek`.
+- **Scene** (engine-7): nothing: `N.kanjiQuiz(safe, i, 8)` now asks every kanji of the day.
 
 ## Sound
 
