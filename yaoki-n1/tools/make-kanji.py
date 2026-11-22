@@ -44,11 +44,12 @@ where nothing likelier is left (欄 はん). A kanji is taken for another only w
 or one as hard (懇談 is not read こんえん, after 炎, under 懇). Where two kanji of a word both have a likely change, they are
 changed in the exam's way: once each and both together (日没 じつぼつ, にちほつ, じつほつ); one kanji may also have two sounds
 changed at once (傲慢 こまん). A word that cannot be read kanji by kanji (相撲 すもう) gets its kanji's usual readings (そうぼく).
-None is a reading JMdict gives the word (today's or the older one Yaoki Reader has: 大阪 おおざか), none is malformed (a
-small ゃゅょ or っ out of place, ぢ or づ that are not in the reading, a p-sound after anything but ん or っ), none reads a
-kanji with a reading of another kanji of the word (申請 せいせい, 曖昧 まいまい), none uses KANJIDIC2's loanword readings
-(米 メートル), and none spells a word whose every sense JMdict marks vulgar or derogatory (検討 けとう). The word's hash picks
-among equals, so every run gives the same."""
+None is a reading JMdict gives the word (today's or the older one Yaoki Reader has: 大阪 おおざか) or one ALSO_READ gives it
+(埼玉 さきたま, a place's own reading), none is a つ said as っ where two kanji meet (吸血鬼 きゅうけっき: speech says it
+so), none is malformed (a small ゃゅょ or っ out of place, ぢ or づ that are not in the reading, a p-sound after anything
+but ん or っ), none reads a kanji with a reading of another kanji of the word (申請 せいせい, 曖昧 まいまい), none uses
+KANJIDIC2's loanword readings (米 メートル), and none spells a word whose every sense JMdict marks vulgar or derogatory
+(検討 けとう). The word's hash picks among equals, so every run gives the same."""
 import gzip
 import hashlib
 import json
@@ -1216,6 +1217,9 @@ def fix_p(parts):
 
 
 CRUDE = ('ちんこ', 'ちんぽ', 'まんこ', 'うんこ', 'ちんちん', 'きちがい', 'めくら', 'つんぼ', 'かたわ')
+# readings a word also has that JMdict does not give it (a place's own reading), never made a wrong reading:
+# 埼玉 is also さきたま (the 埼玉 district of 行田市, 埼玉古墳群 さきたまこふんぐん, the old 埼玉郡)
+ALSO_READ = {'埼玉': ('さきたま',)}
 # the kinds of change that are sounds alone, two of which may be made in one kanji
 SOUND = ('voice', 'long', 'sokuon', 'nasal')
 
@@ -1353,14 +1357,18 @@ class Wrong:
             if not first and len(f) >= 2 and f[0] in 'あいうえお' and VOWEL.get(prev_f[-1:]) == VOWEL[f[0]]:
                 add(f[1:], 'long', 2.0)
         # a small っ taken away or added before the next kanji or kana (学校 がくこう, 獲得 かっとく, 属する ぞっする),
-        # but not before a written は-row kana, which it would turn into a p-sound (実は is not read じっぱ)
+        # but not before a written は-row kana, which it would turn into a p-sound (実は is not read じっぱ). A つ before
+        # the next kanji is never made っ: where a word keeps its つ there before k, s, t or p, speech often says っ all
+        # the same (吸血鬼 きゅうけっき, 前立腺 ぜんりっせん, 錬金術師 れんきんじゅっし, 奪三振 だっさんしん, 警察署 けいさっしょ,
+        # 靴下 くっした), so such a wrong reading would be one a learner hears every day (before okurigana it stays:
+        # 懐かしい なっかしい is no one's)
         if f.endswith('っ') and not last:
             if 't' in ch:
                 add(f[:-1] + x.stem[-1], 'sokuon', 1.0)
             else:
                 for e in 'つく':
                     add(f[:-1] + e, 'sokuon', 1.5)
-        elif len(f) >= 2 and f[-1] in 'くきちつ' and not last and next_f[:1] and (next_f[0] in KSTP or next_f[0] in HALF and not kana_after):
+        elif len(f) >= 2 and f[-1] in 'くきちつ' and not (f[-1] == 'つ' and not kana_after) and not last and next_f[:1] and (next_f[0] in KSTP or next_f[0] in HALF and not kana_after):
             add(f[:-1] + 'っ', 'sokuon', 1.2)
         if x.kind == 'kun':
             # inside a kun reading, a small っ said as つ (最も もつとも; not before a p-sound), or つ or く said as っ
@@ -1483,7 +1491,7 @@ class Wrong:
     def pick(self, w, r, target=None):
         """up to three wrong readings, the best first. target: the kanji the word is shown for; another kanji of the
         word is taken for a look-alike only when it is as hard (懇談 is not read こんえん, after 炎)"""
-        real = self.jd.readings.get(w, set()) | {r}
+        real = self.jd.readings.get(w, set()) | {r} | set(ALSO_READ.get(w, ()))
         seg = self.bank.align(w, r)
         if seg is None:
             m = re.fullmatch('(.)([぀-ゟ]+)', w)

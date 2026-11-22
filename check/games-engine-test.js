@@ -220,7 +220,10 @@ function checkDeal(g, n, id, req, app, today, what) {
     if (!x.review && x.at === today) fresh += 1;
     if (def.clash) ok(!def.clash(x, items.slice(0, k)), what + ': ' + x.src + ' clashes with the items before it');
   });
-  ok(fresh <= Math.ceil(len / 3), what + ': ' + fresh + ' met today, more than a third of ' + len);
+  /* at most a third met today, unless the round would be shorter than its least without them: then today's fill it up
+     to that least and no further (the first day of words, p-ka-1) */
+  const least = req.mode === 'weak' ? 3 : Math.min(4, len);
+  ok(fresh <= Math.ceil(len / 3) || items.length === least, what + ': ' + fresh + ' met today, more than a third of ' + len + ', in a round of ' + items.length + ' (its least ' + least + ')');
   const gold = a.items.filter((e) => e.gold).length;
   if (req.mode !== 'weak') ok(gold <= Math.floor(len / 4), what + ': ' + gold + ' gold, more than a quarter');
   /* no two gold side by side, whenever there are enough others to keep them apart */
@@ -394,7 +397,8 @@ function playRounds(g, n, id, stage, plan, today, label) {
     const outs = R.items.filter((s) => s.out === 'out').length;
     ok(fin.notebook.length <= outs && fin.notebook.every((e) => R.items.some((s) => s.out === 'out' && s.item.src === e.src)), label + ': the notebook gets only items missed on both showings');
     ok(fin.games.plays === app.games.plays + 1 && fin.games.last === today, label + ': plays and last move on');
-    const counted = n0 >= 5 && mode !== 'weak';
+    /* every round dealt counts, but a weak one (C3 K1: the deal's own least keeps a round meaningful) */
+    const counted = mode !== 'weak' && R.noSound === 0;
     const rk = g.key(id, R.ctx.stage, set);
     if (mode === 'set') ok(J(fin.games.rings[rk] || []) === J(counted && fin.result.tier === 0 ? [today] : []), label + ': a ring only for a counted set round at the top tier');
     else ok(Object.keys(fin.games.rings).length === 0, label + ': no ring for a mix round');
@@ -490,7 +494,25 @@ function playRounds(g, n, id, stage, plan, today, label) {
   const plan = SN.demo();
   const games = SG.sanitize({ stamped: { '2026-10-10': '2026-11-17' } });
   const pick = SG.pick({ plan, mistakes: [], games }, TODAY);
-  ok(pick && pick.g === 'daruma' && pick.mode === 'day' && pick.day === '2026-10-10' && /10月10日の漢字/.test(pick.why.ja), 'pick(): the warm-up, the kanji of the day stamped yesterday, got ' + J(pick));
+  /* a day done on another date than its own is named by its place on the path, so the name and "a day later" agree
+     (p-hub-6: the demo's 10 Oct, day 3 of week 3, done on 17 Nov); its はなまる asks 8 in 10, not "clean" (p-dk-13) */
+  ok(pick && pick.g === 'daruma' && pick.mode === 'day' && pick.day === '2026-10-10' && pick.why.ja === '第3週・3日目の漢字' && pick.why.en === 'The kanji of week 3, day 3, a day later. Get 8 in 10 right first time and its 済 gets a はなまる.', 'pick(): the warm-up, the kanji of the day stamped yesterday, named by its place, got ' + J(pick));
+  /* a day done on its own date is named by its date */
+  const onTime = SG.pick({ plan, mistakes: [], games: SG.sanitize({}) }, '2026-10-11');
+  ok(onTime && onTime.mode === 'day' && onTime.day === '2026-10-10' && onTime.why.ja === '10月10日の漢字' && onTime.why.en === 'The kanji of 10 Oct, a day later. Get 8 in 10 right first time and its 済 gets a はなまる.', 'pick(): a day done on its own date is named by its date, got ' + J(onTime));
+  /* ahead of plan: the days of 25 and 26 Nov done on 24 Nov; on 25 Nov the warm-up is week 1, day 5's, a day later */
+  {
+    const ahead = SN.make({ start: '2026-11-22', exam: '2027-07-04', pace: 60 });
+    ahead.days.forEach((x, i) => { if (i < 5) x.p = x.t === 0 ? { g: 3, k: 1, r: 1, l: 1 } : x.t === 1 ? { t: 1 } : { v: 1 }; });
+    const ga = SG.sanitize({ stamped: { [ahead.days[3].d]: '2026-11-24', [ahead.days[4].d]: '2026-11-24' } });
+    const pa = SG.pick({ plan: ahead, mistakes: [], games: ga }, '2026-11-25');
+    const name = pa && SG.dayName({ plan: ahead, games: ga }, pa.day);
+    ok(pa && pa.mode === 'day' && pa.day === ahead.days[4].d && pa.why.ja === '第1週・5日目の漢字' && /^The kanji of week 1, day 5, a day later\./.test(pa.why.en) && name.ja === pa.why.ja, 'pick(): a day done early is named by its place, a day after it was done, got ' + J(pa));
+    const two = SG.dayName({ plan: ahead, games: ga }, ahead.days[4].d + '+' + ahead.days[3].d);
+    ok(two.ja === '第1週・4・5日目の漢字' && two.en === 'The kanji of week 1, days 4 and 5', 'dayName(): two days of a week by their places, got ' + J(two));
+    const both = SG.dayName({ plan: ahead, games: SG.sanitize({}) }, ahead.days[4].d + '+' + ahead.days[3].d);
+    ok(both.ja === '11月25日・26日の漢字' && both.en === 'The kanji of 25 Nov and 26 Nov', 'dayName(): two days done on their dates by date, got ' + J(both));
+  }
   const R = SG.round('daruma', { mode: 'day', day: '2026-10-10' }, { plan, games }, TODAY);
   ok(R && R.items.every((x) => plan.days[16].k.indexOf(+x.item.src.split('.')[1]) >= 0), 'the warm-up deals that day\'s kanji');
   for (let x = SG.advance(R); x; x = SG.advance(R)) SG.mark(R, 'right');
