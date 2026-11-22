@@ -1,7 +1,7 @@
 #!/bin/bash
 # The test matrix against the installable app build. usage: bash all-app.sh     YK_LEVEL=N1 bash all-app.sh
 # Without YK_LEVEL it builds and tests the main app (N5 to N2). With YK_LEVEL=N1 the N1 app is built and tested: its own
-# click-throughs (the *-n1.js scripts), the games, the motion, the review's fixes, and the shared checks.
+# click-throughs (the *-n1.js scripts), the games, the motion, the review's and the play-tests' fixes, and the shared checks.
 # PORT and YK_TESTDIR (see run-app.sh) let two matrices run at once, each with its own server and build folder; the N1
 # matrix's infrastructure check serves its own builds on INFRA_PORT (PORT + 2 by default) from YK_TESTDIR-infra.
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -56,6 +56,12 @@ run "fixes: grammar"              timeout 600 bash run-app.sh fix-grammar-n1.js
 run "fixes: kanji and words"      timeout 600 bash run-app.sh fix-scene-n1.js
 run "fixes: reading, listening"   timeout 600 bash run-app.sh fix-skills-n1.js
 run "fixes: progress, mocks"      timeout 600 bash run-app.sh fix-progress-n1.js
+# the play-test fixes (C3), each package's own proof: Round and the five games (about a minute and a half); the games'
+# engine, the hub, the second eye and the games' content (about a minute); the app's own screens, the plan engine and
+# the shell (about two and a half minutes, 136 checks)
+run "fixes: round and games"      timeout 600 bash run-app.sh fix-round-n1.js
+run "fixes: hub and engine"       timeout 600 bash run-app.sh fix-hub-n1.js
+run "fixes: screens and shell"    timeout 900 bash run-app.sh fix-screens-n1.js
 # the shared shell, page, offline worker and build, and the N1 sound player: it builds both apps itself, laid out as
 # docs/ is, so it has a build folder and a port of its own
 run "infrastructure, both apps"   INFRA_PORT="${INFRA_PORT:-$((PORT + 2))}" YK_TESTDIR="${YK_TESTDIR:-dist-test}-infra" timeout 1500 node infra-n1.js

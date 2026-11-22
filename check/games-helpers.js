@@ -10,8 +10,9 @@
 //       reduced (prefers-reduced-motion: reduce), nosound (the sound scripts come back empty), touch, prep(page).
 // The round's test hook (Round.dc.html, testState) is read with state(page):
 //   { id, mode, set, stage, phase, i, of, src, key, kind, gold, shows, options, right, board, clean, run, falls, kiai,
-//     stars, mistakes, games, yaoki, sound, result }
-// phase: soon | empty | intro | ask | busy | fb | back | end | result.
+//     stars, mistakes, games, yaoki, sound, result, ready, quit }
+// phase: soon | empty | intro | ask | busy | fb | back | end | result. ready: a tap on an option counts now (asked and
+// settled, no sheet over it); answer() and playOut() wait for it (with an option awake) before they tap.
 // snap(page, name) waits for the screen to settle (settle(page)), then screenshots it and runs the inspector.
 'use strict';
 const path = require('path');
@@ -61,9 +62,21 @@ async function waitPhase(page, phases, timeout = 6000) {
   await page.waitForFunction((w) => window.ykGame && w.indexOf(window.ykGame.state().phase) >= 0, want, { timeout, polling: 20 });
   return state(page);
 }
-/* tap a right option (by state().right) or a wrong one */
+/* until a tap on an option counts: state().ready (the item asked and settled, no sheet over it) and an option awake.
+   Round lets no tap, Enter or Space answer in an item's first 350 ms (17.5 ms at __ykGamesFast 20), after ヒント, after
+   つづける, nor as 聞きかるた's cards wake once the read is heard (C3 K4), so a tap sent sooner would be dropped */
+async function ready(page, timeout = 8000) {
+  try {
+    await page.waitForFunction(() => !!window.ykGame && window.ykGame.state().ready === true && !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout, polling: 10 });
+  } catch (e) {
+    const s = await state(page);
+    throw new Error('the round did not settle for an answer: ' + JSON.stringify(s && { phase: s.phase, ready: s.ready, quit: s.quit, i: s.i }));
+  }
+  return state(page);
+}
+/* tap a right option (by state().right) or a wrong one, once a tap counts */
 async function answer(page, right) {
-  const s = await state(page);
+  const s = await ready(page);
   if (!s || !s.right || !s.right.length) throw new Error('no right option known: ' + JSON.stringify(s && { phase: s.phase, right: s.right }));
   let idx = s.right[0];
   if (!right) { idx = -1; for (let k = 0; k < s.options.length; k++) if (s.right.indexOf(k) < 0) { idx = k; break; } }
@@ -75,13 +88,19 @@ async function gotIt(page) {
   await page.locator('[data-yk-got]:not([disabled])').click({ timeout: 4000 });
   return waitPhase(page, ['ask', 'end', 'result']);
 }
-/* play showings by a pattern, one letter each: r right, w wrong (then わかった); returns the state after the last */
+/* play showings by a pattern, one letter each: r right, w wrong (then わかった); returns the state after the last. Each
+   answer waits until a tap counts (ready), and a right one until the round has moved past its showing (the next one
+   asked, or the end), so the next letter never lands on the showing just answered */
 async function playOut(page, pattern) {
   let s = null;
   for (const c of pattern) {
     await waitPhase(page, ['ask']);
+    const at = await ready(page);
     await answer(page, c === 'r');
-    s = c === 'r' ? await waitPhase(page, ['ask', 'end', 'result']) : await waitPhase(page, ['fb']).then(() => gotIt(page));
+    if (c === 'r') {
+      await page.waitForFunction((i) => { const x = window.ykGame && window.ykGame.state(); return !!x && (x.phase === 'end' || x.phase === 'result' || (x.phase === 'ask' && x.i !== i)); }, at.i, { timeout: 6000, polling: 20 });
+      s = await state(page);
+    } else s = await waitPhase(page, ['fb']).then(() => gotIt(page));
   }
   return s;
 }
@@ -104,4 +123,4 @@ async function snap(page, name) {
 }
 const clean = (info) => !info.errors.length && !info.issues.length && !info.unresolved;
 
-module.exports = { openRound, roundUrl, state, shell, waitPhase, answer, gotIt, playOut, longAnimations, noLongAnimations, settle, snap, clean, enc, out };
+module.exports = { openRound, roundUrl, state, shell, waitPhase, ready, answer, gotIt, playOut, longAnimations, noLongAnimations, settle, snap, clean, enc, out };

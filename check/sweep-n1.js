@@ -361,11 +361,14 @@ async function playRound(t, id, day) {
   };
   /* until an option can be tapped (a karuta card wakes once its read has been heard) */
   const live = () => page.waitForFunction(() => !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 40 });
+  /* until a tap on an option counts: Round takes none in an item's first 350 ms (17.5 ms here), after a slip, after
+     ヒント or つづける, nor as karuta's cards wake (C3 K4); state().ready says when it does */
+  const ready = () => page.waitForFunction(() => !!window.ykGame && window.ykGame.state().ready === true && !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 20 });
   const choice = (k) => page.locator('[data-k="choice"]').nth(k).click({ timeout: 4000 });
   /* a right answer (飛び石: the tiles laid in order, then わたる), or a wrong one (the first two tiles swapped; else the
      first option that can be tapped and is not right) */
   const act = async (right) => {
-    await live();
+    await ready();
     const s = await st();
     if (id === 'ishi') {
       for (const k of right ? s.right : [s.right[1], s.right[0]].concat(s.right.slice(2))) await choice(k);

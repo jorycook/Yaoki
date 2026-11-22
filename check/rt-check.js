@@ -121,14 +121,20 @@ async function inspect(page) {
       let scrolls = false;
       // a row that scrolls sideways in a box of its own (the stroke-order strip) may run past the frame inside it
       let scrollsX = false;
-      // how far down it can be seen: a scrolling list or a box that hides what overflows it cuts it off at its own edge
+      // how far down it can be seen: a scrolling list or a box that hides what overflows it cuts it off at its own edge,
+      // the inside of its border (what a sheet's own foot, a border below its scrolling content, covers is not seen)
       let seen = r.bottom;
       let gone = false;
       for (let p = el.parentElement; p && p !== rootEl; p = p.parentElement) {
         const cs = getComputedStyle(p);
         if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') scrolls = true;
         if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') scrollsX = true;
-        if (cs.overflowY !== 'visible') { const b = p.getBoundingClientRect(); seen = Math.min(seen, b.bottom); if (r.top >= b.bottom - 0.5) gone = true; }
+        if (cs.overflowY !== 'visible') {
+          const b = p.getBoundingClientRect();
+          const edge = p.clientHeight > 0 ? b.top + p.clientTop + p.clientHeight : b.bottom;
+          seen = Math.min(seen, edge);
+          if (r.top >= edge - 0.5) gone = true;
+        }
       }
       if (tag !== 'svg') {
         if ((!scrollsX && (r.right > 390.5 || r.left < -0.5)) || (!scrolls && r.bottom > 844.5)) res.issues.push(`OUT ${tag} "${txt}" l=${Math.round(r.left)} r=${Math.round(r.right)} b=${Math.round(r.bottom)}`);
