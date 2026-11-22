@@ -20,9 +20,12 @@ a{color:#2F4FD0;text-decoration:none}
 a:hover{color:#1B2440}
 rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes yk-m-good{0%{scale:1}40%{scale:1.05}100%{scale:1}}
+@keyframes yk-m-shake{0%,100%{translate:0}20%{translate:-6px}40%{translate:5px}60%{translate:-3px}80%{translate:2px}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+<div ref="{{ rootRef }}" style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+<div class="yk-sr" role="status" aria-live="polite" style="{{ srLive }}"><sc-for list="{{ say }}" as="r" hint-placeholder-count="0"><sc-if value="{{ r.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ r.t }}</span></sc-if><sc-if value="{{ r.en }}" hint-placeholder-val="{{ false }}">{{ r.t }}</sc-if></sc-for></div>
 
 <div style="display: flex; align-items: center; gap: 10px; height: 44px; flex-shrink: 0">
 <a href="Today.dc.html" onClick="{{ toToday }}" aria-label="Close lesson" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
@@ -40,9 +43,9 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="margin-top: 14px; padding: 14px 12px; border-radius: 20px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 8px; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 17px; font-weight: 600; flex-shrink: 0">
 <div style="white-space: nowrap"><sc-for list="{{ pre }}" as="g" hint-placeholder-count="1"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></sc-for></div>
 <sc-for list="{{ slots }}" as="s" hint-placeholder-count="4">
-<sc-if value="{{ s.filled }}" hint-placeholder-val="{{ false }}"><button onClick="{{ s.remove }}" aria-label="{{ s.aria }}" aria-disabled="{{ s.off }}" style="height: 50px; min-width: 48px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 600; white-space: nowrap; border: {{ s.border }}; box-shadow: {{ s.shadow }}; background: {{ s.bg }}; cursor: {{ s.cursor }}"><sc-for list="{{ s.segs }}" as="g" hint-placeholder-count="2"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></sc-for></button></sc-if>
-<sc-if value="{{ s.emptyStar }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Empty star slot" style="width: 76px; height: 50px; box-sizing: border-box; border-radius: 12px; border: 2.5px dashed #1B2440; background: #FFF4D6; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#F2B43A" stroke="#1B2440" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg></div></sc-if>
-<sc-if value="{{ s.emptyPlain }}" hint-placeholder-val="{{ true }}"><div role="img" aria-label="Empty slot" style="width: 76px; height: 50px; box-sizing: border-box; border-radius: 12px; border: 2.5px dashed #C9D0E3; background: #F4F5F9"></div></sc-if>
+<sc-if value="{{ s.filled }}" hint-placeholder-val="{{ false }}"><button data-slot="{{ s.k }}" onClick="{{ s.remove }}" aria-disabled="{{ s.off }}" data-press="{{ s.dp }}" style="height: 50px; min-width: 48px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 600; white-space: nowrap; border: {{ s.border }}; box-shadow: {{ s.shadow }}; background: {{ s.bg }}; cursor: {{ s.cursor }}; animation: {{ s.anim }}"><sc-if value="{{ s.star }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" lang="en" style="{{ sr }}">On the star: </span></sc-if><sc-if value="{{ !s.star }}" hint-placeholder-val="{{ true }}"><span class="yk-sr" lang="en" style="{{ sr }}">Placed: </span></sc-if><sc-for list="{{ s.segs }}" as="g" hint-placeholder-count="2"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></sc-for><sc-if value="{{ s.okPlace }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" lang="en" style="{{ sr }}"> · right place</span></sc-if><sc-if value="{{ s.badPlace }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" lang="en" style="{{ sr }}"> · wrong place</span></sc-if><sc-if value="{{ s.takeBack }}" hint-placeholder-val="{{ true }}"><span class="yk-sr" lang="en" style="{{ sr }}"> · tap to take it back</span></sc-if></button></sc-if>
+<sc-if value="{{ s.emptyStar }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Empty star slot" lang="en" style="width: 76px; height: 50px; box-sizing: border-box; border-radius: 12px; border: 2.5px dashed #1B2440; background: #FFF4D6; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#F2B43A" stroke="#1B2440" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg></div></sc-if>
+<sc-if value="{{ s.emptyPlain }}" hint-placeholder-val="{{ true }}"><div role="img" aria-label="Empty slot" lang="en" style="width: 76px; height: 50px; box-sizing: border-box; border-radius: 12px; border: 2.5px dashed #C9D0E3; background: #F4F5F9"></div></sc-if>
 </sc-for>
 <div style="white-space: nowrap"><sc-for list="{{ post }}" as="g" hint-placeholder-count="1"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></sc-for></div>
 </div>
@@ -50,10 +53,10 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ asking }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top: 14px; display: flex; align-items: flex-end; gap: 10px; flex-shrink: 0">
 <svg viewBox="0 0 100 100" width="48" height="48" role="img" aria-label="Yaoki" style="flex-shrink: 0"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></svg>
-<sc-if value="{{ !hintOpen }}" hint-placeholder-val="{{ false }}"><button onClick="{{ showHint }}" aria-expanded="false" style="flex-grow: 1; min-height: 50px; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; display: flex; align-items: center; gap: 8px; text-align: left"><span style="flex-grow: 1; font-size: 13px; font-weight: 800"><span lang="ja" style="color: #C7361E">ヒント</span>　Show a hint</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"/></svg></button></sc-if>
-<sc-if value="{{ hintOpen }}" hint-placeholder-val="{{ true }}"><div aria-live="polite" style="flex-grow: 1; min-width: 0; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; flex-direction: column; gap: 2px">
+<sc-if value="{{ !hintOpen }}" hint-placeholder-val="{{ false }}"><button onClick="{{ showHint }}" aria-expanded="false" data-press style="flex-grow: 1; min-height: 50px; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; display: flex; align-items: center; gap: 8px; text-align: left"><span style="flex-grow: 1; font-size: 13px; font-weight: 800"><span lang="ja" style="color: #C7361E">ヒント</span>　Show a hint</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"/></svg></button></sc-if>
+<sc-if value="{{ hintOpen }}" hint-placeholder-val="{{ true }}"><div style="flex-grow: 1; min-width: 0; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; flex-direction: column; gap: 2px">
 <div style="font-size: 11px; font-weight: 800; color: #C7361E"><span lang="ja">ヒント</span>　HINT · drill only</div>
-<div style="font-size: 13px; font-weight: 700; line-height: 1.45">{{ hint }}</div>
+<div style="font-size: 13px; font-weight: 700; line-height: 1.45"><sc-for list="{{ hint }}" as="r" hint-placeholder-count="1"><sc-if value="{{ r.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ r.t }}</span></sc-if><sc-if value="{{ r.en }}" hint-placeholder-val="{{ true }}">{{ r.t }}</sc-if></sc-for></div>
 </div></sc-if>
 </div>
 </sc-if>
@@ -65,12 +68,12 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="font-size: 12px; font-weight: 800; color: #5A6382"><span lang="ja">タイル</span>　Tiles</div>
 <div lang="ja" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-family: 'Klee One', 'Hiragino Mincho ProN', serif">
 <sc-for list="{{ bank }}" as="b" hint-placeholder-count="4">
-<sc-if value="{{ b.here }}" hint-placeholder-val="{{ true }}"><button onClick="{{ b.place }}" style="height: 54px; min-width: 0; border-radius: 14px; border: 2px solid #1B2440; background: #FFFFFF; box-shadow: 0 4px 0 #1B2440; font-size: 18px; font-weight: 600; white-space: nowrap"><sc-for list="{{ b.segs }}" as="g" hint-placeholder-count="2"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></sc-for></button></sc-if>
+<sc-if value="{{ b.here }}" hint-placeholder-val="{{ true }}"><button data-bank="{{ b.t }}" onClick="{{ b.place }}" data-press style="height: 54px; min-width: 0; border-radius: 14px; border: 2px solid #1B2440; background: #FFFFFF; box-shadow: 0 4px 0 #1B2440; font-size: 18px; font-weight: 600; white-space: nowrap"><sc-for list="{{ b.segs }}" as="g" hint-placeholder-count="2"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></sc-for></button></sc-if>
 <sc-if value="{{ b.gone }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="height: 54px; box-sizing: border-box; border-radius: 14px; border: 2px dashed #C9D0E3"></div></sc-if>
 </sc-for>
 </div>
 </div>
-<button disabled="{{ notFull }}" onClick="{{ check }}" style="margin-top: 20px; height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
+<button disabled="{{ notFull }}" onClick="{{ check }}" data-press style="margin-top: 20px; height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
 </sc-if>
 
 <sc-if value="{{ checked }}" hint-placeholder-val="{{ false }}">
@@ -81,10 +84,16 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="flex-grow: 1; min-width: 0; font-size: 20px; font-weight: 800; white-space: nowrap"><span lang="ja">{{ verdictJa }}</span> <span style="font-size: 14px; font-weight: 700">{{ verdictEn }}</span></div>
 <div style="display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 800; white-space: nowrap; flex-shrink: 0"><span lang="ja">正解</span><svg width="15" height="15" viewBox="0 0 24 24" fill="#F2B43A" stroke="#1B2440" stroke-width="2" stroke-linejoin="round" role="img" aria-label="star"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span lang="ja">{{ starTile }}</span></div>
 </div>
+<sc-if value="{{ orderOff }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 14px; background: #FFF4D6; font-size: 13px; font-weight: 700; line-height: 1.45; flex-shrink: 0">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>
+<div style="min-width: 0"><sc-for list="{{ orderNote }}" as="r" hint-placeholder-count="1"><sc-if value="{{ r.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ r.t }}</span></sc-if><sc-if value="{{ r.en }}" hint-placeholder-val="{{ true }}">{{ r.t }}</sc-if></sc-for></div>
+</div>
+</sc-if>
 <div style="min-height: 0; overflow-y: auto; padding: 10px 14px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 6px">
 <div style="font-size: 12px; font-weight: 800; color: #5A6382; flex-shrink: 0"><span lang="ja">解説</span>　The right order</div>
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 16px; font-weight: 600; line-height: 2; flex-shrink: 0"><sc-for list="{{ whole }}" as="g" hint-placeholder-count="6"><span style="border-radius: 4px; background: {{ g.bg }}; padding: {{ g.pad }}; margin: {{ g.mar }}; white-space: {{ g.ws }}"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></span></sc-for></div>
-<div style="font-size: 13px; font-weight: 500; line-height: 1.45; flex-shrink: 0">{{ why }}</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.45; flex-shrink: 0"><sc-for list="{{ why }}" as="r" hint-placeholder-count="1"><sc-if value="{{ r.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ r.t }}</span></sc-if><sc-if value="{{ r.en }}" hint-placeholder-val="{{ true }}">{{ r.t }}</sc-if></sc-for></div>
 </div>
 <sc-if value="{{ wrong }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; flex-shrink: 0">
@@ -92,7 +101,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 Saved to your mistake notebook. Back tomorrow.
 </div>
 </sc-if>
-<a href="Today.dc.html" onClick="{{ toDone }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">おわり</span>　Back to today</a>
+<a href="Today.dc.html" onClick="{{ toDone }}" data-press style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">おわり</span>　Back to today</a>
 </div>
 </sc-if>
 </sc-if>
@@ -103,19 +112,68 @@ Saved to your mistake notebook. Back tomorrow.
 <div style="font-size: 13px; font-weight: 500; line-height: 1.45; color: #5A6382">This day has no grammar lesson, and no day before it has one either. Go back to today's plan to see what it holds.</div>
 </div>
 <div style="flex-grow: 1"></div>
-<a href="Today.dc.html" onClick="{{ toToday }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to today</a>
+<a href="Today.dc.html" onClick="{{ toToday }}" data-press style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to today</a>
 </sc-if>
 
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"$preview":{"width":390,"height":844}}'>
+/* visually hidden, still read by a screen reader (CONTRACTS 2: the yk-sr class, spelt out too, so the screen works before
+   app.css has it); the live region's box is as wide as the frame allows, so a long message wraps inside it */
+const SR = 'position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0';
+const SR_LIVE = 'position: absolute; width: 340px; height: 1px; margin: -1px 0 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: normal; border: 0';
+/* the answer feedback of every question screen (CONTRACTS 3) */
+const GOOD = 'yk-m-good 240ms ease-out both';
+const SHAKE = 'yk-m-shake 300ms ease-out both';
+/* English with Japanese in it, as runs: each Japanese run is marked lang="ja" (a11y-6) */
+const JA_RUN = /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff9f]+/g;
+const runs = (text) => {
+const s = String(text || '');
+const out = [];
+let at = 0;
+for (const m of s.matchAll(JA_RUN)) {
+if (m.index > at) out.push({ t: s.slice(at, m.index), ja: false, en: true });
+out.push({ t: m[0], ja: true, en: false });
+at = m.index + m[0].length;
+}
+if (at < s.length) out.push({ t: s.slice(at), ja: false, en: true });
+return out;
+};
+/* motion: none with reduced motion; tests run it faster (window.__ykGamesFast) */
+const reduced = () => { try { return window.ykMotion ? window.ykMotion.reduced() : window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+const ms = (n) => (window.ykMotion ? window.ykMotion.ms(n) : n);
 class Component extends DCLogic {
 constructor(props) {
 super(props);
-/* slots: the tile (0 to 3, in the lesson's right order) put in each blank; hint: the hint is shown.
+/* slots: the tile (0 to 3, in the lesson's right order) put in each blank; hint: the hint is shown; fx: the answer was
+   just checked (its feedback plays); say: the latest message for a screen reader.
    Inside the prototype all four tiles start in the bank; on its own the artboard shows the designed moment (two placed, the hint open) */
 const canvas = !(props && props.go);
-this.state = { slots: canvas ? [0, 1, null, null] : [null, null, null, null], checked: false, hint: canvas };
+this.state = { slots: canvas ? [0, 1, null, null] : [null, null, null, null], checked: false, hint: canvas, fx: false, say: '' };
+this.rootRef = (el) => { this.root = el; };
+this.anims = [];
+}
+componentWillUnmount() {
+this.fly = null;
+this.anims.forEach((a) => { try { a.cancel(); } catch (e) { /* gone already */ } });
+this.anims = [];
+}
+/* a tile glides from where it was tapped to where it lands (design-3): its old box is measured in the tap, the new one
+   once it is drawn there. Only transform moves; with reduced motion it just lands */
+glide(from, sel) { this.fly = from && sel ? { from, sel } : null; }
+componentDidUpdate() {
+const f = this.fly;
+this.fly = null;
+if (!f || !this.root || reduced()) return;
+const el = this.root.querySelector(f.sel);
+if (!el || !el.animate) return;
+const to = el.getBoundingClientRect();
+const k = this.root.getBoundingClientRect().width / 390 || 1;
+const dx = (f.from.left - to.left) / k;
+const dy = (f.from.top - to.top) / k;
+if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+this.anims = this.anims.filter((a) => a.playState === 'running');
+try { this.anims.push(el.animate([{ transform: 'translate(' + dx + 'px, ' + dy + 'px)' }, { transform: 'none' }], { duration: ms(180), easing: 'cubic-bezier(.2,.8,.2,1)' })); } catch (e) { /* it lands where it is */ }
 }
 /* the plan, and the lesson with the day it belongs to (N.lessonDay): the open day's, or else the nearest earlier day's */
 where() {
@@ -143,33 +201,48 @@ const at = this.where();
 const lesson = at.lesson;
 const q = lesson && lesson.grammar && lesson.grammar.star;
 if (!q || !q.tiles || q.tiles.length < 4) {
-return { has: false, none: true, barW: '0%', barAria: 'Practice questions', toToday: nav('Today') };
+return { has: false, none: true, barW: '0%', barAria: 'Practice questions', toToday: nav('Today'), say: [], sr: SR, srLive: SR_LIVE, rootRef: this.rootRef };
 }
 const tiles = q.tiles.slice(0, 4);
 const STAR = q.star >= 0 && q.star <= 3 ? q.star : 2;
 const segs = (text) => N.segs(text).map((g) => ({ t: g.t, r: g.r, ruby: g.ruby, plain: g.plain }));
 const placed = s.slots.filter((x) => x !== null);
 const full = placed.length === 4;
-const right = s.slots.every((t, k) => t === k);
-const correct = s.checked && right;
-const wrong = s.checked && !right;
+/* the answer is the tile on the ★, as on the paper (journey-3); the order around it is told apart */
+const starRight = s.slots[STAR] === STAR;
+const inOrder = s.slots.every((t, k) => t === k);
+const correct = s.checked && starRight;
+const wrong = s.checked && !starRight;
+const orderOff = correct && !inOrder;
+const rect = (e) => { try { return e.currentTarget.getBoundingClientRect(); } catch (err) { return null; } };
 const slots = s.slots.map((t, k) => {
 const filled = t !== null;
 let border = '2px solid #1B2440';
 if (s.checked) border = t === k ? '2.5px solid #0B7A6B' : '2.5px solid #C7361E';
 return {
+k,
 filled,
 emptyStar: !filled && k === STAR,
 emptyPlain: !filled && k !== STAR,
+/* its name comes from its words, in Japanese, with the English around them hidden (a11y-6) */
+star: k === STAR,
 segs: filled ? segs(tiles[t]) : [],
-aria: filled ? (k === STAR ? 'On the star: ' : 'Placed: ') + N.plain(tiles[t]) + (s.checked ? (t === k ? ', right place' : ', wrong place') : '. Tap to take it back') : '',
+okPlace: filled && s.checked && t === k,
+badPlace: filled && s.checked && t !== k,
+takeBack: filled && !s.checked,
 off: s.checked,
 cursor: s.checked ? 'default' : 'pointer',
 border,
 shadow: s.checked ? 'none' : '0 3px 0 #1B2440',
+dp: s.checked ? null : '',
+anim: s.fx && k === STAR ? (starRight ? GOOD : SHAKE) : 'none',
 bg: k === STAR ? '#FFE9B0' : '#E8ECFB',
-/* tap a placed tile to take it back to the bank */
-remove: () => { if (!this.state.checked) this.setState({ slots: this.state.slots.map((x, j) => (j === k ? null : x)) }); },
+/* tap a placed tile to take it back to the bank: it glides back to its place there */
+remove: (e) => {
+if (this.state.checked || this.state.slots[k] === null) return;
+this.glide(rect(e), '[data-bank="' + this.state.slots[k] + '"]');
+this.setState({ slots: this.state.slots.map((x, j) => (j === k ? null : x)) });
+},
 };
 });
 /* the bank: a fixed shuffle per lesson, never the answer order */
@@ -177,13 +250,16 @@ const ord = N.order(4, 'g.' + lesson.id + '.s', true);
 const bank = ord.map((t) => {
 const here = !s.slots.includes(t);
 return {
+t,
 here,
 gone: !here,
 segs: segs(tiles[t]),
-place: () => {
+/* the tile glides from the bank to the first empty blank */
+place: (e) => {
 const now = this.state.slots;
 const to = now.indexOf(null);
 if (to < 0 || now.includes(t) || this.state.checked) return;
+this.glide(rect(e), '[data-slot="' + to + '"]');
 this.setState({ slots: now.map((x, j) => (j === to ? t : x)) });
 },
 };
@@ -194,9 +270,18 @@ tiles.forEach((tile, k) => {
 segs(tile).forEach((g) => whole.push({ ...g, bg: k === STAR ? '#FFE9B0' : '#E8ECFB', pad: '0 3px', mar: '0 1px', ws: 'nowrap' }));
 });
 segs(q.post).forEach((g) => whole.push({ ...g, bg: 'transparent', pad: '0', mar: '0', ws: 'normal' }));
+/* the first blank out of place: the lesson's own tile for it comes before the one put there */
+const orderLine = (now) => {
+const k = now.findIndex((t, j) => t !== j);
+return k < 0 ? '' : 'The ★ is right. The order around it: ' + N.plain(tiles[k]) + ' comes before ' + N.plain(tiles[now[k]]) + '.';
+};
 return {
 has: true,
 none: false,
+rootRef: this.rootRef,
+sr: SR,
+srLive: SR_LIVE,
+say: runs(s.say),
 /* the fourth of the practice questions, after the three drills */
 barW: s.checked ? '100%' : '75%',
 barAria: 'Practice question 4 of 4',
@@ -205,12 +290,15 @@ post: segs(q.post),
 slots,
 bank,
 hintOpen: s.hint,
-hint: q.hint || '',
-showHint: () => this.setState({ hint: true }),
+hint: runs(q.hint || ''),
+/* the hint bubble is drawn with its text, so the persistent live region reads it out (a11y-4) */
+showHint: () => this.setState({ hint: true, say: 'ヒント · Hint: ' + (q.hint || '') }),
 asking: !s.checked,
 checked: s.checked,
 correct,
 wrong,
+orderOff,
+orderNote: orderOff ? runs(orderLine(s.slots)) : [],
 notFull: !full,
 ck: full
 ? { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440' }
@@ -219,17 +307,20 @@ verdictJa: wrong ? 'おしい！' : 'せいかい！',
 verdictEn: wrong ? 'Not quite' : 'Correct',
 starTile: N.plain(tiles[STAR]),
 whole,
-why: q.why || '',
+why: runs(q.why || ''),
 sheetBg: wrong ? '#FDEBE6' : '#E0F3EF',
 tone: wrong ? '#C7361E' : '#0B7A6B',
 check: () => {
 const now = this.state.slots;
 if (now.includes(null) || this.state.checked) return;
-const ok = now.every((t, k) => t === k);
-/* the notebook names the tile that was put on the star; when that tile was right and only the order was off, it says so */
+/* graded on the tile put on the star, as the paper and the notebook's own ★ question are (journey-3): a wrong one goes to
+   the notebook under its name; a right one with the order around it off adds nothing there, and the sheet says what
+   came first */
 const onStar = now[STAR];
-if (!ok && this.props.miss) this.props.miss({ src: 'g.' + lesson.id + '.s', wrong: onStar === STAR ? '順番が違う' : N.plain(tiles[onStar]) });
-this.setState({ checked: true });
+const ok = onStar === STAR;
+if (!ok && this.props.miss) this.props.miss({ src: 'g.' + lesson.id + '.s', wrong: N.plain(tiles[onStar]) });
+const say = ok ? 'せいかい · Correct.' + (now.every((t, k) => t === k) ? '' : ' ' + orderLine(now)) : 'おしい · Not quite. 正解 ★ ' + N.plain(tiles[STAR]) + '. Saved to your mistake notebook.';
+this.setState({ checked: true, fx: true, say });
 /* the ★ question is answered: the practice step is done */
 this.saveDone(at.day);
 },
