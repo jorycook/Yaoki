@@ -8,6 +8,7 @@
 <script src="./n1-content.js"></script>
 <script src="./n1.js"></script>
 <script src="./audio/clips.js"></script>
+<script src="./yk-games.js"></script>
 </head>
 <body>
 <x-dc>
@@ -22,16 +23,25 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-stamp{0%{opacity:0;transform:scale(1.8) rotate(-20deg)}55%{opacity:1;transform:scale(.92) rotate(-9deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes yk-fade{from{opacity:0}to{opacity:1}}
+html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]){transform-origin:50% 94%;animation:yk-m-breathe 2.2s ease-in-out infinite alternate}
+html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]) circle{transform-origin:50px 42px;animation:yk-m-blink 4.6s linear infinite}
+@keyframes yk-m-breathe{from{transform:none}to{transform:scale(1.008,1.022)}}
+@keyframes yk-m-blink{0%,94%,100%{transform:none}96.5%{transform:scaleY(.1)}}
+@keyframes yk-m-hop{0%{transform:none}15%{transform:scale(1.05,.92)}45%{transform:translateY(-18px) scale(.97,1.04)}75%{transform:scale(1.06,.9)}100%{transform:none}}
+@keyframes yk-m-getup{0%{transform:rotate(-77deg)}30%{transform:rotate(14deg)}50%{transform:rotate(-7deg)}70%{transform:rotate(3deg)}85%{transform:rotate(-1deg)}100%{transform:none}}
+@keyframes yk-m-leg{to{stroke-dashoffset:0}}
+@keyframes yk-m-pulse{0%{scale:1}45%{scale:1.16}100%{scale:1}}
+@keyframes yk-m-bubble{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.05)}18%{opacity:1;transform:none}85%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 </style>
 </helmet>
 <div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 44px; flex-shrink: 0">
-<button aria-label="Level N1, change level" onClick="{{ openMenu }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 2px solid #1B2440; background: #FFFFFF; font-weight: 800; font-size: 16px">N1</button>
+<button aria-label="Level N1, open the menu" onClick="{{ openMenu }}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 2px solid #1B2440; background: #FFFFFF; font-weight: 800; font-size: 16px">N1</button>
 <div style="flex-grow: 1"></div>
 <div role="img" aria-label="{{ stampsLabel }}" style="display: flex; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 22px; background: #FFFFFF; border: 2px solid #DDE1EC">
-<div lang="ja" style="width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C7361E; color: #C7361E; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-10deg)">済</div>
-<div style="font-weight: 800; font-size: 15px">{{ stamps }}</div>
+<div lang="ja" style="width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C7361E; color: #C7361E; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-10deg)">済</div>
+<div style="font-weight: 800; font-size: 15px; animation: {{ chip }}">{{ stamps }}</div>
 </div>
 <div role="img" aria-label="{{ leftLabel }}" style="display: flex; align-items: center; gap: 6px; height: 44px; box-sizing: border-box; padding: 0 12px; border-radius: 22px; background: #FFFFFF; border: 2px solid #DDE1EC">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
@@ -39,21 +49,21 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 </div>
 
-<div style="margin: 12px 16px 8px; padding: 14px 16px 16px; border-radius: 20px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0">
+<div style="position: relative; margin: 12px 16px 8px; padding: 14px 16px 16px; border-radius: 20px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0">
 <div style="display: flex; align-items: center; gap: 4px">
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
 <div style="font-size: 12px; font-weight: 700; color: #5A6382; line-height: 17px; white-space: nowrap"><span lang="ja">第{{ wk }}週</span> · Week {{ wk }} of {{ weeks }}</div>
-<div lang="ja" style="font-size: 26px; font-weight: 800; line-height: 31px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere">{{ theme.ja }}</div>
-<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere">{{ theme.en }}</div>
+<div lang="ja" style="font-size: {{ themePx }}px; font-weight: 800; line-height: 31px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere">{{ theme.ja }}</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere">{{ theme.en }}</div>
 </div>
 <button aria-label="Previous week" disabled="{{ atFirst }}" onClick="{{ prevWeek }}" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; border: 2px solid #DDE1EC; background: #FFFFFF; padding: 0; display: flex; align-items: center; justify-content: center; opacity: {{ prevLook.op }}; cursor: {{ prevLook.cur }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-<svg viewBox="0 0 100 100" width="56" height="56" role="img" aria-label="Yaoki, a daruma with one eye painted" style="flex-shrink: 0"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></svg>
+<svg viewBox="0 0 100 100" width="56" height="56" role="img" aria-label="{{ yk.label }}" style="flex-shrink: 0; overflow: visible"><g style="transform-origin: 50px 94px; animation: {{ yk.act }}"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><circle cx="39" cy="42" r="4" fill="#1B2440" opacity="{{ yk.left }}"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="{{ yk.mouth }}" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></g></svg>
 <button aria-label="Next week" disabled="{{ atLast }}" onClick="{{ nextWeek }}" style="width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; border: 2px solid #DDE1EC; background: #FFFFFF; padding: 0; display: flex; align-items: center; justify-content: center; opacity: {{ nextLook.op }}; cursor: {{ nextLook.cur }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>
 <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px" role="img" aria-label="{{ cardLabel }}">
 <sc-for list="{{ cells }}" as="c" hint-placeholder-count="7">
 <sc-if value="{{ c.done }}" hint-placeholder-val="{{ false }}">
-<div lang="ja" style="height: 40px; border-radius: {{ c.radius }}; border: 2.5px solid #E2452B; color: #C7361E; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; transform: rotate({{ c.rot }}deg); animation: {{ c.anim }}">済</div>
+<div lang="ja" style="position: relative; height: 40px; border-radius: {{ c.radius }}; border: 2.5px solid #E2452B; color: #C7361E; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; transform: rotate({{ c.rot }}deg); animation: {{ c.anim }}">済<sc-if value="{{ c.hana }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="14" height="14" viewBox="-13 -13 26 26" style="position: absolute; right: -5px; top: -5px"><path d="M0 -9A3.08 3.08 0 0 1 5.79 -6.89A3.08 3.08 0 0 1 8.86 -1.56A3.08 3.08 0 0 1 7.79 4.5A3.08 3.08 0 0 1 3.08 8.46A3.08 3.08 0 0 1 -3.08 8.46A3.08 3.08 0 0 1 -7.79 4.5A3.08 3.08 0 0 1 -8.86 -1.56A3.08 3.08 0 0 1 -5.79 -6.89A3.08 3.08 0 0 1 0 -9Z" fill="#FFFFFF" stroke="#C7361E" stroke-width="2" stroke-linejoin="round"/><circle r="3.2" fill="none" stroke="#C7361E" stroke-width="2"/></svg></sc-if></div>
 </sc-if>
 <sc-if value="{{ c.hi }}" hint-placeholder-val="{{ false }}">
 <div lang="ja" style="height: 40px; border-radius: {{ c.radius }}; border: 2.5px dashed #2F4FD0; background: #E8ECFB; color: #2F4FD0; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center">{{ c.mark }}</div>
@@ -75,42 +85,43 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-if>
 </sc-for>
 </div>
+<sc-if value="{{ yk.say }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" lang="ja" style="position: absolute; right: 64px; top: -12px; height: 28px; box-sizing: border-box; padding: 0 10px; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; font-size: 13px; font-weight: 800; line-height: 24px; white-space: nowrap; pointer-events: none; animation: {{ yk.sayAnim }}">{{ yk.say }}</div></sc-if>
 </div>
 
 <sc-if value="{{ behind }}" hint-placeholder-val="{{ false }}">
-<div style="margin: 0 16px 2px; height: 22px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding-left: 12px; border-radius: 12px; background: #FFF4D6; box-shadow: inset 0 0 0 2px #F2B43A">
+<div style="margin: 0 16px 2px; height: 36px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding-left: 12px; border-radius: 14px; background: #FFF4D6; box-shadow: inset 0 0 0 2px #F2B43A">
 <div style="flex-grow: 1; min-width: 0; font-size: 13px; font-weight: 800; line-height: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere"><span lang="ja">{{ behindJa }}</span> · {{ behindEn }}</div>
-<button aria-label="Open the menu to change the plan" onClick="{{ openMenu }}" style="height: 44px; margin: -20px 0 -2px; flex-shrink: 0; padding: 18px 10px 0; border: 0; background: none; color: #2F4FD0; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 2px">Change the plan<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<a href="Goal.dc.html" onClick="{{ toGoal }}" style="height: 44px; margin: -4px 0; flex-shrink: 0; padding: 0 10px; color: #2F4FD0; font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 2px">Change the plan<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
 </div>
 </sc-if>
 
 <div style="position: relative; flex-grow: 1; overflow: hidden; background-image: linear-gradient(#E6E9F3 1px, transparent 1px), linear-gradient(90deg, #E6E9F3 1px, transparent 1px); background-size: 26px 26px">
-<svg width="390" height="{{ pathH }}" viewBox="0 0 390 {{ pathH }}" fill="none" aria-hidden="true" style="position: absolute; left: 0; top: 0"><polyline points="{{ line }}" stroke="#C9D0E3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 13"/><polyline points="{{ redLine }}" stroke="#E2452B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg width="390" height="{{ pathH }}" viewBox="0 0 390 {{ pathH }}" fill="none" aria-hidden="true" style="position: absolute; left: 0; top: 0"><polyline points="{{ line }}" stroke="#C9D0E3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 13"/><polyline points="{{ redLine }}" stroke="#E2452B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><polyline points="{{ leg.pts }}" stroke="#E2452B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" style="{{ leg.style }}"/></svg>
 
 <sc-for list="{{ nodes }}" as="n" hint-placeholder-count="7">
 <sc-if value="{{ n.isDone }}" hint-placeholder-val="{{ false }}">
-<a href="{{ n.href }}" onClick="{{ n.tap }}" aria-label="{{ n.aria }}" lang="ja" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: {{ n.radius }}; border: 3px solid #E2452B; background: #FFFFFF; color: #C7361E; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; transform: rotate({{ n.rot }}deg); animation: {{ n.anim }}">済</a>
+<a href="{{ n.href }}" onClick="{{ n.tap }}" aria-label="{{ n.aria }}" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: {{ n.radius }}; border: 3px solid #E2452B; background: #FFFFFF; color: #C7361E; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; transform: rotate({{ n.rot }}deg); animation: {{ n.anim }}"><span lang="ja">済</span><sc-if value="{{ n.hana }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="22" height="22" viewBox="-13 -13 26 26" style="position: absolute; right: -8px; top: -8px"><path d="M0 -9A3.08 3.08 0 0 1 5.79 -6.89A3.08 3.08 0 0 1 8.86 -1.56A3.08 3.08 0 0 1 7.79 4.5A3.08 3.08 0 0 1 3.08 8.46A3.08 3.08 0 0 1 -3.08 8.46A3.08 3.08 0 0 1 -7.79 4.5A3.08 3.08 0 0 1 -8.86 -1.56A3.08 3.08 0 0 1 -5.79 -6.89A3.08 3.08 0 0 1 0 -9Z" fill="#FFFFFF" stroke="#C7361E" stroke-width="2" stroke-linejoin="round"/><circle r="3.2" fill="none" stroke="#C7361E" stroke-width="2"/></svg></sc-if></a>
 </sc-if>
 <sc-if value="{{ n.isHi }}" hint-placeholder-val="{{ false }}">
-<a href="{{ n.href }}" onClick="{{ n.tap }}" aria-label="{{ n.aria }}" lang="ja" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: {{ n.radius }}; border: 3px solid #1B2440; background: #2F4FD0; box-shadow: 0 5px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 26px; display: flex; align-items: center; justify-content: center">{{ n.mark }}</a>
+<a href="{{ n.href }}" onClick="{{ n.tap }}" aria-label="{{ n.aria }}" data-press style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: {{ n.radius }}; border: 3px solid #1B2440; background: #2F4FD0; box-shadow: 0 5px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 26px; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ n.mark }}</span></a>
 </sc-if>
 <sc-if value="{{ n.isOpenDay }}" hint-placeholder-val="{{ false }}">
 <a href="{{ n.href }}" onClick="{{ n.tap }}" aria-label="{{ n.aria }}" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: 50%; border: 3px solid #2F4FD0; background: #FFFFFF; color: #2F4FD0; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center">{{ n.mark }}</a>
 </sc-if>
 <sc-if value="{{ n.isOpenTest }}" hint-placeholder-val="{{ true }}">
-<a href="{{ n.href }}" onClick="{{ n.tap }}" aria-label="{{ n.aria }}" lang="ja" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: 18px; border: 3px solid #1B2440; background: #F2B43A; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center">試</a>
+<a href="{{ n.href }}" onClick="{{ n.tap }}" aria-label="{{ n.aria }}" data-press style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: 18px; border: 3px solid #1B2440; background: #F2B43A; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center"><span lang="ja">試</span></a>
 </sc-if>
 <sc-if value="{{ n.isLock }}" hint-placeholder-val="{{ false }}">
 <button onClick="{{ n.tap }}" aria-label="{{ n.aria }}" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: 50%; border: 3px solid #C9D0E3; background: #E6E9F3; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
 </sc-if>
 <sc-if value="{{ n.isLockTest }}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ n.tap }}" aria-label="{{ n.aria }}" lang="ja" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: 18px; border: 3px solid #C9D0E3; background: #E6E9F3; color: #5A6382; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; padding: 0">試<div aria-hidden="true" style="position: absolute; right: -7px; top: -7px; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C9D0E3; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div></button>
+<button onClick="{{ n.tap }}" aria-label="{{ n.aria }}" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: 18px; border: 3px solid #C9D0E3; background: #E6E9F3; color: #5A6382; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; padding: 0"><span lang="ja">試</span><div aria-hidden="true" style="position: absolute; right: -7px; top: -7px; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C9D0E3; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div></button>
 </sc-if>
 <sc-if value="{{ n.isSkip }}" hint-placeholder-val="{{ false }}">
 <div role="img" aria-label="{{ n.aria }}" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: {{ n.size }}px; height: {{ n.size }}px; box-sizing: border-box; border-radius: 50%; border: 3px dashed #C9D0E3; background: #F4F5F9; color: #5A6382; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center">{{ n.mark }}</div>
 </sc-if>
 <sc-if value="{{ n.isExam }}" hint-placeholder-val="{{ false }}">
-<div role="img" aria-label="{{ n.aria }}" lang="ja" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: 52px; height: 52px; box-sizing: border-box; border-radius: 16px; border: 3px solid #1B2440; background: #1B2440; box-shadow: 0 4px 0 #2F4FD0; color: #FFFFFF; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center">試験</div>
+<div role="img" aria-label="{{ n.aria }}" style="position: absolute; left: {{ n.l }}px; top: {{ n.t }}px; width: 52px; height: 52px; box-sizing: border-box; border-radius: 16px; border: 3px solid #1B2440; background: #1B2440; box-shadow: 0 4px 0 #2F4FD0; color: #FFFFFF; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center"><span lang="ja">試験</span></div>
 </sc-if>
 <sc-if value="{{ n.label }}" hint-placeholder-val="{{ true }}">
 <div style="position: absolute; left: {{ n.lx }}px; top: {{ n.ly }}px; width: {{ n.lw }}px; display: flex; flex-direction: column">
@@ -118,24 +129,23 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="font-size: 14px; line-height: 20px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; font-weight: {{ n.weight }}; color: {{ n.color }}">{{ n.title }}</div>
 </div>
 </sc-if>
-</sc-for>
-
-<sc-if value="{{ call }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ n.isCall }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; left: {{ call.l }}px; top: {{ call.t }}px; width: {{ call.w }}px; box-sizing: border-box; padding: 6px 12px 8px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; flex-direction: column; gap: 2px">
 <div style="font-size: 11px; font-weight: 800; line-height: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; color: {{ call.hc }}"><span lang="ja">{{ call.hj }}</span> {{ call.he }}</div>
 <div lang="ja" style="font-size: 15px; font-weight: 800; line-height: 21px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: {{ call.lines }}; overflow: hidden; overflow-wrap: anywhere">{{ call.title }}</div>
-<div lang="{{ call.subLang }}" style="font-size: 12px; font-weight: 700; color: #5A6382; line-height: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere">{{ call.sub }}</div>
+<div lang="{{ call.subLang }}" style="font-size: 12px; font-weight: 700; color: #5A6382; line-height: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: {{ call.subLines }}; overflow: hidden; overflow-wrap: anywhere; word-break: keep-all">{{ call.sub }}</div>
 <sc-if value="{{ call.when }}" hint-placeholder-val="{{ false }}">
 <div style="font-size: 12px; font-weight: 800; color: #2F4FD0; line-height: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere">{{ call.when }}</div>
 </sc-if>
 <sc-if value="{{ call.link }}" hint-placeholder-val="{{ true }}">
-<a href="{{ call.href }}" onClick="{{ call.tap }}" style="margin-top: 4px; height: 44px; box-sizing: border-box; flex-shrink: 0; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ call.bj }}</span>　{{ call.be }}</a>
+<a href="{{ call.href }}" onClick="{{ call.tap }}" data-press style="margin-top: 4px; height: 44px; box-sizing: border-box; flex-shrink: 0; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ call.bj }}</span>　{{ call.be }}</a>
 </sc-if>
 <sc-if value="{{ call.ask }}" hint-placeholder-val="{{ false }}">
-<button onClick="{{ call.tap }}" style="margin-top: 4px; height: 44px; box-sizing: border-box; flex-shrink: 0; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ call.bj }}</span>　{{ call.be }}</button>
+<button onClick="{{ call.tap }}" data-press style="margin-top: 4px; height: 44px; box-sizing: border-box; flex-shrink: 0; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px; white-space: nowrap; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ call.bj }}</span>　{{ call.be }}</button>
 </sc-if>
 </div>
 </sc-if>
+</sc-for>
 </div>
 
 <nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC; flex-shrink: 0">
@@ -162,7 +172,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 <div style="display: flex; gap: 10px">
 <button onClick="{{ closeAsk }}" style="flex: 1 1 0; height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; color: #1B2440; font-weight: 800; font-size: 16px"><span lang="ja">やめる</span>　Cancel</button>
-<a href="{{ ask.href }}" onClick="{{ ask.open }}" style="flex: 1 1 0; height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center"><span lang="ja">開く</span>　Open</a>
+<a href="{{ ask.href }}" onClick="{{ ask.open }}" data-press style="flex: 1 1 0; height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center"><span lang="ja">開く</span>　Open</a>
 </div>
 </div>
 </div>
@@ -174,8 +184,24 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 class Component extends DCLogic {
 constructor(props) {
 super(props);
-/* wk: the week shown (0 until the learner browses: the week of the highlighted day); ask: the day the open-early sheet asks about */
-this.state = { wk: 0, ask: -1 };
+/* wk: the week shown (0 until the learner browses: the week of the highlighted day); ask: the day the open-early sheet asks
+   about; said: Yaoki's bubble has had its time (under reduced motion, where it shows still) */
+this.state = { wk: 0, ask: -1, said: false };
+/* the once-only moments the Shell passes (fx: a day stamped, a week filled, a welcome back), taken once per visit: a new
+   visit, or another screen and back, plays none of them again (M5 to M8, design-12) */
+this.fx = window.ykGames ? window.ykGames.take('Main', (props.app || {}).fx) : null;
+}
+componentDidMount() {
+/* under reduced motion Yaoki's bubble shows still, and goes when its time is over */
+const fx = this.fx;
+if (fx && (fx.welcome || fx.week) && this.reduced()) this.timer = setTimeout(() => { if (!this.gone) this.setState({ said: true }); }, 3000);
+}
+componentWillUnmount() {
+this.gone = true;
+clearTimeout(this.timer);
+}
+reduced() {
+try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
 }
 renderVals() {
 const N = window.ykN1;
@@ -192,15 +218,22 @@ const opened = plan.open != null && !!days[plan.open] && !N.done(days[plan.open]
 /* the highlighted day: the one opened, else the day to work on (N.current passes over a day with nothing planned);
    once the exam has come, the end of the path */
 const hi = over ? days.length - 1 : opened ? plan.open : first;
-const wk = Math.min(weeks, Math.max(1, this.state.wk || Math.floor(hi / 7) + 1));
+/* the games' records (app.games: はなまる, the second eye, the last day of work) and the once-only moments */
+const G = window.ykGames ? window.ykGames.games(app) : {};
+const fx = this.fx || {};
+/* the day just stamped, once (fx.day); a week just filled (fx.week) opens the path on that week, its card full */
+const fi = fx.day ? days.findIndex((x) => x.d === fx.day) : -1;
+const w0 = fx.week ? days.findIndex((x) => x.d === fx.week.d0) : -1;
+const fxWk = fx.week ? (w0 >= 0 ? Math.floor(w0 / 7) + 1 : +fx.week.wk || 0) : 0;
+const wk = Math.min(weeks, Math.max(1, this.state.wk || fxWk || Math.floor(hi / 7) + 1));
 const from = (wk - 1) * 7;
 const late = over || allDone ? 0 : N.diff(days[first].d, t);
 const behind = late >= 2;
 const ROT = [-9, 6, -4, 8, -6, 5, -10];
 /* where the 7 days sit across the path, the test day swinging out at the end */
 const X = [64, 104, 140, 104, 64, 110, 180];
-/* a day just finished (still the opened one) gets its stamp pressed again */
-const just = plan.open != null && days[plan.open] && N.done(days[plan.open]) ? plan.open : -1;
+/* the day just finished gets its stamp pressed, the one time it was stamped (fx), not on every visit (design-12) */
+const just = fi;
 
 /* opening a day: keep it as plan.open, then go to its screen. On the canvas (no go) the link itself is followed */
 const target = (i) => days[i] && days[i].t === 1 ? 'WeekTest' : 'Today';
@@ -228,6 +261,9 @@ const parts = [qs.length + '問'];
 if (has(['漢字読み'])) parts.push('漢字');
 if (has(['文脈規定', '言い換え類義', '用法'])) parts.push('語彙');
 if (has(['文の文法1', '文の文法2'])) parts.push('文法');
+/* a review day holds a reading and a listening item again, as well as its mixed review */
+if (v.kind === 'review' && v.reading) parts.push('読解');
+if (v.kind === 'review' && v.listening) parts.push('聴解');
 return parts.join(' · ');
 }
 /* a day with nothing on it (N.empty) */
@@ -249,9 +285,15 @@ if (hiPos >= 0) {
 const v = N.view(plan, hi);
 const dayJa = v.dow + '日目';
 const isToday = v.d === t;
-call = { hc: '#2F4FD0', hj: dayJa + ' · ' + (isToday ? '今日' : v.date), he: isToday ? 'TODAY' : '', title: v.title, sub: holds(hi), subLang: v.empty ? 'en' : 'ja', when: '', link: true, ask: false, href: target(hi) + '.dc.html', tap: openAt(hi), bj: v.started ? 'つづける' : 'はじめる', be: v.started ? 'Continue' : 'Start' };
-if (over) {
-Object.assign(call, { hc: '#C7361E', hj: '試験 · ' + N.fmt.md(plan.exam), he: toExam === 0 ? 'EXAM DAY' : '', title: '試験おつかれさま', sub: 'Time to set your next goal.', subLang: 'en', href: 'Goal.dc.html', tap: nav('Goal'), bj: '次の目標', be: 'Next goal' });
+call = { hc: '#2F4FD0', hj: dayJa + ' · ' + (isToday ? '今日' : v.date), he: isToday ? 'TODAY' : '', title: v.title, sub: holds(hi), subLang: v.empty ? 'en' : 'ja', subLines: v.kind === 'review' && (v.reading || v.listening) ? 2 : 1, when: '', link: true, ask: false, href: target(hi) + '.dc.html', tap: openAt(hi), bj: v.started ? 'つづける' : 'はじめる', be: v.started ? 'Continue' : 'Start' };
+if (over && toExam === 0) {
+/* the exam day itself: good luck, and nothing to do here (engine-14, design-8; M9). The menu still changes the plan */
+Object.assign(call, { hc: '#2F4FD0', hj: '試験 · ' + N.fmt.md(plan.exam), he: 'EXAM DAY', title: 'いってらっしゃい！', sub: 'Good luck today.', subLang: 'en', link: false, ask: false });
+} else if (over) {
+/* from the day after: the result and the second eye (Eyes), for as long as it takes to come; once both eyes are
+   painted, the next goal */
+const two = !!(G.eyes && G.eyes.exam === plan.exam);
+Object.assign(call, { hc: '#C7361E', hj: '試験 · ' + N.fmt.md(plan.exam), he: '', title: two ? '両目が入りました' : '試験おつかれさま', sub: two ? 'Both eyes are painted.' : 'Had your result? Paint the second eye.', subLang: 'en', subLines: two ? 1 : 2, href: two ? 'Goal.dc.html' : 'Eyes.dc.html', tap: nav(two ? 'Goal' : 'Eyes'), bj: two ? '次の目標' : '結果は？', be: two ? 'Next goal' : 'Your result' });
 } else if (allDone) {
 Object.assign(call, { hc: '#C7361E', hj: dayJa + ' · 済', he: 'ALL DONE', title: 'ぜんぶ済み', sub: 'Every day is stamped.', subLang: 'en', href: 'Mock.dc.html', tap: nav('Mock'), bj: '模試', be: 'Mock exam' });
 } else if (!free(hi)) {
@@ -264,10 +306,10 @@ Object.assign(call, { when: opensIn(hi), link: false, ask: true, tap: askAt(hi),
 const est = (str, px) => [...String(str)].reduce((w, ch) => w + (ch.charCodeAt(0) < 0x2E80 ? 0.62 : 1) * px, 0);
 const room = call ? 374 - (X[hiPos] < 100 ? 144 : Math.min(X[hiPos], 108) + 46) - 28 : 0;
 const callLines = call ? Math.min(3, Math.max(1, Math.ceil(est(call.title, 15) / (room - 15)))) : 0;
-const callH = call ? 104 + callLines * 21 + (call.when ? 19 : 0) : 0;
+const callH = call ? (call.link || call.ask ? 104 : 54) + callLines * 21 + (call.subLines - 1) * 17 + (call.when ? 19 : 0) : 0;
 
 /* the path: 7 places down the region, the highlighted one tall enough for its callout, the test day at the end */
-const pathH = behind ? 458 : 482;
+const pathH = behind ? 444 : 482;
 const slots = [];
 let fixed = 0;
 let flex = 0;
@@ -281,6 +323,8 @@ const each = Math.min(76, (pathH - 10 - fixed) / Math.max(1, flex));
 const nodes = [];
 let y = 6;
 const count = Math.min(7, days.length - from);
+/* the place in this week of the day just stamped, if it is in this week */
+const jd = fi >= from && fi < from + count ? fi - from : -1;
 const pts = [];
 let red = -1;
 for (let j = 0; j < 7; j++) {
@@ -306,20 +350,24 @@ const cx = isHi ? Math.min(X[j], 108) : X[j];
 const size = isHi ? 68 : test ? 60 : 52;
 const r = size / 2;
 pts.push(cx + ',' + Math.round(cy));
-/* the red line runs up to the first day still to do, past the days with nothing on them */
-if (red === -1 && !done && !skip) red = j;
+/* the red line runs up to the first day still to do, past the days with nothing on them and a week test or review
+   passed over by a change of plan (N.passed, engine-1) */
+if (red === -1 && !done && !skip && !N.passed(plan, i)) red = j;
 const name = 'Day ' + v.dow + ' of week ' + wk + (test ? ', week test' : x.t === 2 ? ', review' : '');
 const n = {
 l: cx - r, t: Math.round(cy - r), size, r, cx, cy,
 radius: test ? (isHi ? '20px' : '18px') : '50%',
 rot: ROT[j], anim: i === just ? 'yk-stamp 450ms ease-out both' : 'none',
+/* the day's はなまる (its kanji recalled a day later, in a game): a badge beside 済, never in its place */
+hana: !isHi && done && !!(G.hana || {})[x.d],
+isCall: !!call && j === hiPos,
 mark: test ? '試' : done && isHi ? '済' : String(v.dow),
 isHi, isDone: !isHi && done, isSkip: !isHi && skip,
 isOpenDay: !isHi && !done && !skip && ok && !test, isOpenTest: !isHi && !done && ok && test,
 isLock: !isHi && !done && !skip && !ok && !test, isLockTest: !isHi && !done && !ok && test,
 href: target(i) + '.dc.html',
 tap: ok ? openAt(i) : askAt(i),
-aria: name + (skip && !isHi ? ', nothing planned: its work moved to later days' : done ? ', done. Open it again' : isHi ? ', ' + (ok ? 'open. Go to it' : 'ahead of plan. Open early') : ok ? ', open. Go to it' : ', locked. Open early'),
+aria: name + (skip && !isHi ? ', nothing planned: its work moved to later days' : done ? (!isHi && (G.hana || {})[x.d] ? ', done, with a はなまる for its kanji recalled a day later. Open it again' : ', done. Open it again') : isHi ? ', ' + (ok ? 'open. Go to it' : 'ahead of plan. Open early') : ok ? ', open. Go to it' : ', locked. Open early'),
 label: !isHi,
 day: v.dow + '日目', title: v.title,
 weight: skip ? 500 : test ? 800 : 700,
@@ -334,7 +382,17 @@ nodes.forEach((o) => { if (o !== n && Math.abs(o.cy - n.cy) < o.r + 22) lx = Mat
 Object.assign(n, { lx, ly: Math.round(n.cy - 18), lw: 374 - lx });
 });
 if (red === -1) red = count - 1;
-const redLine = red > 0 ? pts.slice(0, red + 1).join(' ') : '';
+let redLine = red > 0 ? pts.slice(0, red + 1).join(' ') : '';
+/* M5: a day of this week just stamped draws the red line's new leg, from its node to the next day to do */
+let leg = { pts: '', style: '' };
+if (jd >= 0 && jd < red) {
+redLine = jd > 0 ? pts.slice(0, jd + 1).join(' ') : '';
+const seg = pts.slice(jd, red + 1);
+let L = 0;
+for (let k = 1; k < seg.length; k++) { const a = seg[k - 1].split(','), b = seg[k].split(','); L += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+L = Math.ceil(L);
+leg = { pts: seg.join(' '), style: 'stroke-dasharray: ' + L + '; stroke-dashoffset: ' + L + '; animation: yk-m-leg 500ms cubic-bezier(.65,0,.35,1) 450ms forwards' };
+}
 
 /* the callout sits beside its node, between the nodes and labels above and below it; if it cannot fit there it
    moves right of the nodes in its way */
@@ -358,7 +416,8 @@ if (top === null) top = Math.round(me.cy - callH / 2);
 Object.assign(call, { l: left, t: top, w: 374 - left, lines: callLines });
 }
 
-/* the stamp row: the week's 7 days */
+/* the stamp row: the week's 7 days. A week just filled (fx.week, shown) pulses its stamps in a wave (M8) */
+const wave = !!fx.week && fxWk === wk;
 const cells = [];
 for (let j = 0; j < 7; j++) {
 const i = from + j;
@@ -372,7 +431,8 @@ done, hi: !done && isHi, test: !done && !isHi && x.t === 1, review: !done && !is
 plain: !done && !isHi && !skip && x.t === 0, skip, empty: false,
 mark: x.t === 1 ? '試' : String(j + 1),
 radius: x.t === 1 ? '12px' : '50%',
-rot: ROT[j], anim: i === just ? 'yk-stamp 450ms ease-out both' : 'none',
+rot: ROT[j], anim: i === just ? 'yk-stamp 450ms ease-out both' : done && wave ? 'yk-m-pulse 260ms ease-out ' + (500 + 60 * j) + 'ms both' : 'none',
+hana: done && !!(G.hana || {})[x.d],
 });
 }
 const stamped = cells.filter((c) => c.done).length;
@@ -404,20 +464,43 @@ if (!m || typeof m.src !== 'string' || m.cleared || !N.item(m.src)) return false
 try { return N.due(m); } catch (e) { return true; }
 }).length;
 const stamps = N.stamps(plan);
+/* the week's theme, sized to its column (166 px beside the arrows and Yaoki): 26 px up to 6 characters, 23 px for 7, 20 px
+   for 8, so a unit's whole title shows (design-2) */
+const theme = N.weekTheme(plan, wk);
+const themePx = Math.max(16, Math.min(26, Math.floor(166 / Math.max(1, est(theme.ja, 1)))));
+/* Yaoki on the week card (M7): a hop for a day stamped; a hop and 一週間 済！ for a week filled; lying, he gets up with
+   おかえり！ for a learner back after two days or more. He smiles once there has been work today, and has his second eye
+   once the learner has passed this plan's exam (Eyes, M9) */
+const two = !!(G.eyes && G.eyes.exam === plan.exam);
+let act = 'none';
+let say = '';
+let sayAnim = '';
+if (fx.welcome) { act = 'yk-m-getup 900ms ease-out 300ms both'; say = 'おかえり！'; sayAnim = 'yk-m-bubble 2400ms ease-out 600ms both'; }
+else if (wave) { act = 'yk-m-hop 900ms ease-out 700ms both'; say = '一週間 済！'; sayAnim = 'yk-m-bubble 2400ms ease-out 700ms both'; }
+else if (jd >= 0) act = 'yk-m-hop 900ms ease-out 700ms both';
+/* under reduced motion the bubble shows still for its time, then goes (componentDidMount) */
+if (say && this.reduced()) { sayAnim = 'none'; if (this.state.said) say = ''; }
+const yk = { act, say, sayAnim, mouth: G.last === t ? 'M41 54c5 5 13 5 18 0' : 'M44 55c4 3 8 3 12 0', left: two ? 1 : 0, label: two ? 'Yaoki, a daruma with both eyes painted' : 'Yaoki, a daruma with one eye painted' };
 return {
 stamps,
+/* M6: the count of stamps pulses for a day of this week just stamped */
+chip: jd >= 0 ? 'yk-m-pulse 320ms ease-out 300ms both' : 'none',
+yk,
+leg,
+themePx,
 stampsLabel: stamps + (stamps === 1 ? ' day' : ' days') + ' stamped',
 left: toExam > 0 ? 'あと' + toExam + '日' : toExam === 0 ? '試験日' : '試験後',
 leftLabel: toExam > 0 ? toExam + (toExam === 1 ? ' day' : ' days') + ' to the exam' : toExam === 0 ? 'The exam is today' : 'The exam is over',
 wk, weeks,
-theme: N.weekTheme(plan, wk),
+theme,
 atFirst: wk <= 1,
 atLast: wk >= weeks,
 /* a week button at the end of the plan is faded */
 prevLook: wk <= 1 ? { op: 0.35, cur: 'default' } : { op: 1, cur: 'pointer' },
 nextLook: wk >= weeks ? { op: 0.35, cur: 'default' } : { op: 1, cur: 'pointer' },
-prevWeek: () => this.setState({ wk: Math.max(1, wk - 1) }),
-nextWeek: () => this.setState({ wk: Math.min(weeks, wk + 1) }),
+/* browsing the weeks ends the once-only moments: coming back to a week plays none of them again */
+prevWeek: () => { this.fx = null; this.setState({ wk: Math.max(1, wk - 1) }); },
+nextWeek: () => { this.fx = null; this.setState({ wk: Math.min(weeks, wk + 1) }); },
 cells,
 cardLabel: 'Stamp card for week ' + wk + ': ' + stamped + ' of ' + count + ' days stamped' + (skipped ? ', ' + skipped + ' with nothing planned' : '') + hiNote + testNote,
 behind,
@@ -432,6 +515,8 @@ ask,
 closeAsk: () => this.setState({ ask: -1 }),
 /* the installed app hands in a menu to open from the level chip; on the canvas the chip stays a picture */
 openMenu: this.props.menu,
+/* the behind strip opens the plan itself (journey-17, design-18): the goal screen re-plans when a plan is made */
+toGoal: nav('Goal'),
 toMain: nav('Main'),
 toNotebook: nav('Notebook'),
 toMock: nav('Mock'),
