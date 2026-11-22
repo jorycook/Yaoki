@@ -35,21 +35,20 @@ characters; never cut: a longer first gloss is kept whole, and GLOSSES below hol
 by hand (a first gloss too long, only a romanised reading, American, or unfit for the learner).
 
 The wrong readings (x) are made the way 漢字読み questions make them, kanji by kanji, the okurigana kept: a kanji read
-with another of its readings (拍子 はくし, 猿 えん), voiced or unvoiced where a word's kanji meet (獲得 かくどく), a
-long or short vowel (同氏 どし), a small っ added or taken away (獲得 かっとく), ん left out or a vowel said once where
-two meet (申請 しせい, 隊員 たいん), a look-alike kanji's reading (LOOKALIKE below: 廉価 けんか, after 兼; 刑 けん,
-after 研; 扱う すう, after 吸う), and for a kun word a kanji of the same radical read with the same okurigana (扱う
-はらう, 嫁 ひめ) or, in a word of one kanji, any kanji's kun reading of that shape (嫁ぐ みつぐ, 尽くす かくす); the on
-reading of a kanji of the same radical only where nothing likelier is left (欄 はん). A kanji is taken for another
-only when it is the kanji the word is shown for, or one as hard (懇談 is not read こんえん, after 炎, under 懇). Where
-two kanji of a word both have a likely change, they are changed in the exam's way: once each and both together (日没
-じつぼつ, にちほつ, じつほつ); one kanji may also have two sounds changed at once (傲慢 こまん). A word that cannot be
-read kanji by kanji (相撲 すもう) gets its kanji's usual readings (そうぼく). None is a reading JMdict gives the word
-(today's or the older one Yaoki Reader has: 大阪 おおざか), none is malformed (a small ゃゅょ or っ out of place, ぢ or
-づ that are not in the reading, a p-sound after anything but ん or っ), none reads a kanji with a reading of another
-kanji of the word (申請 せいせい, 曖昧 まいまい), none uses KANJIDIC2's loanword readings (米 メートル), and none
-spells a word whose every sense JMdict marks vulgar or derogatory (検討 けとう). The word's hash picks among equals, so
-every run gives the same."""
+with another of its readings (拍子 はくし, 猿 えん), voiced or unvoiced where a word's kanji meet (獲得 かくどく, 粘り強い ねばりつよい), a
+long or short vowel (同氏 どし), a small っ added or taken away (獲得 かっとく, 最も もつとも), ん left out or a vowel said once where
+two meet (申請 しせい, 隊員 たいん), a look-alike kanji's reading (LOOKALIKE below: 廉価 けんか, after 兼; 刑 けん, after 研; 扱う すう, after
+吸う), and for a kun word a kanji of the same radical read with the same okurigana (扱う はらう, 嫁 ひめ) or, in a word of one
+kanji, any kanji's kun reading of that shape (嫁ぐ みつぐ, 尽くす かくす); the on reading of a kanji of the same radical only
+where nothing likelier is left (欄 はん). A kanji is taken for another only when it is the kanji the word is shown for,
+or one as hard (懇談 is not read こんえん, after 炎, under 懇). Where two kanji of a word both have a likely change, they are
+changed in the exam's way: once each and both together (日没 じつぼつ, にちほつ, じつほつ); one kanji may also have two sounds
+changed at once (傲慢 こまん). A word that cannot be read kanji by kanji (相撲 すもう) gets its kanji's usual readings (そうぼく).
+None is a reading JMdict gives the word (today's or the older one Yaoki Reader has: 大阪 おおざか), none is malformed (a
+small ゃゅょ or っ out of place, ぢ or づ that are not in the reading, a p-sound after anything but ん or っ), none reads a
+kanji with a reading of another kanji of the word (申請 せいせい, 曖昧 まいまい), none uses KANJIDIC2's loanword readings
+(米 メートル), and none spells a word whose every sense JMdict marks vulgar or derogatory (検討 けとう). The word's hash picks
+among equals, so every run gives the same."""
 import gzip
 import hashlib
 import json
@@ -66,8 +65,8 @@ JOYO_GRADES = {'1', '2', '3', '4', '5', '6', '8'}
 # ---------- hand tables (kept here, so a regeneration keeps them) ----------
 # kanji -> its English meanings, where KANJIDIC2's first three would mislead a learner: an old or rare sense first
 # (扱 handle, entertain, thresh; 盛 boom, prosper, copulate), the sense of a reading the jōyō table does not give
-# (距 spur and fetlock, of けづめ; 廉 reason and charge, of かど), or none of the senses the kanji's words have (載 ride,
-# board, get on)
+# (距 spur and fetlock, of けづめ; 廉 reason and charge, of かど), none of the senses the kanji's words have (載 ride,
+# board, get on), or a bare romanisation or odd English (里 ri; 僅 a wee bit)
 MEANINGS = {
     # the N1 kanji (the sheets show these)
     '扱': ['handle', 'deal with', 'treat'], '距': ['distance', 'gap', 'interval'], '廉': ['honest', 'pure', 'cheap'],
@@ -118,6 +117,14 @@ MEANINGS = {
     '巾': ['cloth', 'towel'], '拉': ['kidnap', 'take away', 'crush'], '酎': ['distilled spirit'],
     '舷': ['side of a ship', 'gunwale'], '梗': ['block', 'stem', 'outline'], '戚': ['relatives', 'grieve'],
     '腺': ['gland'], '詮': ['examine', 'explain', 'after all'],
+    '里': ['village', 'home town', 'old unit of distance'], '赴': ['proceed', 'go to', 'head for'],
+    '為': ['do', 'act', 'for the sake of'], '括': ['tie up', 'fasten', 'sum up'], '往': ['go', 'journey', 'formerly'],
+    '呉': ['kingdom of Wu', 'old China'], '緯': ['latitude', 'weft', 'horizontal'],
+    '滋': ['nourishing', 'more and more', 'luxuriant'], '僅': ['a little', 'slight', 'few'],
+    '酌': ['pour (sake)', 'serve drinks', 'take into account'], '凸': ['convex', 'bulging', 'uneven'],
+    '朽': ['decay', 'rot'], '喝': ['shout', 'scold', 'threaten'], '隆': ['high', 'rise', 'prosperity'],
+    '舎': ['house', 'building', 'lodging'], '顕': ['clear', 'manifest', 'appear'], '駄': ['pack horse', 'trivial', 'worthless'],
+    '丈': ['length', 'height', 'stature'],
     # the review kanji (the games read the first)
     '対': ['opposite', 'versus', 'pair'], '経': ['pass through', 'sutra', 'longitude'], '性': ['nature', 'gender', 'sex'],
     '機': ['machine', 'opportunity', 'mechanism'], '第': ['number (ordinal)', 'order'],
@@ -315,7 +322,7 @@ GLOSSES = {
     '漫画家': 'manga artist; cartoonist',
     '熟す': 'to handle; to master; to digest',
     '往復': 'round trip; return (ticket)',
-    '大豆': 'soya bean; soybean',
+    '大豆': 'soya bean',
     '豆まき': 'bean-throwing ceremony',
     '衰え': 'decline; weakening',
     '競艇': 'motorboat racing',
@@ -496,7 +503,7 @@ GLOSSES = {
     '完封': 'shutout (in sport)',
     '超党派': 'cross-party; bipartisan',
     '自販': 'vending (machine)',
-    '出馬': 'running (for election)',
+    '出馬': 'standing (for election)',
     '恋愛': 'love; romance',
     '彼岸': 'equinox week; the other world',
     '諸君': 'you (all); ladies and gentlemen',
@@ -554,7 +561,7 @@ GLOSSES = {
     '鉄棒': 'iron bar; horizontal bar',
     '収拾': 'bringing under control',
     '綿': 'cotton',
-    '灯油': 'paraffin; kerosene',
+    '灯油': 'paraffin; heating oil',
     '歯磨き': "brushing one's teeth; toothpaste",
     '鼻水': 'runny nose',
     '菓子': 'confectionery; sweets',
@@ -1032,7 +1039,8 @@ def oku_written(stem, oku, kana):
     if last in ROWS:
         return bool(rest) and rest[0] in ROWS[last]
     if last == 'い':
-        return bool(rest) and rest[0] in 'くさみかけげそき'
+        # an adjective: inflected, or its stem alone before another word (悔し泣き for くや.しい)
+        return not rest and bool(head) or bool(rest) and rest[0] in 'くさみかけげそき'
     return False
 
 
@@ -1311,7 +1319,7 @@ class Wrong:
                 add(VOICED[h0] + f[1:], 'voice', 1.6 if n_kanji == 1 else 3.0)
             elif not kana_after:
                 add(VOICED[h0] + f[1:], 'voice', 3.2)
-        if h0 in UNVOICED and h0 not in 'ぢづ':
+        if h0 in UNVOICED:
             add(UNVOICED[h0] + f[1:], 'voice', 1.5 if not first else 2.0)
         if h0 in HALF and prev_f.endswith('ん'):
             add(HALF[h0] + f[1:], 'voice', 2.0)
@@ -1323,7 +1331,7 @@ class Wrong:
             for k in range(1, len(f)):
                 if f[k] in VOICED and VOICED[f[k]] not in 'ぢづ':
                     add(f[:k] + VOICED[f[k]] + f[k + 1:], 'voice', 2.6)
-                elif f[k] in UNVOICED and f[k] not in 'ぢづ':
+                elif f[k] in UNVOICED:
                     add(f[:k] + UNVOICED[f[k]] + f[k + 1:], 'voice', 2.6)
         if x.kind == 'on':
             # a long or short vowel (処方 しょうほう, 古 こう, 名 め)
@@ -1350,6 +1358,14 @@ class Wrong:
                     add(f[:-1] + e, 'sokuon', 1.5)
         elif len(f) >= 2 and f[-1] in 'くきちつ' and not last and next_f[:1] and (next_f[0] in KSTP or next_f[0] in HALF and not kana_after):
             add(f[:-1] + 'っ', 'sokuon', 1.2)
+        if x.kind == 'kun':
+            # inside a kun reading, a small っ said as つ (最も もつとも; not before a p-sound), or つ or く said as っ
+            # before k, s, t or p (取り扱い とりあっかい)
+            for k in range(1, len(f) - 1):
+                if f[k] == 'っ' and f[k + 1] not in P_ROW:
+                    add(f[:k] + 'つ' + f[k + 1:], 'sokuon', 1.5)
+                elif f[k] in 'つく' and f[k + 1] in KSTP and f[k - 1] not in 'ういんっ':
+                    add(f[:k] + 'っ' + f[k + 1:], 'sokuon', 2.4)
         # a big や, ゆ or よ
         m = re.search('[ゃゅょ]', f)
         if m:
@@ -1555,10 +1571,12 @@ class Wrong:
                 continue
             if i and ch in VOICED:
                 cands.append((len(ks) + 0.5, hashed(w, str(i)), r[:i] + VOICED[ch] + r[i + 1:]))
-            if i and ch in UNVOICED and ch not in 'ぢづ':
+            if i and ch in UNVOICED:
                 cands.append((len(ks) + 0.5, hashed(w, str(i)), r[:i] + UNVOICED[ch] + r[i + 1:]))
             if i and ch == 'う' and (r[i - 1] in O_ROW or r[i - 1] in U_ROW):
                 cands.append((len(ks) + 0.4, hashed(w, str(i)), r[:i] + r[i + 1:]))
+            if i and ch == 'っ' and r[i + 1:i + 2] not in P_ROW:
+                cands.append((len(ks) + 0.5, hashed(w, str(i)), r[:i] + 'つ' + r[i + 1:]))
         cands.sort()
         out = []
         for cost, _, d in cands:
