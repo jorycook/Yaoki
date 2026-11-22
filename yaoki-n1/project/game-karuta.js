@@ -15,9 +15,9 @@
  * with the same kana as a card to be read and is within one kana of its length, then words of the same lesson, then any
  * met word; never an unmet one. The 返事 mat is the line's three replies, dealt anew on a comeback.
  *
- * A read: 600 ms after the mat is ready (with 読み上げを待つ, settings.wait: when きく is tapped) the clip is played
- * through ykSound.tap (a quiet output gets its 0.15 s lead); the cards wake as the sound is heard, Yaoki talks while it
- * plays, and きく plays it again afterwards (a hint). A first wrong card is お手つき (a slip: that card dims for the
+ * A read: 600 ms after the mat is ready (with 読み上げを待つ, settings.wait, or before the page has had any tap: when
+ * きく is tapped) the clip is played through ykSound.tap (a quiet output gets its 0.15 s lead); the cards wake as the
+ * sound is heard, Yaoki talks while it plays, and きく plays it again afterwards (a hint). A first wrong card is お手つき (a slip: that card dims for the
  * read, and the read is played again by itself); a second is a miss (the right card glows, the feedback says both
  * cards, and the read comes back after two others, its card left on the mat; missed on its comeback too, the reader
  * sweeps it off). No sound (no ykSound, no clip, or a clip that does not start within 1.2 s, 4 s once sound has been
@@ -50,8 +50,8 @@
 
   /* ---------- the bank's words and quick-response lines (made once per bank) ---------- */
   var cache = null;
-  var isKana = function (c) { return /[぀-ヿ]/.test(c); };
-  var hasKanji = function (s) { return /[一-鿿々]/.test(s); };
+  var isKana = function (c) { return /[\u3040-\u30ff]/.test(c); };
+  var hasKanji = function (s) { return /[\u4e00-\u9fff\u3005]/.test(s); };
   /* a spelling without its last kana, when that leaves a kanji or two characters (捗る -> 捗, すかさず -> すかさ, やや -> none) */
   function stem(s) {
     var a = Array.from(String(s || ''));
@@ -88,6 +88,7 @@
     for (var i = 0; i < card.forms.length; i++) if (S.indexOf(card.forms[i]) >= 0) return true;
     return false;
   }
+  var apartCache = null;
   /* the words never to share a mat: key -> { partner: 1 } */
   function apartOf(data) {
     var out = {};
@@ -311,10 +312,15 @@
 
   /* can this read be played at all here? */
   function audible(item, ctx) { return !!(ctx.sound && span(item, ctx.stage, ctx.data) && ctx.sound.has(item.clip)); }
+  /* has the page had a tap? Before one a browser will not start sound (the app always opens a round from one: this is
+     the design canvas, or a round opened by its address), so a read then waits for きく rather than failing to text */
+  function tapped() { try { var ua = typeof navigator !== 'undefined' ? navigator.userActivation : null; return !ua || !!ua.hasBeenActive; } catch (e) { return true; } }
+  /* the read waits for きく: 読み上げを待つ, or no tap yet */
+  function owes(item, ctx) { return !!((ctx.settings && ctx.settings.wait) || !tapped()) && audible(item, ctx); }
   /* the clips of this read and the next decoded ahead, so a read starts on the beat */
   function ahead(item, ctx) {
     var snd = ctx.sound;
-    if (!snd || typeof snd.ready !== 'function') return;
+    if (!snd || typeof snd.ready !== 'function' || !tapped()) return;
     var keys = [item.clip];
     var nx = ctx.R ? G.upcoming(ctx.R, 1)[0] : null;
     if (nx && nx.clip) keys.push(nx.clip);
@@ -329,7 +335,7 @@
 
   function feedback(item, st, ctx) {
     var stage = ctx.stage;
-    var wait = !!(ctx.settings && ctx.settings.wait) && audible(item, ctx);
+    var wait = owes(item, ctx);
     if (stage === 'reply') {
       var right = item.answer - 1;
       var full = item.replies[right] || '';
@@ -583,7 +589,9 @@
     /* two words read the same never meet in a round (or on its mat) */
     clash: function (item, chosen) {
       if (!item || /^l\./.test(item.key)) return false;
-      var ap = apartOf((window.__ykGameData || {}).karuta)[item.key];
+      var data = (window.__ykGameData || {}).karuta || null;
+      if (!apartCache || apartCache.data !== data) apartCache = { data: data, map: apartOf(data) };
+      var ap = apartCache.map[item.key];
       return !!ap && chosen.some(function (c) { return !!ap[c.key]; });
     },
     begin: function (item, ctx, slot) {
@@ -610,14 +618,18 @@
     },
     /* the showing is asked: the read, 600 ms after the mat is ready (its new cards in), or when きく is tapped */
     onShow: function (item, st, ctx) {
-      /* 読み上げを待つ waits for きく, when there is a clip to play (without one the read goes on as text) */
-      if (ctx.settings && ctx.settings.wait && audible(item, ctx)) { ahead(item, ctx); return { st: Object.assign({}, st, { owed: true }) }; }
+      /* 読み上げを待つ (or no tap yet) waits for きく, when there is a clip to play (without one the read goes on as text) */
+      if (owes(item, ctx)) { ahead(item, ctx); return { st: Object.assign({}, st, { owed: true }) }; }
       var k = ctx.keep;
       var M = window.ykMotion;
       var n = k.changed && !(M && M.reduced()) && k.introDone ? k.changed.length : 0;
       k.introDone = true;
       var lead = LEAD + (n ? FLY + (n - 1) * STAGGER : 0);
-      if (ctx.sh) ctx.sh.later(function () { read(item, ctx); }, lead, true);
+      if (ctx.sh) ctx.sh.later(function () {
+        /* still no tap when the read is due: it waits for きく */
+        if (owes(item, ctx)) ctx.sh.set(function (s2) { return s2 && !s2.outcome && !s2.reads ? Object.assign({}, s2, { owed: true }) : s2; });
+        else read(item, ctx);
+      }, lead, true);
       ahead(item, ctx);
       return null;
     },
@@ -668,7 +680,7 @@
       }
       if (!st.tries.length) {
         /* お手つき: the card dims for this read, and the read is played again by itself (with 読み上げを待つ, by きく) */
-        var wait = !!(ctx.settings && ctx.settings.wait) && audible(item, ctx);
+        var wait = owes(item, ctx);
         /* playing: きく waits while the read comes again by itself */
         var next = Object.assign({}, st, { tries: [i], playing: !wait && !st.text, sounding: false, owed: wait && !st.text });
         if (!wait && !st.text && ctx.sh) k.again = ctx.sh.later(function () { k.again = 0; read(item, ctx); }, 700, true);
@@ -696,7 +708,7 @@
       return { ja: item.w, right: item.kana !== item.w ? item.kana : '', en: item.en };
     },
     sr: function (item, st, ctx) {
-      var wait = !!(ctx && ctx.settings && ctx.settings.wait) && audible(item, ctx);
+      var wait = !!ctx && owes(item, ctx);
       var first = wait ? 'Tap Play the card to hear it. Then ' : 'Listen. Then ';
       if (ctx && ctx.stage === 'reply') return first.replace('Listen. Then ', 'Listen to the ' + who(item) + '. Then ') + 'take the reply that fits.';
       if (ctx && ctx.stage === 'sent') return first + 'take the card of the word the sentence uses.';

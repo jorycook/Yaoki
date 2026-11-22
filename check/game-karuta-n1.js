@@ -6,7 +6,7 @@
 //      cancels it), the ヒント (its meaning, the answer no longer clean), and the mat holds six cards of six readings, no
 //      two read the same, at every read;
 //   2. 文, set u1: every read plays the sentence (offset 80 ms before it, no duration), and no other card's spelling or
-//      reading (or either without its last kana) is in the sentence read;
+//      reading (or either without its last kana) is in the sentence read; もう一度 deals a new round on a new board;
 //   3. 返事, set u1: three rows; a line missed on both its showings goes to the notebook as l.<id>, its wrong answer the
 //      short reply tapped;
 //   4. with NOSOUND=1, BADCLIPS=1 or HELDBACK=1 the read card shows the read as text within 4.5 s, the round plays to its
@@ -15,6 +15,8 @@
 //   6. the inspector clean at the intro, a read, a slip, a miss and the result; reduced motion (nothing moves for longer
 //      than 1 ms after a tap, Yaoki still talks while a clip plays); quitting keeps the weak list and stops the sound;
 //      the console clean throughout. Screenshots in check/out/karuta-*.png.
+// Each round opens by its address at real speed and is tapped once on its board, as on a phone a round starts from the tap
+// on はじめる that lets sound start (before any tap a read waits for きく), then runs with the motion 20 times quicker.
 // Prints GAME KARUTA PASS.
 // usage: YK_LEVEL=N1 bash run-app.sh game-karuta-n1.js   (and with NOSOUND=1, BADCLIPS=1 or HELDBACK=1)
 'use strict';
@@ -49,9 +51,9 @@ const N = W.ykN1;
 const D = W.__ykGameData.karuta;
 const WORDS = {};
 N.words.forEach((x) => { const l = N.lessons[x.li]; WORDS['w.' + l.id + '.' + x.i] = N.wordAt(l, x.i); });
-const hira = (s) => String(s).replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const hira = (s) => String(s).replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 /* a spelling without its last kana, when that leaves a kanji or two characters */
-const stem = (s) => { const a = Array.from(String(s)); if (a.length < 2 || !/[぀-ヿ]/.test(a[a.length - 1])) return ''; const r = a.slice(0, -1).join(''); return a.length - 1 >= 2 || /[一-鿿々]/.test(r) ? r : ''; };
+const stem = (s) => { const a = Array.from(String(s)); if (a.length < 2 || !/[\u3040-\u30ff]/.test(a[a.length - 1])) return ''; const r = a.slice(0, -1).join(''); return a.length - 1 >= 2 || /[\u4e00-\u9fff\u3005]/.test(r) ? r : ''; };
 const formsOf = (v) => [v.w, v.r, hira(v.r), stem(v.w), stem(v.r), stem(hira(v.r))].filter(Boolean);
 
 /* every clip start, with when, offset and duration as given */
@@ -106,17 +108,31 @@ async function playRight(page, check) {
   }
   return H.waitPhase(page, ['result'], 9000);
 }
+/* a round opened as a phone opens it: at real speed, tapped once on its board (on a phone the round starts from the tap
+   on はじめる, which lets sound start; a tap on the board leaves the round alone), then fast (motion 20 times quicker).
+   A read that came due before the tap waits for きく, as it does before any tap: it is played by きく */
+async function open(browser, opts, fast = 20, keepOwed = false) {
+  const r = await H.openRound(browser, Object.assign({}, opts, { fast: 0, prep: logStarts }));
+  await tapIn(r.page, fast, keepOwed);
+  return r;
+}
+async function tapIn(page, fast = 20, keepOwed = false) {
+  await page.locator('[data-d="main"]').first().click({ timeout: 4000 });
+  await page.evaluate((f) => { window.__ykGamesFast = f; }, fast);
+  await page.waitForTimeout(80);
+  if (keepOwed) return;
+  const owed = await page.evaluate(() => { const b = document.querySelector('[data-k="play"]'); return !!(b && !b.disabled && window.ykGame && window.ykGame.state().phase === 'ask' && !(window.__starts || []).length && !document.querySelector('[data-k="choice"]:not([disabled])')); });
+  if (owed) { note('  (a read came due before the tap: it waited for きく, which is tapped)'); await page.locator('[data-k="play"]').click(); }
+}
 const snapClean = async (page, name, where) => { const info = await H.snap(page, name); ok(H.clean(info), where + ': the inspector: ' + J(info.issues.concat(info.errors))); return info; };
 
 (async () => {
-  /* on a phone the round opens from a tap (はじめる, ykGames.play), which wakes the sound; here it opens by its address,
-     so Chromium is told to let sound start without one (else the first read would fall back to text) */
-  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = await chromium.launch();
   note('karuta, ' + (MODE || 'with sound'));
 
   // ---------- 1. ことば ----------
   {
-    const { page, logs } = await H.openRound(browser, { g: 'karuta', mode: 'set', set: 'u2', stage: 'word', len: 5, prep: logStarts });
+    const { page, logs } = await open(browser, { g: 'karuta', mode: 'set', set: 'u2', stage: 'word', len: 5 });
     watch(logs, 'word');
     let s = await H.waitPhase(page, ['ask'], 8000);
     ok(s.id === 'karuta' && s.stage === 'word' && s.set === 'u2' && s.of === 5, 'word: a round of five reads of unit 2, got ' + J({ stage: s.stage, set: s.set, of: s.of }));
@@ -203,7 +219,7 @@ const snapClean = async (page, name, where) => { const info = await H.snap(page,
 
   // ---------- 1b. a miss straight after お手つき: the read that was coming again is not played over the feedback ----------
   if (SOUND) {
-    const { page, logs } = await H.openRound(browser, { g: 'karuta', mode: 'set', set: 'u2', stage: 'word', len: 5, fast: 1, prep: logStarts });
+    const { page, logs } = await open(browser, { g: 'karuta', mode: 'set', set: 'u2', stage: 'word', len: 5 }, 1);
     watch(logs, 'quick miss');
     let s = await live(page);
     await tap(page, await wrongOf(page, s));
@@ -219,7 +235,7 @@ const snapClean = async (page, name, where) => { const info = await H.snap(page,
 
   // ---------- 2. 文 ----------
   {
-    const { page, logs } = await H.openRound(browser, { g: 'karuta', mode: 'set', set: 'u1', stage: 'sent', len: 5, prep: logStarts });
+    const { page, logs } = await open(browser, { g: 'karuta', mode: 'set', set: 'u1', stage: 'sent', len: 5 });
     watch(logs, 'sent');
     let s = await H.waitPhase(page, ['ask'], 8000);
     let reads = 0;
@@ -247,12 +263,20 @@ const snapClean = async (page, name, where) => { const info = await H.snap(page,
     }
     s = await H.waitPhase(page, ['result'], 9000);
     ok(reads === 5 && s.result.clean === 5, 'sent: five reads, all taken, got ' + J({ reads, clean: s.result && s.result.clean }));
+    /* もう一度: a new round, a new mat on a new board */
+    await page.locator('button:has-text("もう一度")').click();
+    s = await live(page);
+    matOk(s, 'sent, again');
+    ok(s.i === 1 && s.board.pile === 0 && s.board.taken === 0, 'sent: もう一度 starts a new round on a new board, got ' + J({ i: s.i, pile: s.board.pile }));
+    await tap(page, s.right[0]);
+    s = await H.waitPhase(page, ['ask', 'end', 'result'], 9000);
+    ok(s.clean === 1 && s.board.pile === 1, 'sent: the new round takes its first card');
     await page.close();
   }
 
   // ---------- 3. 返事 ----------
   {
-    const { page, logs } = await H.openRound(browser, { g: 'karuta', mode: 'set', set: 'u1', stage: 'reply', len: 5, prep: logStarts });
+    const { page, logs } = await open(browser, { g: 'karuta', mode: 'set', set: 'u1', stage: 'reply', len: 5 });
     watch(logs, 'reply');
     let s = await H.waitPhase(page, ['ask'], 8000);
     ok(s.options.length === 3 && s.board && s.board.mat === null, 'reply: three rows, got ' + J(s.options));
@@ -305,7 +329,7 @@ const snapClean = async (page, name, where) => { const info = await H.snap(page,
 
   // ---------- 5. 読み上げを待つ ----------
   {
-    const { page, logs } = await H.openRound(browser, { g: 'karuta', mode: 'set', set: 'u2', stage: 'word', len: 5, prep: logStarts, games: { settings: { wait: true } } });
+    const { page, logs } = await open(browser, { g: 'karuta', mode: 'set', set: 'u2', stage: 'word', len: 5, games: { settings: { wait: true } } }, 20, true);
     watch(logs, 'wait');
     let s = await H.waitPhase(page, ['ask'], 8000);
     await page.waitForTimeout(1500);
@@ -327,7 +351,7 @@ const snapClean = async (page, name, where) => { const info = await H.snap(page,
 
   // ---------- 6. reduced motion, the intro, quitting ----------
   if (SOUND) {
-    const { page, logs } = await H.openRound(browser, { g: 'karuta', mode: 'set', set: 'u1', stage: 'word', len: 5, reduced: true, fast: 0, prep: logStarts });
+    const { page, logs } = await open(browser, { g: 'karuta', mode: 'set', set: 'u1', stage: 'word', len: 5, reduced: true }, 1);
     watch(logs, 'reduced');
     let s = await H.waitPhase(page, ['ask'], 8000);
     const faces = new Set();
@@ -354,6 +378,7 @@ const snapClean = async (page, name, where) => { const info = await H.snap(page,
     watch(logs, 'quit');
     await page.waitForFunction(() => window.ykGame && window.ykGame.state().board && window.ykGame.state().board.flown >= 3, null, { timeout: 8000, polling: 10 }).catch(() => {});
     await page.screenshot({ path: path.join(H.out, 'karuta-intro.png') });
+    await tapIn(page, 1);
     let s = await live(page);
     ok(s.board.flown === 6, 'intro: the six cards fly from the deck, got ' + s.board.flown);
     await tap(page, await wrongOf(page, s));
