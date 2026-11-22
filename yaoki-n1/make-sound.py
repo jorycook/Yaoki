@@ -88,14 +88,21 @@ def speak(text, voice, speed):
 # ---------- numbers the voice would misread ----------
 # The front end (misaki) reads each piece with UniDic, which takes a number as a word of its own. In some sentences it
 # then misses the sound change before a counter (一か月 said いちかげつ, 一回 いちかい, 一周 いちしゅう, 一審 いちしん) or
-# makes one where there is none (年に一度 said いっど), and it may say 十 as じっ, heard as 実. misread() finds these the
-# way the front end reads, piece by piece; the author then adds a content/readings.json entry that writes the number in
-# kana (順番待ちが一か月ほど -> 順番待ちがいっかげつほど), or, where the reading is right after all, adds the number and the
+# makes one where there is none (年に一度 said いっど), it may say 十 as じっ, heard as 実, and it gives a number its
+# everyday reading where the counter takes another (九月 said きゅうがつ, 四時 しじ). misread() finds these the way the
+# front end reads, piece by piece; the author then adds a content/readings.json entry that writes the number in kana
+# (順番待ちが一か月ほど -> 順番待ちがいっかげつほど), or, where the reading is right after all, adds the number and the
 # word after it to READ_OK.
-# A number, its reading when nothing changes, and the sounds that change it (the next word's first consonant; h is said
-# p after the change: いっぱい): 一 and 八 before k, s, t, h, p; 六 and 百 before k, h, p only (ろくさい, ひゃくとう).
-CHANGES = {'一': ('イチ', 'kstph'), '六': ('ロク', 'khp'), '八': ('ハチ', 'kstph'), '百': ('ヒャク', 'khp')}
-NUMERALS = '一二三四五六七八九十百千'
+# A number, the end of its reading when nothing changes, and the sounds that change it (the next word's first consonant;
+# h is said p after the change: いっぱい): 一 and 八 before k, s, t, h, p; 六 and 百 before k, h, p only (ろくさい,
+# ひゃくとう). UniDic may keep a number of several kanji as one word (二十 read ニジッ before 歳, 三十 サンジッ before 年),
+# also after 何 or 数 (何百 before 回, said なんびゃくかい): such a number is read by its last kanji.
+CHANGES = {'一': ('イチ', 'kstph'), '六': ('ロク', 'khp'), '八': ('ハチ', 'kstph'), '百': ('ャク', 'khp')}
+# A number and a counter that fix its reading, and how that reading ends: よじ, よじかん, しがつ, しちがつ, くじ, くじかん
+# and くがつ, which UniDic reads しじ (or よんじ), よんじかん, よんがつ, なながつ, きゅうじ, きゅうじかん and きゅうがつ.
+FIXED = {('四', '時'): 'ヨ', ('四', '時間'): 'ヨ', ('四', '月'): 'シ', ('七', '月'): 'シチ',
+         ('九', '時'): 'ク', ('九', '時間'): 'ク', ('九', '月'): 'ク'}
+NUMERALS = '一二三四五六七八九十百千万'
 READ_OK = {'一から'}  # 一から (from scratch) keeps いち
 _ROW = {}
 for _row, _kana in (('k', 'カキクケコ'), ('s', 'サシスセソ'), ('t', 'タチツテト'), ('h', 'ハヒフヘホ'), ('p', 'パピプペポ')):
@@ -117,23 +124,28 @@ def misread(text):
             continue
         words = list(_tagger.tagger(_tagger._normalize_text(piece)))
         for w, n in zip(words, words[1:]):
-            if w.surface not in NUMERALS:
-                continue
+            num = w.surface[1:] if w.surface[:1] in '何数' else w.surface  # 何百, 数千: the number after 何 or 数
+            if not num or any(c not in NUMERALS for c in num):
+                continue  # not a number in kanji (一人, 十分 and 一緒 are words of their own)
+            last = num[-1]
             read = w.feature.pron or w.feature.kana or w.surface
             nread = jaconv.hira2kata(n.feature.pron or n.feature.kana or n.surface)
             row = _ROW.get(nread[:1], '')
             pair = w.surface + n.surface
             loan = re.match(r'[ァ-ヺー]{2}', n.surface)  # ページ, メートル: no change (いちページ)
+            fixed = FIXED.get((last, n.surface))
             what = None
-            if pair in READ_OK:
+            if pair in READ_OK or last + n.surface in READ_OK:
                 continue
-            if w.surface in CHANGES and read == CHANGES[w.surface][0] and row and row in CHANGES[w.surface][1] and not loan:
+            if fixed and not read.endswith(fixed):
+                what = 'say %s' % jaconv.kata2hira(fixed)
+            elif last in CHANGES and read.endswith(CHANGES[last][0]) and row and row in CHANGES[last][1] and not loan:
                 what = 'no small っ'
             elif read.endswith('ッ') and row not in ('k', 's', 't', 'p'):
                 what = 'a small っ before %s' % nread[:1]
-            elif w.surface == '十' and read == 'ジッ':
+            elif last == '十' and read.endswith('ジッ'):
                 what = 'じっ (say じゅっ)'
-            elif w.surface == '十' and read in ('ジュウ', 'ジュー') and row and n.feature.pos2 != '数詞' and not loan:
+            elif last == '十' and read.endswith(('ジュウ', 'ジュー')) and row and n.feature.pos2 != '数詞' and not loan:
                 what = 'no small っ (say じゅっ)'
             if what:
                 out.append('%s read %s+%s, %s, in 「%s」' % (pair, read, nread, what, piece))
