@@ -221,6 +221,7 @@
         y.say(Y.LINES.start, 900);
         first = true;
         if (api.reduced) { setLid(true); return Promise.resolve(); }
+        api.sfx('swish');
         slideIn();
         lidOpen = true;
         var p = m.anim(lid, [{ transform: 'none' }, { transform: OPEN }], { duration: 320, easing: M.ease.out });
@@ -329,7 +330,7 @@
       if (item.after) segs.push({ t: item.after });
       var picked = st.picked >= 0 ? st.field[st.picked] : null;
       var other = st.outcome === 'miss' && picked && picked.src !== item.src;
-      var why = item.why + (other ? ' ' + picked.label + ' is the shell of another sentence in this round.' : '');
+      var why = item.why + (other ? ' ' + picked.label + ' belongs to another sentence in this round.' : '');
       return {
         kicker: { ja: '言い換え · 同じ意味は？', en: 'Same meaning' },
         /* the meaning's line is kept under the sentence, so the shells never move when the hint shows */

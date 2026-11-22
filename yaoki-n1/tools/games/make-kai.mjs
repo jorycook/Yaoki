@@ -21,7 +21,10 @@
 //     草分け);
 //   - gloss: one's right option means, by the reader's JMdict list (its first two senses of its first two entries),
 //     what the other's word means or what the other's right option means (ハードル "a hurdle, obstacle" and ネック's
-//     障害): a cautious addition to the spec's two rules, since a shell of another pair's must never stand in.
+//     障害): a cautious addition to the spec's two rules, since a shell of another pair's must never stand in;
+//   - read: a first read by hand of the pairs the rules leave together whose shells share a kanji or a run of kana, or
+//     whose options' JMdict senses meet: the pairs below, whose right shells read rightly in each other's sentence (or
+//     nearly, the form alone wrong). A person reading --list adds to them (SPEC 7).
 // The list keeps the bank's word order (the game's rotations are places in it).
 //
 // usage: node yaoki-n1/tools/games/make-kai.mjs           the counts
@@ -41,6 +44,15 @@ const norm = (en) => String(en || '').toLowerCase().replace(/\([^)]*\)/g, '').re
 const contentWords = (en) => new Set(norm(en).split(' ').filter((x) => x.length > 2 && !STOP.has(x)));
 const meaningWords = (en) => contentWords(firstSense(en));
 const underOf = (ja) => { const m = /【([^】]+)】/.exec(ja || ''); return m ? m[1] : null; };
+/* read by hand: two words whose pairs never share a round (by the word, so a content edit keeps them; --list names a
+   word no longer among the pairs) */
+const READ = [
+  ['検証', '裏を取る'], ['実を結ぶ', '功を奏する'], ['尻すぼみ', '寂れる'], ['根こそぎ', 'こぞって'], ['根こそぎ', 'あまねく'],
+  ['こぞって', 'あまねく'], ['感無量', '胸を打つ'], ['功績', 'ライフワーク'], ['自明', '目に見えている'], ['自明', '顕著'],
+  ['かさむ', '膨れ上がる'], ['膨大', '計り知れない'], ['当てこすり', '婉曲'], ['気が滅入る', 'しょんぼり'], ['糸口', 'ブレークスルー'],
+  ['引けを取らない', '遜色ない'], ['やむを得ず', '心ならずも'], ['存分に', 'ゆうに'], ['定評', '誉れ'], ['うさんくさい', '眉唾'],
+  ['もどかしい', '癪に障る'],
+];
 /* a word's stem as an inflected form keeps it: a verb or an adjective loses its last kana (捗る → 捗, 著しい → 著し) */
 function stemOf(w) { const a = Array.from(w); return KANA.test(a[a.length - 1]) && a.length > 1 ? a.slice(0, -1).join('') : w; }
 function classify(w, u) {
@@ -116,10 +128,13 @@ export function build(lib) {
       const g2 = [...a.rightGloss].filter((x) => b.mean.has(x) || b.rightGloss.has(x));
       const gl = [...new Set(g1.concat(g2))];
       if (!shared.length && gl.length) why.push('gloss: ' + gl.join(', '));
+      if (READ.some((r) => (r[0] === a.w && r[1] === b.w) || (r[0] === b.w && r[1] === a.w))) why.push('read: ' + a.right + ' ~ ' + b.right);
       if (why.length) apart.push({ a, b, why });
     }
   }
-  return { all, pairs, apart };
+  const known = new Set(pairs.map((p) => p.w));
+  const unread = READ.filter((r) => !known.has(r[0]) || !known.has(r[1]));
+  return { all, pairs, apart, unread };
 }
 
 export async function make(lib) {
@@ -131,7 +146,7 @@ export async function make(lib) {
 const self = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (self) {
   const lib = await import('../games-lib.mjs');
-  const { all, pairs, apart } = build(lib);
+  const { all, pairs, apart, unread } = build(lib);
   const by = (list, f) => list.reduce((o, x) => { const k = f(x); o[k] = (o[k] || 0) + 1; return o; }, {});
   /* one-word synonyms (すぐさま, 面倒で) against paraphrases of several words (やめるのによい時期), cut by kuromoji */
   const tk = await lib.kuro();
@@ -143,6 +158,7 @@ if (self) {
   console.log('  by unit: ' + JSON.stringify(by(pairs, (p) => 'u' + p.unit)));
   console.log('  never together: ' + apart.length + ' pairs of pairs, by ' + JSON.stringify(reasons));
   console.log('  left out: ' + (all.length - pairs.length));
+  if (unread.length) console.log('  READ names words that are no longer pairs: ' + unread.map((r) => r.join(' / ')).join(', '));
   if (process.argv.includes('--list')) {
     const line = (p) => p.src + ' ' + p.w + (p.u !== p.w ? ' 【' + p.u + '】' : '') + ' = ' + p.right + ' (' + p.en + ')';
     console.log('\nNEVER TOGETHER (two pairs that never share a round; read them: no two pairs left together whose shells could stand in for each other)');
