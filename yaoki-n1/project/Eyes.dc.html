@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The second eye</title>
+<script src="./support.js"></script>
+<script src="./sound.js"></script>
+<script src="./n1-content.js"></script>
+<script src="./n1.js"></script>
+<script src="./audio/clips.js"></script>
+<script src="./yk-motion.js"></script>
+<script src="./yk-yaoki.js"></script>
+<script src="./yk-games.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#2F4FD0;text-decoration:none}
+a:hover{color:#1B2440}
+rt{font-size:9px;font-weight:400;color:#5A6382}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 50px 20px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+<div data-d="bar" style="height: 44px; flex-shrink: 0; display: flex; align-items: center">
+<a href="Main.dc.html" onClick="{{ toMain }}" aria-label="Back to the week path" data-k="close" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 14px; border: 2px solid #DDE1EC; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+</div>
+<div data-d="head" style="margin-top: 12px; display: flex; flex-direction: column; gap: 4px">
+<h1 lang="ja" style="margin: 0; font-size: 22px; font-weight: 800">試験おつかれさま</h1>
+<div style="font-size: 13px; font-weight: 700; color: #5A6382">The exam is over. Yaoki's second eye is painted here once your result is in: this page is on its way.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
+/* The second eye: a STUB until WPH builds it (SPEC 4.5). Back to the week path and one line. */
+class Component extends DCLogic {
+renderVals() {
+return {
+toMain: (e) => { const go = this.props.go; if (go) { e.preventDefault(); go('Main'); } },
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Games</title>
+<script src="./support.js"></script>
+<script src="./sound.js"></script>
+<script src="./n1-content.js"></script>
+<script src="./n1.js"></script>
+<script src="./audio/clips.js"></script>
+<script src="./sfx.js"></script>
+<script src="./yk-motion.js"></script>
+<script src="./yk-yaoki.js"></script>
+<script src="./yk-games.js"></script>
+<script src="./game-probe.js"></script>
+<script src="./game-daruma-data.js"></script>
+<script src="./game-daruma.js"></script>
+<script src="./game-hanko-data.js"></script>
+<script src="./game-hanko.js"></script>
+<script src="./game-ishi-data.js"></script>
+<script src="./game-ishi.js"></script>
+<script src="./game-karuta-data.js"></script>
+<script src="./game-karuta.js"></script>
+<script src="./game-kai-data.js"></script>
+<script src="./game-kai.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#2F4FD0;text-decoration:none}
+a:hover{color:#1B2440}
+rt{font-size:9px;font-weight:400;color:#5A6382}
+</style>
+</helmet>
+<div data-yk-hub="1" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+
+<div data-d="head" style="display: flex; align-items: center; padding: 0 16px; height: 44px; flex-shrink: 0">
+<h1 style="margin: 0; font-size: 22px; font-weight: 800; white-space: nowrap"><span lang="ja">あそぶ</span> <span style="font-size: 14px; font-weight: 700; color: #5A6382">Games · N1</span></h1>
+</div>
+
+<div data-d="list" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 12px 14px; border-radius: 16px; background: #FFFFFF; border: 2px solid #DDE1EC; font-size: 13px; font-weight: 500; line-height: 1.5; flex-shrink: 0">{{ intro }}</div>
+<sc-for list="{{ rows }}" as="g" hint-placeholder-count="5">
+<div data-d="card" style="padding: 12px 14px; border-radius: 16px; background: #FFFFFF; border: {{ g.border }}; display: flex; align-items: center; gap: 12px; flex-shrink: 0">
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+<div lang="ja" style="font-size: 16px; font-weight: 800; line-height: 22px">{{ g.ja }}</div>
+<div style="font-size: 12px; font-weight: 700; line-height: 17px; color: #5A6382">{{ g.en }} · <span lang="ja">{{ g.skillJa }}</span> {{ g.skillEn }}</div>
+</div>
+<sc-if value="{{ g.ready }}" hint-placeholder-val="{{ true }}"><a href="Round.dc.html" onClick="{{ g.start }}" data-k="go" aria-label="{{ g.aria }}" style="height: 44px; flex-shrink: 0; box-sizing: border-box; padding: 0 16px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-size: 14px; font-weight: 800; display: flex; align-items: center; white-space: nowrap"><span lang="ja">はじめる</span>　Start</a></sc-if>
+<sc-if value="{{ !g.ready }}" hint-placeholder-val="{{ false }}"><div style="flex-shrink: 0; padding: 4px 10px; border-radius: 10px; background: #F4F5F9; color: #5A6382; font-size: 12px; font-weight: 800; white-space: nowrap"><span lang="ja">準備中</span> · Coming soon</div></sc-if>
+</div>
+</sc-for>
+</div>
+
+<nav aria-label="Main" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC; flex-shrink: 0">
+<a href="Main.dc.html" onClick="{{ toMain }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19h9a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15.5"/><circle cx="18" cy="5" r="2.5"/></svg>Path</a>
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" aria-label="{{ nbTab.aria }}" style="position: relative; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook<sc-if value="{{ nbTab.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 50%; top: 1px; margin-left: 3px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; border: 2px solid #FFFFFF; background: #C7361E; color: #FFFFFF; font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; white-space: nowrap">{{ nbTab.n }}</span></sc-if></a>
+<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Mock exam</a>
+<a href="Readiness.dc.html" onClick="{{ toReadiness }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Readiness</a>
+<a href="Games.dc.html" onClick="{{ toGames }}" aria-current="page" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2F4FD0; font-size: 11px; font-weight: 800"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 8 4 8 9 0 5-3.5 9-8 9s-8-4-8-9c0-5 3-9 8-9z"/><ellipse cx="12" cy="10.5" rx="5" ry="4"/></svg>Games</a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
+/* The games' hub: a STUB until WPH builds it (SPEC 4.2). One row per game the engine lists, in hub order: a game that
+   is ready has はじめる (a spaced mix, おまかせ), the others say 準備中. The tab bar is the app's, with Games current. */
+class Component extends DCLogic {
+renderVals() {
+const N = window.ykN1;
+const G = window.ykGames;
+const app = this.props.app || {};
+const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
+const rows = (G ? G.list() : []).map((d) => ({
+ja: d.ja, en: d.en, skillJa: d.skill ? d.skill.ja : '', skillEn: d.skill ? d.skill.en : '',
+ready: d.ready,
+border: d.ready ? '2px solid #1B2440' : '2px dashed #C9D0E3',
+aria: 'Start ' + d.en + ', a spaced mix',
+/* in the app: keep the request and open the round; on the canvas the link opens the round's board */
+start: (e) => { if (this.props.go && G.play(this.props, { g: d.id, mode: 'mix' }, 'Games') && e) e.preventDefault(); },
+}));
+const ready = rows.filter((r) => r.ready).length;
+/* the Notebook tab's badge: the mistakes due today, counted as the Notebook screen counts them */
+const due = (Array.isArray(app.mistakes) ? app.mistakes : []).filter((m) => {
+if (!m || typeof m.src !== 'string' || m.cleared || !N.item(m.src)) return false;
+try { return N.due(m); } catch (e) { return true; }
+}).length;
+return {
+intro: ready ? 'A minute of play on what you have met in your lessons. Games never stamp a day or count as one of its parts.' : 'The games are on their way: each one trains a part of the exam on what you have met in your lessons.',
+rows,
+nbTab: { on: due > 0, n: due > 99 ? '99+' : String(due), aria: due ? 'Notebook, ' + due + ' due' : 'Notebook' },
+toMain: nav('Main'),
+toNotebook: nav('Notebook'),
+toMock: nav('Mock'),
+toReadiness: nav('Readiness'),
+toGames: nav('Games'),
+};
+}
+}
+</script>
+</body>
+</html>

@@ -70,3 +70,6 @@ html.yk-sideways #yk-sideways {
   background: #F4F5F9; color: #1B2440; font-size: 15px; font-weight: 700;
 }
 html.yk-sideways #yk-sideways [lang="ja"] { font-size: 20px; font-weight: 800; }
+
+/* reduced motion: every animation and transition of the stage ends at once in its final state (the games' scripts read the setting themselves) */
+@media (prefers-reduced-motion: reduce) { #yk-stage *, #yk-stage *::before, #yk-stage *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; } }
