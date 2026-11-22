@@ -45,7 +45,7 @@ const PROJECT = path.join(ROOT, 'yaoki-n1', 'project');
 const TODAY = '2026-11-18';
 /* the counts of the bank they were taken on (SPEC 3.1's 1,085 / 600 / 777 / 455 were on the bank before Stage A, whose
    kanji data gave far fewer words three wrong readings of their own); a new bank: check them, then put them here */
-const COUNTS = { bank: 'ecdd291e8cde', n1: [2741, 16], n2: [2092, 14] };
+const COUNTS = { bank: 'bc5ddfb63196', n1: [2741, 16], n2: [2092, 14] };
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails += 1; console.log('  FAIL: ' + msg); } return !!cond; };
 const note = (msg) => console.log(msg);
@@ -293,7 +293,8 @@ function load() {
     ok(seen.length === 8 && seen.every((x) => k16.includes(kanjiOf(x))) && new Set(seen.map(kanjiOf)).size === 8, 'the warm-up deals the day\'s kanji, a word each, got ' + J(seen));
     ok(cheers === 1, 'five in a row: Yaoki cheers, got ' + cheers);
     const sheet = (await page.locator('[role="dialog"]').innerText()).replace(/\s+/g, ' ');
-    ok(sheet.includes('10月10日に はなまる！') && s.result && s.result.tier === 0 && s.result.day && s.result.day.hana, 'the result says the day\'s はなまる, got ' + J(s.result && s.result.day));
+    // the day planned for 10 Oct was stamped on 17 Nov, so it is named by its place on the path, as the hub names it (p-hub-6)
+    ok(sheet.includes('第3週・3日目に はなまる！') && s.result && s.result.tier === 0 && s.result.day && s.result.day.hana, 'the result says the day\'s はなまる, got ' + J(s.result && s.result.day));
     ok(s.games && s.games.hana && s.games.hana['2026-10-10'] === 1, 'app.games.hana[2026-10-10] is 1, got ' + J(s.games && s.games.hana));
     const info = await H.snap(page, 'game-daruma-warm');
     ok(H.clean(info), 'the warm-up result: ' + problems(info));

@@ -953,7 +953,7 @@ if (!playing) {
 const empty = ph === 'empty';
 let need = null;
 if (empty && G && def) {
-if (this.req.mode === 'set') { const one = G.sets(def.id, app, G.today(), this.req.stage).filter((x) => x.id === this.req.set)[0]; need = one && one.need ? one.need : null; }
+if (this.req.mode === 'set') { const one = G.sets(def.id, app, G.today(), this.req.stage, this.req.len).filter((x) => x.id === this.req.set)[0]; need = one && one.need ? one.need : null; }
 else if (this.req.mode === 'weak') need = { ja: '苦手が3つたまると練習できます', en: 'Weak spots can be practised once there are three' };
 else need = { ja: 'もう少し学んでから', en: 'Meet a little more in your lessons first' };
 }
@@ -1102,7 +1102,7 @@ const boardBottom = 98 + def.boardH;
 const fade = Math.max(98, boardBottom - 70);
 let setJa = 'おまかせ';
 if (this.req.mode === 'weak') setJa = '苦手';
-else if (this.req.mode === 'day') setJa = mdOf(String(this.req.day || '').split('+')) + 'の漢字';
+else if (this.req.mode === 'day') setJa = G && typeof G.dayName === 'function' ? G.dayName(app, this.req.day).ja || mdOf(String(this.req.day || '').split('+')) + 'の漢字' : mdOf(String(this.req.day || '').split('+')) + 'の漢字';
 else if (this.req.mode === 'set') { let one = null; try { one = (def.sets(R.ctx) || []).filter((x) => x.id === this.req.set)[0]; } catch (e) { one = null; } setJa = one ? one.ja : this.req.set; }
 const ring = r.ring;
 const marks = [r.kiai ? '起 ' + r.kiai : '', r.stars ? '★ ' + r.stars : '', r.grads.length ? '卒業 ' + r.grads.length : ''].filter(Boolean);
@@ -1141,7 +1141,7 @@ tierSay: runsOf(TIER_EN[r.tier] || TIER_EN[2]),
 ring: r.tier === 0,
 ringPath: G.hanamaru(66, 12),
 rings,
-day: r.day && r.day.hana ? { ja: mdOf(r.day.dates) + 'に はなまる！', en: runsOf(r.day.dates.length > 1 ? 'Their 済 stamps now have one' : 'Its 済 now has one') } : null,
+day: r.day && r.day.hana ? { ja: (r.day.name && r.day.name.ja ? r.day.name.ja.replace(/の漢字$/, '') : mdOf(r.day.dates)) + 'に はなまる！', en: runsOf(r.day.dates.length > 1 ? 'Their 済 stamps now have one' : 'Its 済 now has one') } : null,
 /* a new best only when something was right first time (p-hub-8) */
 best: r.best && r.best.isNew && r.of && r.best.c > 0 ? r.best.c + ' / ' + r.best.n : '',
 notebook: r.notebook.map((x) => ({ ja: x.ja })),
