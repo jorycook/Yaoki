@@ -11,6 +11,21 @@
 <script src="./sound-mock.js"></script>
 <script src="./strokes.js"></script>
 <script src="./yk-write.js"></script>
+<script src="./sfx.js"></script>
+<script src="./yk-motion.js"></script>
+<script src="./yk-yaoki.js"></script>
+<script src="./yk-games.js"></script>
+<script src="./game-probe.js"></script>
+<script src="./game-daruma-data.js"></script>
+<script src="./game-daruma.js"></script>
+<script src="./game-hanko-data.js"></script>
+<script src="./game-hanko.js"></script>
+<script src="./game-ishi-data.js"></script>
+<script src="./game-ishi.js"></script>
+<script src="./game-karuta-data.js"></script>
+<script src="./game-karuta.js"></script>
+<script src="./game-kai-data.js"></script>
+<script src="./game-kai.js"></script>
 </head>
 <body>
 <x-dc>
@@ -43,24 +58,28 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ at.Notebook }}" hint-placeholder-val="{{ false }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Notebook" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" hint-size="390px,844px"></dc-import></div></sc-if>
 <sc-if value="{{ at.Readiness }}" hint-placeholder-val="{{ false }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Readiness" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" hint-size="390px,844px"></dc-import></div></sc-if>
 <sc-if value="{{ at.Listening }}" hint-placeholder-val="{{ false }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Listening" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" hint-size="390px,844px"></dc-import></div></sc-if>
+<sc-if value="{{ at.Games }}" hint-placeholder-val="{{ false }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Games" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" hint-size="390px,844px"></dc-import></div></sc-if>
+<sc-if value="{{ at.Round }}" hint-placeholder-val="{{ false }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Round" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" hint-size="390px,844px"></dc-import></div></sc-if>
+<sc-if value="{{ at.Eyes }}" hint-placeholder-val="{{ false }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Eyes" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" hint-size="390px,844px"></dc-import></div></sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
 constructor(props) {
 super(props);
-/* one shared memory for the whole flow: which screen is up, the study plan (made on the goal screen; it keeps each day's progress), mistakes made, the outcome of the notebook review, and the last mini mock */
-this.state = { screen: 'Goal', g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [] };
+/* one shared memory for the whole flow: which screen is up, the study plan (made on the goal screen; it keeps each day's progress), mistakes made, the outcome of the notebook review, the last mini mock, the games' records (yk-games.js) and the app's settings (prefs: time, the clocks' factor) */
+this.state = { screen: 'Goal', g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [], games: null, prefs: { time: 1 } };
 }
 renderVals() {
 const s = this.state;
 const at = {};
-['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening'].forEach((n) => { at[n] = s.screen === n; });
+['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Games', 'Round', 'Eyes'].forEach((n) => { at[n] = s.screen === n; });
 return {
 at,
-app: { g: s.g, k: s.k, r: s.r, mistakes: s.mistakes, rev: s.rev, mock: s.mock, plan: s.plan, wrote: s.wrote || '', wroteWords: s.wroteWords || [] },
+app: { g: s.g, k: s.k, r: s.r, mistakes: s.mistakes, rev: s.rev, mock: s.mock, plan: s.plan, wrote: s.wrote || '', wroteWords: s.wroteWords || [], games: s.games || null, prefs: s.prefs || { time: 1 }, fx: s.fx || null },
 go: (to) => this.setState({ screen: to }),
-save: (patch) => this.setState(patch),
+/* as in the app's Shell: every save passes through the games' engine, which notes the day a plan day was stamped and the once-only moments (fx) */
+save: (patch) => this.setState((st) => (window.ykGames ? window.ykGames.onSave(st, patch) : patch)),
 miss: (m) => this.setState((st) => ({ mistakes: [{ ...m, at: Date.now() }].concat((st.mistakes || []).filter((x) => x.src !== m.src)) })),
 };
 }

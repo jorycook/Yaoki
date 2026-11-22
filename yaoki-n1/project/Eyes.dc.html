@@ -8,6 +8,7 @@
 <script src="./n1-content.js"></script>
 <script src="./n1.js"></script>
 <script src="./audio/clips.js"></script>
+<script src="./sfx.js"></script>
 <script src="./yk-motion.js"></script>
 <script src="./yk-yaoki.js"></script>
 <script src="./yk-games.js"></script>
@@ -22,24 +23,173 @@ button{font:inherit;color:inherit;cursor:pointer}
 a{color:#2F4FD0;text-decoration:none}
 a:hover{color:#1B2440}
 rt{font-size:9px;font-weight:400;color:#5A6382}
+@keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes yk-stamp{0%{opacity:0;transform:scale(1.8) rotate(-20deg)}55%{opacity:1;transform:scale(.92) rotate(-9deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
+@keyframes yk-g-ring{to{stroke-dashoffset:0}}
+[data-yk-eyes] button:focus-visible,[data-yk-eyes] a:focus-visible{outline:3px solid #2F4FD0;outline-offset:2px}
 </style>
 </helmet>
-<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 50px 20px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+<div data-yk-eyes="1" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 50px 20px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 <div data-d="bar" style="height: 44px; flex-shrink: 0; display: flex; align-items: center">
 <a href="Main.dc.html" onClick="{{ toMain }}" aria-label="Back to the week path" data-k="close" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 14px; border: 2px solid #DDE1EC; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
 </div>
-<div data-d="head" style="margin-top: 12px; display: flex; flex-direction: column; gap: 4px">
-<h1 lang="ja" style="margin: 0; font-size: 22px; font-weight: 800">試験おつかれさま</h1>
-<div style="font-size: 13px; font-weight: 700; color: #5A6382">The exam is over. Yaoki's second eye is painted here once your result is in: this page is on its way.</div>
+<div data-d="head" style="margin-top: 12px; display: flex; flex-direction: column; gap: 2px; flex-shrink: 0">
+<h1 lang="ja" style="margin: 0; font-size: 22px; font-weight: 800; line-height: 30px">試験おつかれさま</h1>
+<div style="font-size: 13px; font-weight: 700; line-height: 18px; color: #5A6382">The exam is over.</div>
+</div>
+<div data-d="main" style="position: relative; height: 252px; flex-shrink: 0">
+<div ref="{{ ykRef }}" data-yk-yaoki="1" style="position: absolute; left: 75px; top: 22px; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center"></div>
+<sc-if value="{{ hanko.on }}" hint-placeholder-val="{{ false }}">
+<div data-yk-hanko="1" aria-hidden="true" style="position: absolute; left: 210px; top: 126px; width: 96px; height: 96px">
+<svg width="150" height="150" viewBox="-75 -75 150 150" style="position: absolute; left: -27px; top: -27px; overflow: visible; pointer-events: none"><path d="{{ hanko.path }}" fill="none" stroke="#C7361E" stroke-width="3" stroke-linejoin="round" style="{{ hanko.ring }}"/></svg>
+<div lang="ja" style="position: absolute; left: 0; top: 0; width: 96px; height: 96px; box-sizing: border-box; border-radius: 50%; border: 3px solid #C7361E; box-shadow: inset 0 0 0 3px #FFFFFF, inset 0 0 0 5px #C7361E; background: #FFFFFF; color: #C7361E; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-9deg); animation: {{ hanko.anim }}">合格</div>
+</div>
+</sc-if>
+</div>
+<div data-d="side" style="flex-shrink: 0; display: flex; flex-direction: column; gap: 4px">
+<sc-if value="{{ asking }}" hint-placeholder-val="{{ true }}">
+<div style="font-size: 15px; font-weight: 800; line-height: 22px"><span lang="ja">結果は出ましたか？</span>　Have you had your result?</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 19px; color: #5A6382">JLPT results come about two months after the exam. Yaoki gets his second eye when you pass.</div>
+</sc-if>
+<div role="status" aria-live="polite" data-yk-line="1" style="font-size: 16px; font-weight: 800; line-height: 23px; animation: {{ line.anim }}"><span lang="ja">{{ line.ja }}</span> <span style="font-size: 14px; font-weight: 700; color: #5A6382">{{ line.en }}</span></div>
+<sc-if value="{{ line.next }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 500; line-height: 19px; color: #5A6382; animation: {{ line.anim }}">{{ line.next }}</div></sc-if>
+</div>
+<div style="flex: 1 1 auto; min-height: 12px"></div>
+<div data-d="act" style="flex-shrink: 0; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{ asking }}" hint-placeholder-val="{{ true }}">
+<button data-k="go" data-press="1" data-yk-pass="1" onClick="{{ pass }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #C7361E; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">合格した！</span>　I passed</button>
+<button data-press="1" data-yk-fail="1" onClick="{{ fail }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 16px"><span lang="ja">今回はだめだった</span>　Not this time</button>
+<a href="Main.dc.html" data-k="close" data-yk-wait="1" onClick="{{ toMain }}" style="height: 48px; flex-shrink: 0; box-sizing: border-box; border-radius: 14px; color: #1B2440; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center"><span lang="ja">まだ</span>　Not yet</a>
+</sc-if>
+<sc-if value="{{ !asking }}" hint-placeholder-val="{{ false }}">
+<a href="Goal.dc.html" data-k="go" data-press="1" data-yk-next="1" onClick="{{ toGoal }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">次の目標</span>　Next goal</a>
+<a href="Main.dc.html" data-k="close" data-yk-back="1" onClick="{{ toMain }}" style="height: 48px; flex-shrink: 0; box-sizing: border-box; border-radius: 14px; color: #1B2440; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back</a>
+</sc-if>
 </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
-/* The second eye: a STUB until WPH builds it (SPEC 4.5). Back to the week path and one line. */
+/* The second eye (SPEC 4.5). A daruma gets its first eye painted when a goal is set and the second when the goal is
+   reached: reached from Main's call-out from the day after the exam, the learner says how it went.
+   - 合格した (pass): games.eyes = { two: today, exam: plan.exam } is written at once (ykGames.write); Yaoki paints his
+     other eye with a brush (yk-yaoki.js act paint, 1.3 s); a 合格 hanko lands beside him (yk-stamp) with the effect
+     result {tier: 0}; a はなまる draws round it (hanamaru(56, 12)); he hops twice; the line 両目が入りました！ rises.
+     The buttons become 次の目標 Next goal (Goal, which re-plans) and もどる Back. Nothing waits for the motion.
+   - 今回はだめだった (fail): he falls and gets up (act fall), and the line 七転び八起き。つぎがある！; nothing is saved.
+   - まだ: back to the week path; the call-out keeps offering this screen.
+   - With games.eyes for this plan's exam already: the pass's end state at once (both eyes, the hanko and its ring).
+     A plan for another exam date asks again (eyes.exam no longer matches).
+   Reduced motion: the eye, the hanko and the line simply appear, and Yaoki's face changes. On a canvas board alone the
+   sample plan is shown in its ask state, and nothing is saved. In test mode (html.yk-test) window.ykEyes.state() gives
+   the phase, Yaoki's state (his eyes, face and act), his label and the line. */
+const ONE = 'Yaoki, a daruma with one eye painted';
+const BOTH = 'Yaoki, a daruma with both eyes painted';
+const LINES = {
+pass: { ja: '両目が入りました！', en: 'Both eyes are painted.', next: 'Next goal sets a new plan when you are ready.' },
+fail: { ja: '七転び八起き。つぎがある！', en: 'Fall seven times, get up eight.', next: 'Next goal plans the way to the next exam, keeping what you have learnt.' },
+};
+/* the pass, in ms from the tap (scaled for tests by ykMotion.ms): the paint (1.3 s), then the hanko lands (550 ms) and
+   its effect sounds as it lands, the はなまる draws round it as Yaoki hops twice, and the line rises */
+const T = { stamp: 1300, stampFor: 550, sound: 1600, ring: 1850, ringFor: 700, hop: 1850, line: 2100, rise: 240, failLine: 820 };
+
 class Component extends DCLogic {
+constructor(props) {
+super(props);
+const G = window.ykGames;
+this.gone = false;
+this.motion = window.ykMotion ? window.ykMotion.group() : null;
+this.ring = G ? G.hanamaru(56, 12) : '';
+const app = this.app();
+const eyes = G ? G.games(app).eyes : null;
+/* phase: ask | pass (just said, the motion playing) | done (passed before: the end state at once) | fail */
+this.state = { phase: eyes && app.plan && eyes.exam === app.plan.exam ? 'done' : 'ask', still: false };
+this.ykRef = (el) => {
+if (el === this.ykHost) return;
+if (this.yk) { this.yk.destroy(); this.yk = null; }
+this.ykHost = el || null;
+if (!el || !window.ykYaoki || this.gone) return;
+el.textContent = '';
+const two = this.state.phase === 'done' || this.state.phase === 'pass';
+this.yk = window.ykYaoki.mount(el, { size: 160, look: 'flat', eyes: two ? 2 : 1, label: two ? BOTH : ONE });
+this.yk.idle(true);
+if (this.state.phase === 'done') this.yk.mood('happy');
+else this.yk.look(0, 0.6);
+};
+}
+/* the app as the screens see it; on a canvas board alone, the sample plan */
+app() {
+if (this.props.app) return this.props.app;
+if (!this.sample) this.sample = { plan: window.ykN1.demo(), mistakes: [], games: null };
+return this.sample;
+}
+componentDidMount() {
+const G = window.ykGames;
+if (G) G.sound.use(this.app());
+if (document.documentElement.classList.contains('yk-test')) window.ykEyes = { owner: this, state: () => this.testState() };
+}
+componentWillUnmount() {
+this.gone = true;
+if (this.motion) this.motion.cancel();
+if (this.yk) { this.yk.destroy(); this.yk = null; }
+if (window.ykEyes && window.ykEyes.owner === this) delete window.ykEyes;
+}
+reduced() { return !!(window.ykMotion && window.ykMotion.reduced()); }
+later(fn, ms) { if (this.motion) this.motion.later(fn, ms); else setTimeout(() => { if (!this.gone) fn(); }, ms); }
+pass() {
+if (this.state.phase !== 'ask') return;
+const G = window.ykGames;
+const app = this.app();
+const plan = app.plan;
+if (G) { G.sound.use(app); G.sound.wake(app); }
+/* written at once, before any motion: the call-out and every live Yaoki of this plan show two eyes from now on */
+if (G && plan && plan.exam && this.props.save) G.write(this.props, (g) => { g.eyes = { two: G.today(), exam: plan.exam }; return g; });
+const still = this.reduced();
+this.setState({ phase: 'pass', still });
+const y = this.yk;
+if (y) { y.label(BOTH); y.act('paint'); }
+this.later(() => { if (G) G.sound.fx('result', { tier: 0 }); }, still ? 0 : T.sound);
+this.later(() => {
+const hop = () => (this.gone || !this.yk ? Promise.resolve() : this.yk.act('hop'));
+hop().then(hop).then(() => { if (!this.gone && this.yk) this.yk.mood('happy'); });
+}, still ? 0 : T.hop);
+}
+fail() {
+if (this.state.phase !== 'ask') return;
+this.setState({ phase: 'fail', still: this.reduced() });
+if (this.yk) this.yk.act('fall').then(() => { if (!this.gone && this.yk) this.yk.mood('firm'); });
+}
+testState() {
+const y = this.yk;
+const svg = y && y.el;
+const line = this.state.phase === 'ask' ? null : LINES[this.state.phase === 'fail' ? 'fail' : 'pass'];
+return { phase: this.state.phase, yaoki: y ? y.state() : null, label: svg ? svg.getAttribute('aria-label') : '', line: line ? line.ja + ' ' + line.en : '' };
+}
 renderVals() {
+const M = window.ykMotion;
+const s = this.state;
+const ph = s.phase;
+const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
+const ms = (n) => Math.round(M ? M.ms(n) : n);
+/* the pass plays once, just after the tap; done (passed before) and reduced motion draw the end state */
+const moving = ph === 'pass' && !s.still;
+const said = ph === 'ask' ? { ja: '', en: '', next: '' } : LINES[ph === 'fail' ? 'fail' : 'pass'];
+let lineAnim = 'none';
+if (moving) lineAnim = 'yk-up ' + ms(T.rise) + 'ms ease-out ' + ms(T.line) + 'ms both';
+else if (ph === 'fail' && !s.still) lineAnim = 'yk-up ' + ms(T.rise) + 'ms ease-out ' + ms(T.failLine) + 'ms both';
 return {
-toMain: (e) => { const go = this.props.go; if (go) { e.preventDefault(); go('Main'); } },
+ykRef: this.ykRef,
+asking: ph === 'ask',
+hanko: {
+on: ph === 'pass' || ph === 'done',
+path: this.ring,
+anim: moving ? 'yk-stamp ' + ms(T.stampFor) + 'ms ease-out ' + ms(T.stamp) + 'ms both' : 'none',
+ring: moving ? 'stroke-dasharray: 550; stroke-dashoffset: 550; animation: yk-g-ring ' + ms(T.ringFor) + 'ms ease-out ' + ms(T.ring) + 'ms forwards' : 'stroke-dasharray: 550; stroke-dashoffset: 0',
+},
+line: { ja: said.ja, en: said.en, next: said.next, anim: lineAnim },
+pass: () => this.pass(),
+fail: () => this.fail(),
+toMain: nav('Main'),
+toGoal: nav('Goal'),
 };
 }
 }
