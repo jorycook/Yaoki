@@ -20,9 +20,12 @@ a{color:#2F4FD0;text-decoration:none}
 a:hover{color:#1B2440}
 rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes yk-m-good{0%{scale:1}40%{scale:1.05}100%{scale:1}}
+@keyframes yk-m-shake{0%,100%{translate:0}20%{translate:-6px}40%{translate:5px}60%{translate:-3px}80%{translate:2px}}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+<div class="yk-sr" role="status" aria-live="polite" style="{{ srLive }}"><sc-for list="{{ say }}" as="r" hint-placeholder-count="0"><sc-if value="{{ r.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ r.t }}</span></sc-if><sc-if value="{{ r.en }}" hint-placeholder-val="{{ false }}">{{ r.t }}</sc-if></sc-for></div>
 
 <div style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; flex-shrink: 0">
 <a href="Today.dc.html" onClick="{{ toToday }}" aria-label="Close lesson" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
@@ -36,10 +39,10 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="flex-grow: 1"><span lang="ja">文の文法1</span>　Choose the form</div>
 <div role="img" aria-label="{{ countAria }}" style="padding: 2px 8px; border-radius: 8px; background: #E8ECFB; color: #2F4FD0; white-space: nowrap">{{ count }}</div>
 </div>
-<div lang="ja" style="padding: 8px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 2.1"><sc-for list="{{ sentence }}" as="g" hint-placeholder-count="3"><span style="border-bottom: 3px solid {{ g.line }}; white-space: {{ g.ws }}"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></span></sc-for></div>
+<div lang="ja" style="padding: 8px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 2.1"><sc-for list="{{ sentence }}" as="g" hint-placeholder-count="3"><span style="border-bottom: 3px solid {{ g.line }}; background: {{ g.bg }}; padding: {{ g.pad }}; border-radius: 4px; white-space: {{ g.ws }}"><sc-if value="{{ g.srOpen }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="{{ sr }}">下線部：</span></sc-if><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if><sc-if value="{{ g.srClose }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="{{ sr }}">（下線ここまで）</span></sc-if></span></sc-for></div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" style="height: 50px; min-width: 0; padding: 0 10px; border-radius: 14px; display: flex; align-items: center; gap: 7px; text-align: left; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}"><span style="font-size: 12px; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span lang="ja" style="flex-grow: 1; min-width: 0; white-space: nowrap; font-size: {{ optSize }}">{{ o.label }}</span><sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" role="img" aria-label="Correct answer" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Your answer, wrong" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" data-press="{{ o.dp }}" style="height: 50px; min-width: 0; padding: 0 10px; border-radius: 14px; display: flex; align-items: center; gap: 7px; text-align: left; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}; transform: {{ o.press }}; animation: {{ o.anim }}"><span style="font-size: 12px; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span lang="ja" style="flex-grow: 1; min-width: 0; white-space: nowrap; font-size: {{ optSize }}">{{ o.label }}</span><sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" role="img" aria-label="Correct answer" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Your answer, wrong" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
 </sc-for>
 </div>
 </div>
@@ -48,7 +51,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
 <div style="padding: 0 16px 34px; display: flex; flex-direction: column; flex-shrink: 0">
-<button disabled="{{ noPick }}" onClick="{{ check }}" style="height: 54px; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
+<button disabled="{{ noPick }}" onClick="{{ check }}" data-press style="height: 54px; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
 </div>
 </sc-if>
 
@@ -73,7 +76,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-for list="{{ whys }}" as="w" hint-placeholder-count="4"><div style="display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0">
 <sc-if value="{{ w.right }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" role="img" aria-label="Right" style="flex-shrink: 0; margin-top: 2px"><circle cx="12" cy="12" r="8.5"/></svg></sc-if>
 <sc-if value="{{ !w.right }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Wrong" style="flex-shrink: 0; margin-top: 2px"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if>
-<div style="min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.35"><strong style="font-weight: 800; white-space: nowrap">{{ w.n }} <span lang="ja">{{ w.label }}</span></strong><sc-if value="{{ w.mine }}" hint-placeholder-val="{{ false }}"> <span style="padding: 1px 6px; border-radius: 6px; background: #FDEBE6; font-size: 11px; font-weight: 800; white-space: nowrap">your pick</span></sc-if>　{{ w.why }}</div>
+<div style="min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.35"><strong style="font-weight: 800; white-space: nowrap">{{ w.n }} <span lang="ja">{{ w.label }}</span></strong><sc-if value="{{ w.mine }}" hint-placeholder-val="{{ false }}"> <span style="padding: 1px 6px; border-radius: 6px; background: #FDEBE6; font-size: 11px; font-weight: 800; white-space: nowrap">your pick</span></sc-if><sc-for list="{{ w.why }}" as="r" hint-placeholder-count="1"><sc-if value="{{ r.ja }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ r.t }}</span></sc-if><sc-if value="{{ r.en }}" hint-placeholder-val="{{ true }}">{{ r.t }}</sc-if></sc-for></div>
 </div></sc-for>
 </div>
 
@@ -83,8 +86,8 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 Saved to your mistake notebook. Back tomorrow.
 </div>
 </sc-if>
-<sc-if value="{{ !last }}" hint-placeholder-val="{{ false }}"><button onClick="{{ next }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">つぎへ</span>　Next drill</button></sc-if>
-<sc-if value="{{ last }}" hint-placeholder-val="{{ true }}"><a href="Star.dc.html" onClick="{{ toStar }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">つぎへ</span>　Next: the ★ question</a></sc-if>
+<sc-if value="{{ !last }}" hint-placeholder-val="{{ false }}"><button onClick="{{ next }}" data-press style="height: 54px; flex-shrink: 0; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">つぎへ</span>　Next drill</button></sc-if>
+<sc-if value="{{ last }}" hint-placeholder-val="{{ true }}"><a href="Star.dc.html" onClick="{{ toStar }}" data-press style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">つぎへ</span>　Next: the ★ question</a></sc-if>
 </div>
 </sc-if>
 </sc-if>
@@ -96,20 +99,70 @@ Saved to your mistake notebook. Back tomorrow.
 <div style="font-size: 13px; font-weight: 500; line-height: 1.45; color: #5A6382">This day has no grammar lesson, and no day before it has one either. Go back to today's plan to see what it holds.</div>
 </div>
 <div style="flex-grow: 1"></div>
-<a href="Today.dc.html" onClick="{{ toToday }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to today</a>
+<a href="Today.dc.html" onClick="{{ toToday }}" data-press style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to today</a>
 </div>
 </sc-if>
 
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"$preview":{"width":390,"height":844}}'>
+/* visually hidden, still read by a screen reader (CONTRACTS 2: the yk-sr class, spelt out too, so the screen works before
+   app.css has it); the live region's box is as wide as the frame allows, so a long message wraps inside it */
+const SR = 'position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0';
+const SR_LIVE = 'position: absolute; width: 340px; height: 1px; margin: -1px 0 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: normal; border: 0';
+/* the answer feedback of every question screen (CONTRACTS 3) */
+const GOOD = 'yk-m-good 240ms ease-out both';
+const SHAKE = 'yk-m-shake 300ms ease-out both';
+/* English with Japanese in it, as runs: each Japanese run is marked lang="ja" (a11y-6) */
+const JA_RUN = /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff9f]+/g;
+const runs = (text) => {
+const s = String(text || '');
+const out = [];
+let at = 0;
+for (const m of s.matchAll(JA_RUN)) {
+if (m.index > at) out.push({ t: s.slice(at, m.index), ja: false, en: true });
+out.push({ t: m[0], ja: true, en: false });
+at = m.index + m[0].length;
+}
+if (at < s.length) out.push({ t: s.slice(at), ja: false, en: true });
+return out;
+};
 class Component extends DCLogic {
 constructor(props) {
 super(props);
-/* n: the drill shown (0 to 2); pick: the option chosen (1 to 4); checked: answered and explained.
-   Inside the prototype the first drill starts unanswered; on its own the artboard shows the designed moment (a wrong answer, explained) */
+/* n: the drill shown (0 to 2); pick: the option chosen (1 to 4); checked: answered and explained; fx: answered in this
+   visit (its feedback plays); say: the latest message for a screen reader.
+   Inside the prototype the drills open where the learner left them (resume); on its own the artboard shows the designed
+   moment (a wrong answer, explained) */
 const q = props && props.go ? null : this.drill(0);
-this.state = q ? { n: 0, pick: q.answer === 1 ? 2 : 1, checked: true } : { n: 0, pick: null, checked: false };
+this.state = Object.assign({ fx: false, say: '' }, q ? { n: 0, pick: q.answer === 1 ? 2 : 1, checked: true } : this.resume());
+}
+/* the lesson's day in the plan of the current props, or null (on the canvas, in a test without a plan) */
+day() {
+const app = this.props.app || {};
+const at = this.where();
+const x = app.plan && app.plan.days && at.plan === app.plan && at.day >= 0 ? app.plan.days[at.day] : null;
+return x ? { x, p: x.p || {}, i: at.day } : null;
+}
+/* the place in the drills, kept in the day's progress (journey-13): p.gn, the drill on screen (0 to 2), and p.gd, the
+   options picked in the drills answered so far, a digit each ('31': the first answered with 3, the second with 1).
+   Once the drills and the ★ question are done (g 2) they open afresh */
+resume() {
+const d = this.day();
+const drills = this.drills();
+if (!d || !drills.length || d.p.g >= 2) return { n: 0, pick: null, checked: false };
+const picks = typeof d.p.gd === 'string' ? d.p.gd : '';
+const n = Math.max(0, Math.min(drills.length - 1, Math.floor(+d.p.gn) || 0, picks.length));
+const pick = +picks.charAt(n);
+const ok = pick >= 1 && pick <= Math.min(4, drills[n].q.options.length);
+return { n, pick: ok ? pick : null, checked: ok };
+}
+/* raise the kept place (N.mark keeps the larger number and takes a string as it is) */
+place(patch) {
+const d = this.day();
+const save = this.props.save;
+if (!save || !d || d.p.g >= 2) return;
+save({ plan: window.ykN1.mark(this.props.app.plan, d.i, patch) });
 }
 /* the plan, and the lesson to drill with the day it belongs to (N.lessonDay): the open day's, or else the nearest earlier day's */
 where() {
@@ -132,14 +185,23 @@ drill(n) {
 const d = this.drills()[n];
 return d ? d.q : null;
 }
-/* the sentence as segments: the 【clue】 underlined once checked, the blank kept on one line */
-sentence(ja, checked) {
+/* the sentence as segments: the 【clue】 underlined once checked, with the words a screen reader says around it (a11y-2);
+   the blank kept on one line, and once checked filled with the right option, marked as Review marks it (design-3) */
+sentence(ja, checked, right) {
 const out = [];
-window.ykN1.segs(ja).forEach((g) => {
-const line = g.mark && checked ? '#F2B43A' : 'transparent';
-if (g.ruby) { out.push({ t: g.t, r: g.r, ruby: true, plain: false, line, ws: 'normal' }); return; }
-g.t.split(/(（　　）)/).forEach((t) => {
-if (t) out.push({ t, r: '', ruby: false, plain: true, line, ws: t === '（　　）' ? 'nowrap' : 'normal' });
+const all = window.ykN1.segs(ja);
+all.forEach((g, i) => {
+const under = g.mark && checked;
+const line = under ? '#F2B43A' : 'transparent';
+const first = under && !(all[i - 1] && all[i - 1].mark);
+const last = under && !(all[i + 1] && all[i + 1].mark);
+const look = { bg: 'transparent', pad: '0' };
+if (g.ruby) { out.push({ t: g.t, r: g.r, ruby: true, plain: false, line, ws: 'normal', ...look, srOpen: first, srClose: last }); return; }
+const parts = g.t.split(/(（　　）)/).filter((t) => t);
+parts.forEach((t, k) => {
+const blank = t === '（　　）';
+const fill = blank && checked && right;
+out.push({ t: fill ? right : t, r: '', ruby: false, plain: true, line, ws: blank ? 'nowrap' : 'normal', bg: fill ? '#FFE9B0' : 'transparent', pad: fill ? '0 3px' : '0', srOpen: first && k === 0, srClose: last && k === parts.length - 1 });
 });
 });
 return out;
@@ -150,7 +212,7 @@ const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefaul
 const lesson = this.where().lesson;
 const drills = this.drills();
 if (!drills.length) {
-return { has: false, none: true, barW: '0%', barAria: 'Drills', toToday: nav('Today') };
+return { has: false, none: true, barW: '0%', barAria: 'Drills', toToday: nav('Today'), say: [], sr: SR, srLive: SR_LIVE };
 }
 const total = drills.length;
 const n = Math.max(0, Math.min(s.n, total - 1));
@@ -163,12 +225,14 @@ const why = Array.isArray(q.why) ? q.why : [];
 const opts = options.map((label, k) => {
 const num = k + 1;
 const on = s.pick === num;
-let look = { border: '2px solid #1B2440', bg: '#FFFFFF', shadow: '0 3px 0 #1B2440', color: '#1B2440', weight: 800, numColor: '#5A6382' };
-if (!s.checked && on) look = { border: '2.5px solid #2F4FD0', bg: '#E8ECFB', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#2F4FD0' };
+/* a chosen option is pressed in, as on the other question screens (design-16); once checked, the answer pops or shakes
+   and the right one is shown at once (CONTRACTS 3) */
+let look = { border: '2px solid #1B2440', bg: '#FFFFFF', shadow: '0 3px 0 #1B2440', color: '#1B2440', weight: 800, numColor: '#5A6382', press: 'none', dp: '' };
+if (!s.checked && on) look = { border: '2.5px solid #2F4FD0', bg: '#E8ECFB', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#2F4FD0', press: 'translateY(3px)', dp: null };
 if (s.checked) {
-if (num === ANSWER) look = { border: '2.5px solid #0B7A6B', bg: '#E0F3EF', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382' };
-else if (on) look = { border: '2.5px solid #C7361E', bg: '#FDEBE6', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382' };
-else look = { border: '2px solid #DDE1EC', bg: '#FFFFFF', shadow: 'none', color: '#5A6382', weight: 700, numColor: '#5A6382' };
+if (num === ANSWER) look = { border: '2.5px solid #0B7A6B', bg: '#E0F3EF', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382', press: on ? 'translateY(3px)' : 'none', dp: null };
+else if (on) look = { border: '2.5px solid #C7361E', bg: '#FDEBE6', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382', press: 'translateY(3px)', dp: null };
+else look = { border: '2px solid #DDE1EC', bg: '#FFFFFF', shadow: 'none', color: '#5A6382', weight: 700, numColor: '#5A6382', press: 'none', dp: null };
 }
 return {
 n: num,
@@ -178,6 +242,7 @@ off: s.checked,
 cursor: s.checked ? 'default' : 'pointer',
 right: s.checked && num === ANSWER,
 bad: s.checked && on && num !== ANSWER,
+anim: s.checked && s.fx && on ? (num === ANSWER ? GOOD : SHAKE) : 'none',
 /* once checked the answer stands */
 pick: () => { if (!this.state.checked) this.setState({ pick: num }); },
 ...look,
@@ -191,14 +256,18 @@ const wrong = s.checked && s.pick !== ANSWER;
 const last = n >= total - 1;
 /* the practice set is the drills and the ★ question: the bar fills as each is answered */
 const doneCount = n + (s.checked ? 1 : 0);
+const plainAnswer = window.ykN1.plain(options[ANSWER - 1] || '');
 return {
 has: true,
 none: false,
+sr: SR,
+srLive: SR_LIVE,
+say: runs(s.say),
 barW: Math.round((doneCount / (total + 1)) * 100) + '%',
 barAria: 'Practice question ' + (n + 1) + ' of ' + (total + 1),
 count: (n + 1) + ' / ' + total,
 countAria: 'Drill ' + (n + 1) + ' of ' + total,
-sentence: this.sentence(q.ja, s.checked),
+sentence: this.sentence(q.ja, s.checked, plainAnswer),
 opts,
 optSize,
 asking: !s.checked,
@@ -211,7 +280,8 @@ answerLabel: options[ANSWER - 1] || '',
 whys: options.map((label, k) => ({
 n: k + 1,
 label,
-why: why[k] || '',
+/* the gap before the explanation is part of its text: a lone space between two tags is not drawn */
+why: runs(why[k] ? '　' + why[k] : ''),
 right: k + 1 === ANSWER,
 mine: wrong && s.pick === k + 1,
 })),
@@ -226,9 +296,17 @@ const st = this.state;
 if (st.pick === null || st.checked) return;
 /* a wrong answer goes to the notebook, named by the drill */
 if (st.pick !== ANSWER && this.props.miss) this.props.miss({ src, wrong: window.ykN1.plain(options[st.pick - 1]) });
-this.setState({ checked: true });
+/* the place is kept: this drill answered, with the option picked */
+const d = this.day();
+const picks = d && typeof d.p.gd === 'string' ? d.p.gd : '';
+this.place({ gd: (picks + '000').slice(0, n) + st.pick });
+const say = st.pick === ANSWER ? 'せいかい · Correct.' : 'おしい · Not quite. 正解は ' + ANSWER + ' ' + plainAnswer + '. Saved to your mistake notebook.';
+this.setState({ checked: true, fx: true, say });
 },
-next: () => this.setState({ n: n + 1, pick: null, checked: false }),
+next: () => {
+this.place({ gn: n + 1 });
+this.setState({ n: n + 1, pick: null, checked: false, fx: false, say: 'Drill ' + (n + 2) + ' of ' + total + '.' });
+},
 toToday: nav('Today'),
 toStar: nav('Star'),
 };
