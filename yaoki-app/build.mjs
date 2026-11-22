@@ -250,8 +250,8 @@ write('licenses.txt', [
   'with their numbers rounded; that data is available under the same licence.',
   /* N1 only: yaoki-n1/tools/make-kanji.py groups kanji a learner may take for one another by KanjiVG's components */
   ...(LEVEL === 'N1' ? ['KanjiVG\'s component data (the part of a kanji that gives its sound) also gave the groups of look-alike kanji',
-    'that some of the wrong readings in the kanji questions are made from; the kanji data in the app (assets/n1-content.js)',
-    'is available under this licence as well.'] : []),
+    'that some of the wrong readings in the kanji questions are made from; the kanji data in the app (assets/n1-content.js,',
+    'the kanji and review kanji lists) is available under this licence as well.'] : []),
   '',
   '== Stroke matching (adapted from Hanzi Writer, MIT) ==',
   'How a drawn stroke is judged follows Hanzi Writer (https://github.com/chanind/hanzi-writer):',

@@ -229,7 +229,8 @@ and keeps it under 12,000 characters of JSON (the oldest weak spots go first, th
 | `eyes` | `{ two, exam }` once the learner says they passed: the day, and the plan's exam it was for; else null |
 
 The keys of `cur`, `rings` and `bests` are `<game>.<set>`, or `<game>.<stage>.<set>` for 聞きかるた, with `mix` and `rv`
-as sets of their own. The hub writes `settings`, and `now` through `ykGames.play(props, req, from)`; Round writes the
+as sets of their own. The hub writes `settings`, and `now` through `ykGames.play(props, req, from)`, as Today's ひと息
+and WeekTest's 苦手をゲームで do; Round writes the
 whole record at the end of a round (`ykGames.finish`) and only `weak` when a round is given up; Eyes writes `eyes`; the
 Shell keeps `stamped` and `last` (below). Start over keeps only `settings` (`ykGames.fresh`); Change the plan keeps it
 all; a backup carries it; tests pass it as `&games=<json>`.
@@ -318,7 +319,8 @@ In test mode (`?yktest` on a developer's machine, which puts `yk-test` on the pa
 report what they show through `window.ykGame.state()`, `window.ykHub.state()` and `window.ykEyes.state()`, and the
 Shell sets `window.ykShell` (`state()`, `app()`); their buttons carry data attributes for the tests (`data-yk-tile`,
 `data-yk-chip`, `data-yk-step`, `data-yk-sheet`, `data-yk-pass`, `data-yk-fail`, `data-yk-wait`, `data-yk-next`,
-`data-yk-back`). The hub's top card starts its round from an `<a data-k="go">` named "Start <the game in English>, …".
+`data-yk-back`). The hub's top card starts its round from an `<a data-k="go">` named after its game and round ("Start
+Daruma drop, a spaced mix").
 
 ## Sound
 
