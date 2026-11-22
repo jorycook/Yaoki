@@ -409,7 +409,7 @@ const at = this.where();
 const app = (this.props && this.props.app) || {};
 const cur = app.plan && app.plan.days && app.plan.days[at.i] ? app.plan : at.plan;
 const plan = N.mark(cur, at.i, at.test ? { t: 1 } : { v: 1 });
-return { plan: N.result(plan, 'tests', at.key, { score, of, at: N.today() }), live: cur === app.plan };
+return { plan: N.result(plan, 'tests', at.key, { score, of, at: N.today() }), live: cur === app.plan, before: cur };
 }
 /* the answers are in, or the time is up: wrong and unanswered questions go to the notebook, and the result is saved once */
 finish(t) {
@@ -721,9 +721,13 @@ const from = (at.wk - 1) * 7;
 const week = after.days.slice(from, from + 7);
 const stamped = week.filter((x) => N.done(x)).length;
 const full = stamped === week.length;
-/* Main opens on the week of the first day not done: when that is a later week, the button says so */
+/* Main opens on the week of the first day not done: when that is a later week, the button says so. A run that fills
+   its week opens Main on that full week instead, for its celebration (M8: the Shell's fx.week, yk-games.js onSave,
+   whose rule this is), so then the button only closes */
+const filled = (p) => { const w = p && p.days ? p.days.slice(from, from + 7) : []; return w.length === 7 && w.every((x) => N.done(x) || N.empty(x)) && w.some((x) => N.done(x)); };
+const fills = !!this.after && filled(after) && !filled(this.after.before);
 const nextWk = Math.floor(N.current(after) / 7) + 1;
-const onward = at.test && nextWk > at.wk && N.diff(N.today(), after.exam) > 0 ? { ja: '第' + nextWk + '週へ', en: 'On to week ' + nextWk } : { ja: 'とじる', en: 'Close' };
+const onward = at.test && !fills && nextWk > at.wk && N.diff(N.today(), after.exam) > 0 ? { ja: '第' + nextWk + '週へ', en: 'On to week ' + nextWk } : { ja: 'とじる', en: 'Close' };
 const timeUp = timed && s.t <= 0;
 /* M10: a はなまる draws itself round the stamp at よくできました (80% or more); the stamp moves in from the corner to make
    room for it inside the scrolling result */

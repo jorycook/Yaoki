@@ -52,6 +52,9 @@ html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]) circle{transfor
 <sc-if value="{{ re }}" hint-placeholder-val="{{ false }}">
 <div style="font-size: 14px; font-weight: 500; color: #5A6382; line-height: 1.45">Change the plan. What you have done so far stays.</div>
 </sc-if>
+<sc-if value="{{ restoreOn }}" hint-placeholder-val="{{ true }}">
+<button data-yk-restore="1" onClick="{{ restore }}" style="align-self: flex-start; height: 44px; margin: -6px 0 -10px -4px; padding: 0 4px; border: 0; background: none; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #2F4FD0; white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span lang="ja">復元</span>　Load a backup</button>
+</sc-if>
 </div>
 </div>
 
@@ -325,6 +328,10 @@ if (save && now && exam.date) save({ plan: N.replan(now, { exam: exam.date, pace
 go('Main');
 },
 back: () => { if (go) go('Main'); },
+/* a learner on a new phone loads a backup before making a plan: the menu (the Shell's, which holds 復元) opens from
+   here too; on the canvas, with no menu handed in, the link is not shown */
+restoreOn: !re && typeof this.props.menu === 'function',
+restore: () => { if (typeof this.props.menu === 'function') this.props.menu(); },
 };
 }
 }

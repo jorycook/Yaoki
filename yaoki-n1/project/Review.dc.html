@@ -534,7 +534,9 @@ const panel = body.querySelector('[data-rv-panel]');
 if (!panel) return;
 const want = Math.min(panel.offsetTop - 8, panel.offsetTop + panel.offsetHeight + 16 - body.clientHeight);
 if (want > body.scrollTop) {
-if (body.scrollTo) body.scrollTo({ top: want, behavior: 'smooth' });
+/* a glide down to the explanation; a jump under reduced motion (design-14) */
+const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+if (body.scrollTo) body.scrollTo({ top: want, behavior: still ? 'auto' : 'smooth' });
 else body.scrollTop = want;
 }
 } catch (e) { /* nothing to scroll */ }
@@ -693,8 +695,10 @@ const play = () => {
 clearInterval(this.timer);
 if (clips.some(lostClip)) { lose(); return; }
 const has = (c) => !!(snd && c.key && snd.has(c.key));
-/* sound for this play: a clip to play, and an output opened inside this tap */
-let mute = !(snd && clips.some(has) && snd.unlock());
+/* sound for this play: a clip to play, and an output opened inside this tap. unlock() comes first: it replaces an
+   output that could not decode a clip, which has() refuses until then, so one bad clip no longer leaves the screen
+   silent (engine-9) */
+let mute = !(snd && clips.some(recorded) && snd.unlock() && clips.some(has));
 if (!mute) snd.ready(clips.filter(has).map((c) => c.key));
 else if (snd) snd.stop();
 /* each part's length, fixed for this play: its clip's, or its stand-in time */

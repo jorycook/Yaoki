@@ -446,16 +446,16 @@
         /* this paper, until the next one comes (Round moves on after 0.8 s even if a motion lags) */
         var on = shown;
         var here = function () { return shown === on; };
-        var a = fresh();
         if (api.reduced || !M) {
-          /* nothing moves: the ink, the はなまる and the paper are there at once, and stay a moment to be read (a tap
-             goes straight on) */
+          /* nothing moves: the ink, the はなまる and the paper are there at once (Round holds them still a moment to be
+             read, a tap going straight on, for every game) */
           if (use) approve(null, api.option(info.pick), false);
           else if (info.out === 'clean') { var g0 = api.find('[data-yk-gap]'); if (g0) Promise.resolve().then(function () { if (here() && g0.isConnected && !m.gone) hanamaru(null, api.rect(g0)); }); }
           addPaper(null, k);
           react(null, info);
-          return a ? a.wait(700) : Promise.resolve();
+          return Promise.resolve();
         }
+        var a = fresh();
         /* the gap holds the answer from this tap on: hidden while the seal flies there and presses */
         var gap = use ? null : api.find('[data-yk-gap]');
         if (gap) a.anim(gap, [{ opacity: 0 }, { opacity: 0, offset: 0.97 }, { opacity: 1 }], { duration: 500, easing: 'linear' });

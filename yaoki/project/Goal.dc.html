@@ -34,6 +34,7 @@ button:disabled{cursor:default}
 <div style="height: 8px; border-radius: 4px; background: #2F4FD0"></div>
 <div style="height: 8px; border-radius: 4px; background: #DDE1EC"></div>
 </div>
+<sc-if value="{{ restoreOn }}" hint-placeholder-val="{{ true }}"><button data-yk-restore="1" onClick="{{ restore }}" style="flex-shrink: 0; height: 44px; margin-right: -4px; padding: 0 4px; border: 0; background: none; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #2F4FD0; white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span lang="ja">復元</span>　Load a backup</button></sc-if>
 </div>
 
 <div style="display: flex; align-items: center; gap: 16px; margin-top: 8px">
@@ -207,6 +208,10 @@ sheet: s.sheet,
 yes: true,
 openSheet: () => this.setState({ sheet: true }),
 closeSheet: () => this.setState({ sheet: false }),
+/* a learner on a new phone loads a backup instead of making a plan: the menu (the Shell's, which holds 復元) opens
+   from here too; on the canvas, with no menu handed in, the link is not shown */
+restoreOn: typeof this.props.menu === 'function',
+restore: () => { if (typeof this.props.menu === 'function') this.props.menu(); },
 toMain: (e) => {
 const go = this.props.go;
 if (this.props.save) this.props.save({ level: s.level, plan: kana ? { start: today, exam: null, pace: 'steady', minutes: s.pace } : { start: today, exam, pace: s.fit, minutes: s.pace }, cur: null });

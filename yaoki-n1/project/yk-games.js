@@ -98,6 +98,8 @@
  *                                                                      //   beside it, 返事), the text once done or text
  *     layout: 'grid2' | 'grid6' | 'list' | 'tiles' | 'rows3',
  *     options: [{ label, sub, state, badge, aria, size }],  // state: idle right wrong glow used placed locked off;
+ *                                                     //   used, locked and off are disabled; placed (faded,
+ *                                                     //   aria-pressed) stays tappable: 飛び石 takes a laid tile back;
  *                                                     //   size: [WP0] px, to override the layout's own
  *     action: { ja, en, enabled } | null,             // ishi's わたる
  *     play: { on, aria, enabled } | null,             // karuta's きく
@@ -439,33 +441,51 @@
     if (typeof def.clash !== 'function' || !chosen.length) return false;
     try { return !!def.clash(x, chosen); } catch (e) { return false; }
   }
+  /* how many items a round of the game holds: the length asked (5, 8, 12), else the settings', scaled by the game */
+  function lenOf(def, reqLen, G) {
+    var L = lenOk(reqLen) || G.settings.len;
+    return Math.max(1, Math.round(def.lenScale ? def.lenScale(L) : L));
+  }
+  /* a round as it is dealt: take(x, gold) puts an item in when there is room (room), it is open and eligible (ok), not
+     in yet, not one more met today than a third of a round of len allows, and it does not clash with those in. The
+     deal and weakCount() both count through it, so a weak round offered is a weak round dealt */
+  function hand(def, ok, t, len, room) {
+    var h = { chosen: [], gold: [] };
+    var picked = {};
+    var capToday = Math.ceil(len / 3);
+    var nToday = 0;
+    h.take = function (x, isGold) {
+      if (!x || h.chosen.length >= room || own(picked, x.key) || !ok(x)) return false;
+      var fresh = !x.review && x.at === t;
+      if (fresh && nToday >= capToday) return false;
+      if (clashes(def, x, h.chosen)) return false;
+      h.chosen.push(x);
+      h.gold.push(!!isGold);
+      picked[x.key] = 1;
+      if (fresh) nToday += 1;
+      return true;
+    };
+    return h;
+  }
+  /* the weak spots open now, the oldest miss first (then by key): the order a weak round takes them in */
+  function weakOrder(all, ok, weak) {
+    var lastMiss = function (x) { return weak[x.key][2]; };
+    return all.filter(function (x) { return own(weak, x.key) && ok(x); }).sort(function (a, b) { var p = lastMiss(a), q = lastMiss(b); return p < q ? -1 : p > q ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+  }
   function dealWith(def, req, app, t, c) {
     var G = games(app);
-    var L = lenOk(req.len) || G.settings.len;
-    var len = Math.max(1, Math.round(def.lenScale ? def.lenScale(L) : L));
+    var len = lenOf(def, req.len, G);
     var seed = def.id + ':' + t + ':' + G.plays;
     var mode = MODES.indexOf(req.mode) >= 0 ? req.mode : 'mix';
     var all = itemsOf(def, c);
     var ok = openTest(c);
     var weak = G.weak[def.id] || {};
     var Nn = N();
-    var chosen = [];
-    var gold = [];
-    var picked = {};
+    var h = hand(def, ok, t, len, len);
+    var chosen = h.chosen;
+    var gold = h.gold;
     var cursors = {};
-    var capToday = Math.ceil(len / 3);
-    var nToday = 0;
-    var take = function (x, isGold) {
-      if (!x || chosen.length >= len || own(picked, x.key) || !ok(x)) return false;
-      var fresh = !x.review && x.at === t;
-      if (fresh && nToday >= capToday) return false;
-      if (clashes(def, x, chosen)) return false;
-      chosen.push(x);
-      gold.push(!!isGold);
-      picked[x.key] = 1;
-      if (fresh) nToday += 1;
-      return true;
-    };
+    var take = h.take;
     /* a rotation: the list in a fixed order, from the cursor on, wrapping once; the cursor moves past the last taken */
     var rotate = function (list, ck) {
       var n = list.length;
@@ -480,19 +500,18 @@
       if (last >= 0) cursors[ck] = (last + 1) % n;
     };
     var lastMiss = function (x) { return weak[x.key][2]; };
-    var byOld = function (a, b) { var p = lastMiss(a), q = lastMiss(b); return p < q ? -1 : p > q ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0; };
-    var weakOpen = all.filter(function (x) { return own(weak, x.key) && ok(x); });
+    var weakOpen = weakOrder(all, ok, weak);
 
     /* 1. gold: weak spots */
     if (mode === 'weak') {
-      weakOpen.sort(byOld).forEach(function (x) { take(x, true); });
+      weakOpen.forEach(function (x) { take(x, true); });
       if (chosen.length < 3) return null;
     } else if (mode !== 'day') {
       /* (the warm-up takes no gold: its deck is the day's own kanji, and its はなまる is that day's.)
          A set round's gold comes from the set itself: its rings and best are the set's */
       var scope = mode === 'set' ? weakOpen.filter(function (x) { return x.set === req.set; }) : weakOpen;
-      var older = scope.filter(function (x) { return lastMiss(x) < t; }).sort(byOld);
-      var list = req.again ? scope.filter(function (x) { return lastMiss(x) === t; }).sort(byOld).concat(older) : older;
+      var older = scope.filter(function (x) { return lastMiss(x) < t; });
+      var list = req.again ? scope.filter(function (x) { return lastMiss(x) === t; }).concat(older) : older;
       var room = Math.floor(len / 4);
       for (var i = 0; i < list.length && room > 0; i++) if (take(list[i], true)) room -= 1;
     }
@@ -518,8 +537,9 @@
       try { deck = typeof def.warm === 'function' ? def.warm(c, String(req.day || '')) || [] : []; } catch (e) { console.error('[yaoki] games: ' + def.id + '.warm', e); deck = []; }
       deck.forEach(function (x) { if (x && !x.key) x.key = x.src; take(x, false); });
     }
-    /* 6. too few to play: null. Else in a seeded order, no two gold side by side */
-    if (chosen.length < (mode === 'weak' ? 3 : 4)) return null;
+    /* 6. too few to play: null (fewer than 4, or than the round's own length when it is shorter: 飛び石's three
+       sentences; fewer than 3 weak spots). Else in a seeded order, no two gold side by side */
+    if (chosen.length < (mode === 'weak' ? 3 : Math.min(4, len))) return null;
     var ord2 = Nn.order(chosen.length, seed + ':o');
     return { items: spread(ord2.map(function (k) { return { item: chosen[k], gold: gold[k] }; })), cursors: cursors };
   }
@@ -546,7 +566,8 @@
     return out;
   }
   /* the items of a round: { items: [{ item, gold }], cursors } in the order they are shown, or null when there are too
-     few open (fewer than 4; fewer than 3 weak spots for mode weak). req: { mode, set, day, stage, len, again } */
+     few open (fewer than 4, or than a shorter round's length; fewer than 3 weak spots for mode weak).
+     req: { mode, set, day, stage, len, again } */
   function deal(id, req, app, t) {
     var def = registry[id];
     if (!def) return null;
@@ -737,15 +758,22 @@
     return sanitize(G) || G;
   }
 
-  /* how many weak spots a game could deal now (in its stage), and is it open at all (a mix round can be dealt)? */
-  function weakCount(id, app, t, stage, before) {
+  /* how many weak spots a weak round of the game (in its stage) can take now: counted through the weak deal's own take
+     rule (hand()), in its order, with no limit of length, so that 3 or more is always a weak round dealt and fewer is
+     none (deal() gives null). Two weak spots that clash count once, and no more met today than a third of the round
+     allows. len: the round's length as asked (5, 8, 12), else the settings'. before: only those missed before today
+     (a weak round takes them first). And is a game open at all (a mix round can be dealt)? */
+  function weakCount(id, app, t, stage, before, len) {
     var def = registry[id];
     if (!def) return 0;
     t = t || today();
     var c = ctx(def, { stage: stage }, app, t);
-    var weak = games(app).weak[id] || {};
+    var G = games(app);
+    var weak = G.weak[id] || {};
     var ok = openTest(c);
-    return itemsOf(def, c).filter(function (x) { return own(weak, x.key) && ok(x) && (!before || weak[x.key][2] < t); }).length;
+    var h = hand(def, ok, t, lenOf(def, len, G), Infinity);
+    weakOrder(itemsOf(def, c), ok, weak).forEach(function (x) { if (!before || weak[x.key][2] < t) h.take(x, true); });
+    return h.chosen.length;
   }
   function openGame(id, app, t, stage) {
     var def = registry[id];
