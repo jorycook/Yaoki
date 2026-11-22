@@ -20,6 +20,15 @@ a{color:#2F4FD0;text-decoration:none}
 a:hover{color:#1B2440}
 rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-stamp{0%{opacity:0;transform:scale(1.8) rotate(-20deg)}55%{opacity:1;transform:scale(.92) rotate(-9deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
+@keyframes yk-m-breathe{from{transform:none}to{transform:scale(1.008,1.022)}}
+@keyframes yk-m-blink{0%,94%,100%{transform:none}96.5%{transform:scaleY(.1)}}
+@keyframes yk-m-hop{0%{transform:none}15%{transform:scale(1.05,.92)}45%{transform:translateY(-18px) scale(.97,1.04)}75%{transform:scale(1.06,.9)}100%{transform:none}}
+@keyframes yk-m-press{0%{opacity:0;scale:1.8}55%{opacity:1;scale:.92}100%{opacity:1;scale:1}}
+@keyframes yk-m-dot{0%{opacity:0;transform:translateY(0) scale(.4)}35%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(1)}}
+@keyframes yk-m-rise{0%{opacity:0;transform:translateY(56px)}60%{opacity:1;transform:translateY(-4px)}100%{opacity:1;transform:none}}
+html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]){transform-origin:50% 94%;animation:yk-m-breathe 2.2s ease-in-out infinite alternate}
+html:not(.yk-still) svg[aria-label^="Yaoki"]:not([data-yk-live]) circle{transform-origin:50px 42px;animation:yk-m-blink 4.6s linear infinite}
+.yk-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
@@ -35,7 +44,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0">
 <sc-if value="{{ !early }}" hint-placeholder-val="{{ true }}">
-<div style="font-size: 12px; font-weight: 800; color: #2F4FD0; line-height: 17px"><span lang="ja">今日の見開き</span>　TODAY'S SPREAD</div>
+<div style="font-size: 12px; font-weight: 800; color: #2F4FD0; line-height: 17px"><span lang="ja">{{ when.ja }}</span>　{{ when.en }}</div>
 </sc-if>
 <sc-if value="{{ early }}" hint-placeholder-val="{{ false }}">
 <div style="align-self: flex-start; padding: 2px 8px; border-radius: 8px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 17px"><span lang="ja" style="font-weight: 800">先取り</span>　{{ earlyNote }}</div>
@@ -58,18 +67,18 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-if>
 </div>
 <sc-if value="{{ big.done }}" hint-placeholder-val="{{ false }}">
-<div lang="ja" role="img" aria-label="Done" style="width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #E2452B; color: #C7361E; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: absolute; top: 12px; right: 12px; transform: rotate(-9deg)">済</div>
+<div role="img" aria-label="Done" style="width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #E2452B; color: #C7361E; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: absolute; top: 12px; right: 12px; transform: rotate(-9deg); animation: {{ big.anim }}"><span lang="ja">済</span></div>
 </sc-if>
 </a>
 <sc-if value="{{ big.hasPills }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; gap: 6px">
 <sc-for list="{{ big.pills }}" as="p" hint-placeholder-count="3">
-<div style="height: 32px; box-sizing: border-box; border-radius: 10px; font-size: 12px; flex: 1 1 auto; padding: 0 6px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; border: {{ p.border }}; background: {{ p.bg }}; color: {{ p.color }}; font-weight: {{ p.weight }}"><sc-if value="{{ p.tick }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg></sc-if><span lang="ja">{{ p.ja }}</span> {{ p.en }}</div>
+<div aria-current="{{ p.cur }}" style="height: 32px; box-sizing: border-box; border-radius: 10px; font-size: 12px; flex: 1 1 auto; padding: 0 6px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; border: {{ p.border }}; background: {{ p.bg }}; color: {{ p.color }}; font-weight: {{ p.weight }}"><sc-if value="{{ p.tick }}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg></sc-if><span lang="ja">{{ p.ja }}</span> {{ p.en }}<sc-if value="{{ p.st.done }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">, done</span></sc-if><sc-if value="{{ p.st.now }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">, now</span></sc-if><sc-if value="{{ p.st.todo }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">, to do</span></sc-if></div>
 </sc-for>
 </div>
 </sc-if>
 <sc-if value="{{ big.btn }}" hint-placeholder-val="{{ true }}">
-<a href="{{ big.btn.href }}" onClick="{{ big.btn.tap }}" style="height: 48px; border-radius: 14px; border: 2px solid #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap; background: {{ big.btn.bg }}; box-shadow: {{ big.btn.shadow }}"><span lang="ja">{{ big.btn.ja }}</span>　{{ big.btn.en }}</a>
+<a href="{{ big.btn.href }}" onClick="{{ big.btn.tap }}" data-press="1" style="height: 48px; border-radius: 14px; border: 2px solid #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap; background: {{ big.btn.bg }}; box-shadow: {{ big.btn.shadow }}"><span lang="ja">{{ big.btn.ja }}</span>　{{ big.btn.en }}</a>
 </sc-if>
 </div>
 </sc-if>
@@ -85,7 +94,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-if>
 </div>
 <sc-if value="{{ r.done }}" hint-placeholder-val="{{ false }}">
-<div lang="ja" aria-hidden="true" style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #E2452B; color: #C7361E; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transform: {{ r.rot }}">済</div>
+<div lang="ja" aria-hidden="true" style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #E2452B; color: #C7361E; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transform: {{ r.rot }}; animation: {{ r.anim }}">済</div>
 </sc-if>
 <sc-if value="{{ r.next }}" hint-placeholder-val="{{ false }}">
 <div aria-hidden="true" style="width: 32px; height: 32px; box-sizing: border-box; border-radius: 50%; background: #2F4FD0; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></div>
@@ -103,27 +112,51 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 </sc-if>
 
+<sc-if value="{{ week }}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="{{ week.aria }}" style="margin-top: 14px; padding: 12px 14px 14px; border-radius: 20px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0">
+<div style="font-size: 12px; font-weight: 700; color: #5A6382; line-height: 17px"><span lang="ja">{{ week.ja }}</span>　{{ week.en }}</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ week.cells }}" as="c" hint-placeholder-count="7">
+<div lang="ja" style="height: 38px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; border-radius: {{ c.radius }}; border: {{ c.border }}; background: {{ c.bg }}; color: {{ c.ink }}; transform: {{ c.rot }}">{{ c.mark }}</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
 <div style="flex-grow: 1; min-height: 10px"></div>
+<sc-if value="{{ nbAlone }}" hint-placeholder-val="{{ false }}">
+<a href="Notebook.dc.html" onClick="{{ nb.tap }}" aria-label="{{ nb.aria }}" style="align-self: flex-start; height: 44px; margin-bottom: 6px; display: flex; align-items: center; font-size: 13px; font-weight: 800; color: #C7361E; white-space: nowrap; flex-shrink: 0">{{ nb.line }}</a>
+</sc-if>
 <sc-if value="{{ open }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #FDEBE6; flex-shrink: 0">
 <div lang="ja" style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; border: 2.5px dashed #C7361E; color: #C7361E; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0" aria-hidden="true">済</div>
-<div style="font-size: 13px; font-weight: 700; line-height: 1.45">{{ footNote }}</div>
+<div style="font-size: 13px; font-weight: 700; line-height: 1.45">{{ footNote }}<sc-if value="{{ nbFoot }}" hint-placeholder-val="{{ false }}"><a href="Notebook.dc.html" onClick="{{ nb.tap }}" aria-label="{{ nb.aria }}" style="min-height: 44px; margin: -6px 0 -6px; display: flex; align-items: center; font-weight: 800; line-height: 1.3; color: #C7361E">{{ nb.line }}</a></sc-if></div>
 </div>
 </sc-if>
 <sc-if value="{{ onward }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 10px; flex-shrink: 0">
 <div style="font-size: 13px; font-weight: 700; line-height: 1.45; color: #5A6382">{{ onward.note }}</div>
-<a href="{{ onward.href }}" onClick="{{ onward.tap }}" style="height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap"><span lang="ja">{{ onward.ja }}</span>　{{ onward.en }}</a>
+<a href="{{ onward.href }}" onClick="{{ onward.tap }}" data-press="1" style="height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap"><span lang="ja">{{ onward.ja }}</span>　{{ onward.en }}</a>
 </div>
 </sc-if>
 <sc-if value="{{ allDone }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; flex-shrink: 0">
-<div lang="ja" style="width: 50px; height: 50px; box-sizing: border-box; border-radius: 50%; border: 3px solid #E2452B; color: #C7361E; font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; animation: yk-stamp 500ms ease-out both" aria-hidden="true">済</div>
+<div style="height: 60px; flex-shrink: 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; gap: 10px">
+<div style="display: flex; animation: {{ cameo.rise }}"><svg viewBox="0 0 100 100" width="48" height="48" role="img" aria-label="Yaoki, glad the day is done" style="flex-shrink: 0; overflow: visible"><g style="transform-origin: 50px 94px; animation: {{ cameo.hop }}"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M41 54c5 5 13 5 18 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></g></svg></div>
+<a href="Games.dc.html" onClick="{{ cameo.play }}" data-press="1" style="height: 44px; box-sizing: border-box; margin-bottom: 4px; padding: 0 16px; border-radius: 22px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-size: 14px; font-weight: 800; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0; animation: {{ cameo.rise2 }}"><span lang="ja">ひと息</span>　A one-minute game</a>
+</div>
+<div style="position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; flex-shrink: 0">
+<sc-if value="{{ burst }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="90" height="90" viewBox="-45 -45 90 90" style="position: absolute; left: -6px; top: -8px; overflow: visible; pointer-events: none"><g><circle cy="-30" r="3" fill="#C7361E" style="animation: yk-m-dot 320ms ease-out 250ms both"/></g><g transform="rotate(60)"><circle cy="-30" r="2.5" fill="#E2452B" style="animation: yk-m-dot 320ms ease-out 270ms both"/></g><g transform="rotate(120)"><circle cy="-30" r="3" fill="#C7361E" style="animation: yk-m-dot 320ms ease-out 250ms both"/></g><g transform="rotate(180)"><circle cy="-30" r="2.5" fill="#E2452B" style="animation: yk-m-dot 320ms ease-out 270ms both"/></g><g transform="rotate(240)"><circle cy="-30" r="3" fill="#C7361E" style="animation: yk-m-dot 320ms ease-out 250ms both"/></g><g transform="rotate(300)"><circle cy="-30" r="2.5" fill="#E2452B" style="animation: yk-m-dot 320ms ease-out 270ms both"/></g></svg></sc-if>
+<div lang="ja" style="width: 50px; height: 50px; box-sizing: border-box; border-radius: 50%; border: 3px solid #E2452B; color: #C7361E; font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; animation: {{ doneStamp }}" aria-hidden="true">済</div>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
 <div lang="ja" style="font-size: 16px; font-weight: 800">{{ v.dow }}日目 完了！</div>
+<sc-if value="{{ !nbDone }}" hint-placeholder-val="{{ true }}">
 <div style="font-size: 12px; font-weight: 500; color: #5A6382">Day {{ v.dow }} is stamped on your card.</div>
+</sc-if>
+<sc-if value="{{ nbDone }}" hint-placeholder-val="{{ false }}">
+<a href="Notebook.dc.html" onClick="{{ nb.tap }}" aria-label="{{ nb.aria }}" style="min-height: 44px; margin: -6px 0 -6px; display: flex; align-items: center; font-size: 12px; font-weight: 800; line-height: 1.4; color: #C7361E">{{ nb.short }}</a>
+</sc-if>
 </div>
-<a href="Main.dc.html" onClick="{{ toMain }}" style="height: 46px; padding: 0 14px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 14px; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0"><span lang="ja">もどる</span>　Back</a>
+<a href="Main.dc.html" onClick="{{ toMain }}" data-press="1" style="height: 46px; padding: 0 14px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 14px; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0"><span lang="ja">もどる</span>　Back</a>
 </div>
 </sc-if>
 
@@ -131,6 +164,12 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
+constructor(props) {
+super(props);
+/* the Shell's once-only moments (fx, SPEC 5 M3 and M4): a part just finished (rose: { d, keys }) and the day just
+   done (day). Taken once, here, so that a re-render or a later visit never plays them again; null on the canvas */
+this.fx = window.ykGames ? window.ykGames.take('Today', ((props && props.app) || {}).fx) : null;
+}
 renderVals() {
 const N = window.ykN1;
 const app = this.props.app || {};
@@ -143,6 +182,11 @@ v.kanji = v.kanji.filter(Boolean);
 v.words = v.words.filter(Boolean);
 const p = v.p || {};
 const g = p.g || 0;
+/* M3: the 済 of a part just finished on this day presses in; M4: the day just done bursts, and Yaoki rises */
+const fx = this.fx || {};
+const rose = fx.rose && fx.rose.d === v.d && Array.isArray(fx.rose.keys) ? fx.rose.keys : [];
+const press = (key) => (rose.indexOf(key) >= 0 ? 'yk-m-press 450ms ease-out 200ms both' : 'none');
+const burst = !!fx.day && fx.day === v.d;
 const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
 const KLEE = "'Klee One', 'Hiragino Mincho ProN', serif";
 const ROUND = 'inherit';
@@ -178,12 +222,31 @@ if (v.grammar) parts.push({ key: 'g', done: g >= 3 });
 if (v.kanji.length || v.words.length) parts.push({ key: 'k', done: p.k >= 1 });
 if (v.reading) parts.push({ key: 'r', done: p.r >= 1 });
 if (v.listening) parts.push({ key: 'l', done: p.l >= 1 });
-} else parts.push({ key: v.kind === 'test' ? 't' : 'v', done: v.kind === 'test' ? p.t >= 1 : p.v >= 1 });
+} else {
+parts.push({ key: v.kind === 'test' ? 't' : 'v', done: v.kind === 'test' ? p.t >= 1 : p.v >= 1 });
+/* a review day of a new plan holds a reading and a listening item again (journey-1), and is stamped with all three */
+if (v.kind === 'review' && v.reading) parts.push({ key: 'r', done: p.r >= 1 });
+if (v.kind === 'review' && v.listening) parts.push({ key: 'l', done: p.l >= 1 });
+}
 const firstOpen = parts.filter((x) => !x.done)[0];
 const nextKey = firstOpen ? firstOpen.key : '';
 const isDone = (key) => parts.some((x) => x.key === key && x.done);
-/* mistakes due in the notebook (shown on a review day) */
-const due = (app.mistakes || []).filter((m) => m && typeof m.src === 'string' && N.item(m.src) && N.due(m)).length;
+/* mistakes due in the notebook, counted as the notebook and its tab count them (one the bank cannot rebuild is left
+   out; one whose date cannot be read is due), and about how long they take, by the notebook's own estimates */
+const MIN_AREA = { v: 0.5, g: 0.75, r: 2.5, l: 1 };
+const MIN_KIND = { passage: 2.5, pair: 2.5, mid: 2.5, info: 2.5, task: 1.5, point: 1.5, gist: 1.5 };
+let due = 0;
+let dueMin = 0;
+(Array.isArray(app.mistakes) ? app.mistakes : []).forEach((m) => {
+const q = m && typeof m.src === 'string' && !m.cleared ? N.item(m.src) : null;
+if (!q) return;
+let now = true;
+try { now = N.due(m); } catch (e) { now = true; }
+if (!now) return;
+due += 1;
+dueMin += MIN_KIND[q.kind] || MIN_AREA[q.area] || 0.75;
+});
+dueMin = Math.max(1, Math.ceil(dueMin));
 
 /* the big card: grammar with its steps, or the week test, or the mixed review */
 let big = null;
@@ -199,10 +262,13 @@ big = {
 icon: '文', iconBg: '#E8ECFB', iconColor: '#2F4FD0',
 lj: '文法', le: 'Grammar · 3 patterns',
 main: N.titleOf(v.gi), sub: '',
-href: 'Teach.dc.html', tap: nav('Teach'), aria: 'Grammar: ' + N.titleOf(v.gi) + '. Open the teach page' + (g >= 3 ? '. Done' : ''),
-done: g >= 3, padR: g >= 3 ? '30px' : '0',
+/* the name says it in English only: the lesson's patterns are the heading above, in Japanese (a11y-6) */
+href: 'Teach.dc.html', tap: nav('Teach'), aria: 'Grammar: 3 patterns. Open the teach page' + (g >= 3 ? '. Done' : nextKey === 'g' ? ', next' : ''),
+done: g >= 3, padR: g >= 3 ? '30px' : '0', anim: press('g'),
 hasPills: true,
-pills: states.map((st, n) => Object.assign({ ja: STEPS[n][0], en: STEPS[n][1] }, look[st])),
+/* each step's state in words for a screen reader too (the colours and the ○ show it on screen), the current one
+   marked as such (a11y-13) */
+pills: states.map((st, n) => Object.assign({ ja: STEPS[n][0], en: STEPS[n][1], st: { [st]: true }, cur: st === 'now' ? 'step' : 'false' }, look[st])),
 btn: b ? { ja: b.ja, en: b.en, href: b.to + '.dc.html', tap: nav(b.to), bg: b.bg, shadow: b.shadow } : null,
 };
 big.parts = pieces(big.main);
@@ -219,8 +285,8 @@ lj: test ? '週テスト' : '総復習', le: (test ? 'Week test · ' : 'Mixed re
 main: covers(qs),
 sub: res && res.of ? 'Your score: ' + res.score + ' of ' + res.of : '',
 href: 'WeekTest.dc.html', tap: nav('WeekTest'),
-aria: (test ? 'Week test, ' : 'Mixed review, ') + qCount(qs.length) + (done ? '. Done' : ''),
-done, padR: done ? '30px' : '0',
+aria: (test ? 'Week test, ' : 'Mixed review, ') + qCount(qs.length) + (done ? '. Done' : nextKey === (test ? 't' : 'v') ? ', next' : ''),
+done, padR: done ? '30px' : '0', anim: press(test ? 't' : 'v'),
 hasPills: false, pills: [],
 btn: done ? null : { ja: 'はじめる', en: test ? 'Start the week test' : 'Start the mixed review', href: 'WeekTest.dc.html', tap: nav('WeekTest'), bg: '#2F4FD0', shadow: '0 3px 0 #1B2440' },
 };
@@ -235,10 +301,11 @@ const done = !!key && isDone(key);
 const next = !!key ? nextKey === key : !!lead;
 rows.push(Object.assign({
 font: ROUND, size: '16px', weight: 800, spacing: 'normal', mainEn: '', sub: '',
-done, next, idle: !done && !next, rot: 'rotate(' + ROT[n % 4] + 'deg)',
-}, edge(next), o, { aria: o.aria + (done ? '. Done' : '') }));
+done, next, idle: !done && !next, rot: 'rotate(' + ROT[n % 4] + 'deg)', anim: key ? press(key) : 'none',
+}, edge(next), o, { aria: o.aria + (done ? '. Done' : next ? ', next' : '') }));
 };
-if (v.kind === 'study') {
+/* a study day's parts; a review day's reading and listening (journey-1) come as a study day's do */
+if (v.kind !== 'test') {
 if (v.kanji.length || v.words.length) {
 const K = v.kanji.length, W = v.words.length;
 const counts = [];
@@ -266,11 +333,13 @@ if (v.reading) {
 const r = v.reading.item || {};
 const RK = { mid: 'mid passage', info: 'information', pair: 'two texts' };
 const rk = RK[v.reading.kind] || '';
+/* a review day's item comes back from an earlier day (again) */
+const again = !!v.reading.again;
 row({
 icon: '読', iconBg: '#FFF4D6', iconColor: '#1B2440',
-lj: '読解', le: rk ? 'Reading · ' + rk : 'Reading',
+lj: '読解', le: (again ? 'Reading again' : 'Reading') + (rk ? ' · ' + rk : ''),
 main: rk ? r.type || r.skill : r.skill, sub: r.en,
-href: 'Reading.dc.html', tap: nav('Reading'), aria: 'Reading: ' + (rk ? rk + ', ' : '') + r.en,
+href: 'Reading.dc.html', tap: nav('Reading'), aria: 'Reading: ' + (rk ? rk + ', ' : '') + r.en + (again ? ' (from an earlier day)' : ''),
 }, 'r', rows.length + 1);
 }
 if (v.listening) {
@@ -278,36 +347,78 @@ if (v.listening) {
 const LJ = { quick: '即時応答', task: '課題理解', point: 'ポイント理解', gist: '概要理解' };
 const LE = { quick: 'Quick response', task: 'Task', point: 'Key point', gist: 'Main idea' };
 const lt = (v.listening.item || {}).type || LJ[v.listening.kind] || '即時応答';
+const again = !!v.listening.again;
 row({
 icon: '聴', iconBg: '#E0F3EF', iconColor: '#0B7A6B',
-lj: '聴解', le: 'Listening',
+lj: '聴解', le: again ? 'Listening again' : 'Listening',
 main: lt, mainEn: LE[v.listening.kind] || 'Quick response', weight: 800,
-href: 'Listening.dc.html', tap: nav('Listening'), aria: 'Listening: ' + (LE[v.listening.kind] || 'quick response').toLowerCase(),
+href: 'Listening.dc.html', tap: nav('Listening'), aria: 'Listening: ' + (LE[v.listening.kind] || 'quick response').toLowerCase() + (again ? ', from an earlier day' : ''),
 }, 'l', rows.length + 1);
 }
-} else if (v.kind === 'review') {
+}
+if (v.kind === 'review') {
 /* the notebook is not a part of the day: never stamped; outlined once the review is done and mistakes are due */
 row({
 icon: '帳', iconBg: '#FDEBE6', iconColor: '#C7361E',
 lj: '間違いノート', le: 'Notebook',
 main: due ? due + (due === 1 ? ' mistake' : ' mistakes') + ' due today' : 'Nothing due today', font: ROUND, size: '15px',
 href: 'Notebook.dc.html', tap: nav('Notebook'), aria: 'Notebook: ' + (due ? due + ' due today' : 'nothing due today'),
-}, '', 1, !nextKey && due > 0);
+}, '', rows.length + 1, !nextKey && due > 0);
 }
 
 const dayDone = N.done(plan.days[i]);
 const t = N.today();
 const early = v.d > t;
+/* a day before today says so (design-20); a day ahead has the 先取り note instead */
+const ago = v.d < t ? N.diff(v.d, t) : 0;
+const when = ago === 1 ? { ja: '昨日の見開き', en: "YESTERDAY'S SPREAD" } : ago > 1 ? { ja: ago + '日前の見開き', en: ago + ' DAYS AGO' } : { ja: '今日の見開き', en: "TODAY'S SPREAD" };
 const n = parts.length;
+const left = parts.filter((x) => !x.done).length;
 /* a week with nothing new has a mixed review for its test (as in N.testFor) */
-const mixedTest = v.kind === 'test' && N.weekTest(plan, v.wk).length < 6;
+const mixedTest = v.kind === 'test' && N.weekMixed(plan, v.wk);
+/* what else a review day holds, from earlier days (journey-1) */
+const again = v.kind !== 'review' ? '' : v.reading && v.listening ? ', a reading and a listening item from earlier days' : v.reading ? ', a reading from an earlier day' : v.listening ? ', a listening item from an earlier day' : '';
 let hint = '';
 if (v.kind === 'test') hint = dayDone ? 'The week test is done. Open it to see how it went.' : mixedTest ? 'A mixed review of what you have learned, in one test.' : 'The kanji, words and grammar of this week, in one test.';
-else if (v.kind === 'review') hint = !dayDone ? 'No new lessons on this day: a mixed review, with questions from N2 to N4, then your notebook.' : due ? 'The review is done. Clear what is due in your notebook.' : 'The review is done, and nothing is due in your notebook.';
+else if (v.kind === 'review') hint = !dayDone ? 'No new lessons on this day: a mixed review with questions from N2 to N4' + again + ', then your notebook.' : due ? 'The review is done. Clear what is due in your notebook.' : 'The review is done, and nothing is due in your notebook.';
 else if (!n) hint = '';
 else if (dayDone) hint = 'Every part is done. Open a card to go over it again.';
 else if (n === 1) hint = 'One part on this day. Tap the card to begin.';
-else hint = 'Work down the cards. The outlined one is next.';
+/* the order says which is next, for a screen reader too (each card's name ends ", next"); the outline shows it */
+else hint = 'Work down from the top: the next card is outlined.';
+
+/* journey-4: the mistakes due, in a slim line to the notebook (a review day has its notebook card instead): in the
+   stamp note while the day is open, in the 完了 card once it is done, above the way on from an empty day */
+const nb = due && v.kind !== 'review'
+? { line: due + ' due in your notebook · about ' + dueMin + ' min ›', short: due + ' due in your notebook ›', aria: 'Notebook: ' + due + ' due, about ' + dueMin + (dueMin === 1 ? ' minute' : ' minutes'), tap: nav('Notebook') }
+: null;
+
+/* design-20: a day with room to spare (a test day, an empty day, a review day of an older plan with nothing else)
+   shows its week's stamp card, with the slot this day fills */
+let week = null;
+if (v.kind === 'test' || v.empty || (v.kind === 'review' && !v.reading && !v.listening)) {
+const from = (v.wk - 1) * 7;
+const WROT = [-9, 6, -4, 8, -6, 5, -10];
+const cells = [];
+let stamped = 0;
+plan.days.slice(from, from + 7).forEach((x, j) => {
+const d = N.done(x);
+if (d) stamped += 1;
+const mark = x.t === 1 ? '試' : x.t === 2 ? '復' : String(j + 1);
+let c = { mark, border: '2.5px solid #DDE1EC', bg: 'transparent', ink: '#5A6382', rot: 'none' };
+if (d) c = { mark: '済', border: '2.5px solid #E2452B', bg: '#FFFFFF', ink: '#C7361E', rot: 'rotate(' + WROT[j] + 'deg)' };
+else if (from + j === i) c = { mark, border: '2.5px dashed #2F4FD0', bg: '#E8ECFB', ink: '#2F4FD0', rot: 'none' };
+else if (N.empty(x)) c = { mark, border: '2.5px dashed #C9D0E3', bg: 'transparent', ink: '#5A6382', rot: 'none' };
+else if (x.t === 1) c = { mark, border: '2.5px solid #1B2440', bg: '#F2B43A', ink: '#1B2440', rot: 'none' };
+else if (x.t === 2) c = { mark, border: '2.5px solid #F2B43A', bg: '#FFF4D6', ink: '#1B2440', rot: 'none' };
+cells.push(Object.assign({ radius: x.t === 1 ? '12px' : '50%' }, c));
+});
+week = {
+ja: '第' + v.wk + '週のスタンプ', en: 'Week ' + v.wk + ': ' + stamped + ' of ' + cells.length + ' stamped',
+cells,
+aria: 'Week ' + v.wk + "'s stamp card: " + stamped + ' of ' + cells.length + ' days stamped. This is day ' + v.dow + (dayDone ? ', stamped' : ''),
+};
+}
 
 /* a day the plan was made again around keeps nothing (N.empty): view() calls it 予定なし, as the path does */
 const title = v.title;
@@ -344,21 +455,59 @@ go(to);
 : { note: 'Nothing is left to do on the path.', ja: 'もどる', en: 'Back to the path', href: 'Main.dc.html', tap: nav('Main') };
 }
 
-const what = v.kind === 'test' ? 'the week test' : v.kind === 'review' ? 'the mixed review' : n === 1 ? 'this part' : n === 2 ? 'both parts' : 'all ' + NUM[n] + ' parts';
+/* the stamp note counts the parts done (design-4); "the mixed review" only when it is the day's one part. With the
+   notebook's line under it, it keeps to one line */
+const open = !dayDone && !v.empty;
+const nbFoot = !!nb && open;
+const what = v.kind === 'test' ? 'the week test' : n === 1 ? (v.kind === 'review' ? 'the mixed review' : 'this part') : n === 2 ? 'both parts' : 'all ' + NUM[n] + ' parts';
+const doneN = n - left;
+let footNote = 'Finish ' + what + ' to stamp day ' + v.dow + (nbFoot ? '.' : ' on your card.');
+if (n > 1 && doneN > 0 && left > 0) {
+footNote = nbFoot
+? doneN + ' of ' + n + ' done: ' + (left === 1 ? 'one more' : NUM[left] + ' more') + ' to stamp day ' + v.dow + '.'
+: doneN + ' of ' + n + ' done. Finish ' + (left === 1 ? 'the last one' : 'the other ' + NUM[left]) + ' to stamp day ' + v.dow + ' on your card.';
+}
+/* M4: on the day just done, ink dots burst from the 済 and Yaoki rises from behind the card and hops, with ひと息, a
+   one-minute game; on a later visit they are there, still */
+const cameo = {
+rise: burst ? 'yk-m-rise 420ms cubic-bezier(.2,.8,.2,1) 500ms both' : 'none',
+rise2: burst ? 'yk-m-rise 420ms cubic-bezier(.2,.8,.2,1) 580ms both' : 'none',
+hop: burst ? 'yk-m-hop 900ms ease-out 950ms both' : 'none',
+/* the round the games suggest (ykGames.pick), straight into Round; the hub when no game is open yet. On the canvas
+   the link opens the hub's board */
+play: (e) => {
+const G = window.ykGames;
+const go = this.props.go;
+if (!G || !go) return;
+e.preventDefault();
+let req = null;
+try { req = G.pick(this.props.app || {}, N.today()); } catch (err) { req = null; }
+if (!(req && G.play(this.props, req, 'Today'))) go('Games');
+},
+};
 return {
 v,
 early,
 earlyNote: 'Opened early. It is planned for ' + N.fmt.short(v.d) + '.',
+when,
 titleSize,
 titleParts,
 hint,
 big,
 rows,
 empty: v.empty,
+week,
 onward,
 allDone: dayDone,
-open: !dayDone && !v.empty,
-footNote: 'Finish ' + what + ' to stamp day ' + v.dow + ' on your card.',
+open,
+footNote,
+nb,
+nbFoot,
+nbDone: !!nb && dayDone,
+nbAlone: !!nb && !!onward,
+burst,
+doneStamp: burst ? 'yk-stamp 500ms ease-out both' : 'none',
+cameo,
 toMain: nav('Main'),
 };
 }

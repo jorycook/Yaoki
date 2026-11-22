@@ -22,6 +22,10 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-stamp{0%{opacity:0;transform:scale(1.8) rotate(-20deg)}55%{opacity:1;transform:scale(.92) rotate(-9deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes yk-fade{from{opacity:0}to{opacity:1}}
+@keyframes yk-m-leg{to{stroke-dashoffset:0}}
+@keyframes yk-m-grow{from{transform:scaleX(0)}to{transform:none}}
+@keyframes yk-m-press{0%{opacity:0;scale:1.8}55%{opacity:1;scale:.92}100%{opacity:1;scale:1}}
+.yk-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
@@ -57,9 +61,11 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="width: 26px; height: 26px; border-radius: 8px; background: #E8ECFB; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></div>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
 <div lang="ja" style="font-size: 14px; font-weight: 800">制限時間</div>
-<div style="font-size: 11px; font-weight: 500; color: #5A6382">About a minute a question</div>
+<div style="font-size: 11px; font-weight: 500; color: #5A6382">{{ timeSub }}</div>
 </div>
-<div style="font-size: 14px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums">{{ timeAllowed }}</div>
+<sc-if value="{{ timeX }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="padding: 2px 7px; border-radius: 8px; background: #E8ECFB; color: #2F4FD0; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0">{{ timeX }}</div></sc-if>
+<sc-if value="{{ timed }}" hint-placeholder-val="{{ true }}"><div style="font-size: 14px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums">{{ timeAllowed }}</div></sc-if>
+<sc-if value="{{ !timed }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="font-size: 14px; font-weight: 800; white-space: nowrap">なし</div></sc-if>
 </div>
 </div>
 
@@ -77,7 +83,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ hasLast }}" hint-placeholder-val="{{ false }}">
 <div style="margin-bottom: 12px; padding: 10px 12px; border-radius: 14px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45; flex-shrink: 0"><span lang="ja" style="font-weight: 800">前回</span>　{{ lastLine }}</div>
 </sc-if>
-<button onClick="{{ begin }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">{{ startJa }}</span>　{{ startEn }}</button>
+<button onClick="{{ begin }}" data-press="1" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">{{ startJa }}</span>　{{ startEn }}</button>
 </sc-if>
 
 <sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
@@ -90,7 +96,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 <div role="progressbar" aria-label="{{ barLabel }}" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ place }}" style="height: 8px; border-radius: 4px; background: #DDE1EC; overflow: hidden"><div style="height: 8px; border-radius: 4px; background: #2F4FD0; width: {{ barW }}"></div></div>
 </div>
-<div role="timer" aria-label="{{ clockAria }}" style="display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border-radius: 16px; background: #FFFFFF; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; border: 2px solid {{ clockEdge }}; color: {{ clockInk }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>{{ clock }}</div>
+<div role="timer" aria-label="{{ clockAria }}" style="display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border-radius: 16px; background: #FFFFFF; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; border: 2px solid {{ clockEdge }}; color: {{ clockInk }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><sc-if value="{{ clockX }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="font-size: 11px">{{ clockX }}</span></sc-if>{{ clock }}</div>
 </div>
 
 <div style="margin-top: 14px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; flex-shrink: 0"><sc-if value="{{ q.review }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="padding: 2px 7px; border-radius: 8px; background: #FFF4D6; color: #1B2440; white-space: nowrap; flex-shrink: 0">{{ q.level }}</span></sc-if><span lang="ja" style="color: #2F4FD0; white-space: nowrap">{{ q.type }}</span><span style="color: #5A6382; min-width: 0">{{ q.ask }}</span></div>
@@ -98,20 +104,21 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <sc-if value="{{ q.big }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top: 10px; padding: 20px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; justify-content: center; flex-shrink: 0">
+<sc-if value="{{ q.note }}" hint-placeholder-val="{{ false }}"><div class="yk-sr">A kanji reading question: a screen reader will say the reading.</div></sc-if>
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; line-height: 1.25; text-align: center; font-size: {{ q.bigSize }}; border-bottom: {{ q.bigLine }}">{{ q.word }}</div>
 </div>
 </sc-if>
 <sc-if value="{{ !q.big }}" hint-placeholder-val="{{ false }}">
-<div lang="ja" style="margin-top: 10px; padding: 12px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 1.9; flex-shrink: 0"><sc-for list="{{ q.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-bottom: {{ g.line }}; white-space: {{ g.ws }}">{{ g.t }}</span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" style="white-space: nowrap">（　　）</span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
+<div lang="ja" style="margin-top: 10px; padding: 12px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 1.9; flex-shrink: 0"><sc-for list="{{ q.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-bottom: {{ g.line }}; white-space: {{ g.ws }}"><sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">下線部：</span></sc-if>{{ g.t }}<sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">（下線ここまで）</span></sc-if></span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" lang="en" style="white-space: nowrap">（　　）</span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
 </sc-if>
 
 <div lang="ja" style="margin-top: 14px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 50px; padding: 6px 14px; border-radius: 14px; display: flex; align-items: center; gap: 10px; text-align: left; line-height: 1.45; font-size: {{ optSize }}; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="font-size: 12px; font-weight: 800; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span style="min-width: 0">{{ o.label }}</span></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" data-press="1" style="min-height: 50px; padding: 6px 14px; border-radius: 14px; display: flex; align-items: center; gap: 10px; text-align: left; line-height: 1.45; font-size: {{ optSize }}; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="font-size: 12px; font-weight: 800; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span style="min-width: 0">{{ o.label }}</span></button>
 </sc-for>
 </div>
 <div style="flex-grow: 1; min-height: 10px"></div>
-<button disabled="{{ noPick }}" onClick="{{ next }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}; cursor: {{ ck.cursor }}"><span lang="ja">{{ nextJa }}</span>　{{ nextEn }}</button>
+<button disabled="{{ noPick }}" onClick="{{ next }}" data-press="1" style="height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}; cursor: {{ ck.cursor }}"><span lang="ja">{{ nextJa }}</span>　{{ nextEn }}</button>
 </sc-if>
 
 <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
@@ -122,21 +129,23 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 
 <div style="position: relative; margin-top: 6px; flex-grow: 1; min-height: 0; display: flex; flex-direction: column">
-<div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; display: flex; flex-direction: column">
+<div onClick="{{ skip }}" style="flex-grow: 1; min-height: 0; overflow-y: auto; padding-bottom: 16px; display: flex; flex-direction: column">
 
 <div style="display: flex; align-items: center; gap: 12px; flex-shrink: 0">
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
 <div style="font-size: 12px; font-weight: 700; color: #5A6382"><span lang="ja">正解数</span>　Correct answers</div>
 <div style="display: flex; align-items: baseline; gap: 6px"><h1 style="margin: 0; font-size: 56px; font-weight: 800; line-height: 1.05">{{ score }}</h1><div style="font-size: 20px; font-weight: 700; color: #5A6382">/ {{ of }}</div></div>
-<div style="font-size: 12px; font-weight: 500; line-height: 1.5; color: {{ usedInk }}">{{ used }}</div>
+<div style="font-size: 12px; font-weight: 500; line-height: 1.5; color: {{ usedInk }}">{{ used }}<sc-if value="{{ usedX }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ usedX }}</span></sc-if>{{ usedTail }}</div>
 </div>
-<div role="img" aria-label="{{ stamp.aria }}" style="width: 124px; height: 124px; box-sizing: border-box; border-radius: 50%; border: 4px solid #E2452B; padding: 5px; transform: rotate(-9deg); animation: yk-stamp 550ms ease-out 150ms both; flex-shrink: 0; display: flex">
+<div role="img" aria-label="{{ stamp.aria }}" style="position: relative; width: 124px; height: 124px; box-sizing: border-box; border-radius: 50%; border: 4px solid #E2452B; padding: 5px; transform: rotate(-9deg); animation: yk-stamp 550ms ease-out 150ms both; flex-shrink: 0; display: flex; margin: {{ hanaRoom }}">
 <div lang="ja" style="flex-grow: 1; border-radius: 50%; border: 2px solid #E2452B; color: #C7361E; font-size: 17px; font-weight: 800; line-height: 1.35; display: flex; flex-direction: column; align-items: center; justify-content: center"><div>{{ stamp.a }}</div><div>{{ stamp.b }}</div></div>
+<sc-if value="{{ hana }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="124" height="124" viewBox="-62 -62 124 124" style="position: absolute; left: -4px; top: -4px; overflow: visible; pointer-events: none"><path d="M0 -64A16.56 16.56 0 0 1 32 -55.43A16.56 16.56 0 0 1 55.43 -32A16.56 16.56 0 0 1 64 0A16.56 16.56 0 0 1 55.43 32A16.56 16.56 0 0 1 32 55.43A16.56 16.56 0 0 1 0 64A16.56 16.56 0 0 1 -32 55.43A16.56 16.56 0 0 1 -55.43 32A16.56 16.56 0 0 1 -64 0A16.56 16.56 0 0 1 -55.43 -32A16.56 16.56 0 0 1 -32 -55.43A16.56 16.56 0 0 1 0 -64Z" fill="none" stroke="#C7361E" stroke-width="3" stroke-linejoin="round" style="stroke-dasharray: 630; stroke-dashoffset: 630; animation: yk-m-leg 700ms ease-out 750ms forwards"/></svg></sc-if>
 </div>
 </div>
 
-<div style="margin-top: 14px; padding: 10px 14px; border-radius: 16px; background: #FDEBE6; display: flex; align-items: center; gap: 10px; flex-shrink: 0">
-<div aria-hidden="true" style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #C7361E; color: #C7361E; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-8deg); flex-shrink: 0">済</div>
+<div style="margin-top: 14px; padding: 10px 14px; border-radius: 16px; background: #FDEBE6; display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: {{ card.wrap }}">
+<sc-if value="{{ card.full }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="flex-basis: 100%; display: flex; gap: 8px"><sc-for list="{{ card.cells }}" as="c" hint-placeholder-count="7"><div lang="ja" style="width: 34px; height: 34px; box-sizing: border-box; border: 2.5px solid #C7361E; background: #FFFFFF; color: #C7361E; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: {{ c.radius }}; transform: rotate({{ c.rot }}deg); animation: {{ c.anim }}">済</div></sc-for></div></sc-if>
+<sc-if value="{{ !card.full }}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #C7361E; color: #C7361E; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(-8deg); flex-shrink: 0">済</div></sc-if>
 <div style="font-size: 13px; font-weight: 800"><span lang="ja">{{ card.ja }}</span>　{{ card.en }}</div>
 </div>
 
@@ -145,11 +154,12 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-for list="{{ areas }}" as="r" hint-placeholder-count="2">
 <div role="img" aria-label="{{ r.aria }}" style="display: flex; flex-direction: column; gap: 5px">
 <div style="display: flex; align-items: baseline; gap: 6px"><div style="flex-grow: 1; font-size: 13px; font-weight: 700"><span lang="ja">{{ r.ja }}</span> <span style="font-weight: 500; color: #5A6382">{{ r.en }}</span></div><div style="font-size: 14px; font-weight: 800; white-space: nowrap">{{ r.score }}</div></div>
-<div style="height: 8px; border-radius: 4px; background: #D9E0F8; overflow: hidden"><div style="height: 8px; border-radius: 0 4px 4px 0; background: #2F4FD0; width: {{ r.w }}"></div></div>
+<div style="height: 8px; border-radius: 4px; background: #D9E0F8; overflow: hidden"><div style="height: 8px; border-radius: 0 4px 4px 0; background: #2F4FD0; width: {{ r.w }}; transform-origin: left center; animation: yk-m-grow 600ms cubic-bezier(.2,.8,.2,1) {{ r.delay }} both"></div></div>
 <sc-if value="{{ r.weak }}" hint-placeholder-val="{{ false }}">
 <div style="align-self: flex-start; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 10px; background: #FFF4D6; font-size: 12px; font-weight: 800"><svg width="13" height="13" viewBox="0 0 24 24" fill="#F2B43A" stroke="#1B2440" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></svg><span lang="ja">苦手</span>　{{ r.weakLine }}</div>
 </sc-if>
 </div>
+<sc-if value="{{ r.game }}" hint-placeholder-val="{{ false }}"><a href="Round.dc.html" onClick="{{ r.game.tap }}" style="align-self: flex-start; height: 44px; margin-top: -8px; display: flex; align-items: center; padding: 0 4px; font-size: 13px; font-weight: 800; color: #2F4FD0"><span lang="ja">苦手をゲームで</span>　Practise in a game ›</a></sc-if>
 </sc-for>
 </div>
 
@@ -167,7 +177,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 <sc-if value="{{ !r.inline }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="font-size: 12px; font-weight: 700; line-height: 1.45; color: #5A6382">{{ r.yours }}</div></sc-if>
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.6"><sc-for list="{{ r.full }}" as="g" hint-placeholder-count="3"><span style="border-radius: 4px; background: {{ g.bg }}; padding: {{ g.pad }}; white-space: {{ g.ws }}">{{ g.t }}</span></sc-for></div>
-<div style="font-size: 12px; font-weight: 500; line-height: 1.45">{{ r.why }}</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.45"><sc-for list="{{ r.why }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div>
 </div>
 </sc-for>
 </sc-if>
@@ -182,7 +192,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 16px; background: linear-gradient(rgba(244, 245, 249, 0), #F4F5F9); pointer-events: none"></div>
 </div>
 
-<a href="Main.dc.html" onClick="{{ toMain }}" style="margin-top: 10px; height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ onward.ja }}</span>　{{ onward.en }}</a>
+<a href="Main.dc.html" onClick="{{ toMain }}" data-press="1" style="margin-top: 10px; height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">{{ onward.ja }}</span>　{{ onward.en }}</a>
 </sc-if>
 
 <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
@@ -196,7 +206,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="font-size: 13px; font-weight: 500; line-height: 1.45; color: #5A6382">{{ noneLine }}</div>
 </div>
 <div style="flex-grow: 1"></div>
-<a href="Main.dc.html" onClick="{{ toMain }}" style="height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to the path</a>
+<a href="Main.dc.html" onClick="{{ toMain }}" data-press="1" style="height: 54px; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to the path</a>
 </sc-if>
 
 <sc-if value="{{ quitOpen }}" hint-placeholder-val="{{ false }}">
@@ -204,19 +214,28 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <button aria-label="Keep going" onClick="{{ closeQuit }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
 <div role="dialog" aria-modal="true" aria-label="Quit the test?" style="padding: 18px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; animation: yk-up 240ms ease-out">
 <h2 lang="ja" style="margin: 0; font-size: 18px; font-weight: 800">{{ quitJa }}</h2>
-<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">Quit now? Nothing from this run is saved, and the clock keeps running while you decide.</div>
-<button onClick="{{ closeQuit }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">つづける</span>　Continue</button>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ quitLine }}</div>
+<button onClick="{{ closeQuit }}" data-press="1" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">つづける</span>　Continue</button>
 <a href="Main.dc.html" onClick="{{ toMain }}" style="height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #C7361E"><span lang="ja">中止する</span>　Quit</a>
 </div>
 </div>
 </sc-if>
 
+<div class="yk-sr" role="status" aria-live="polite">{{ say }}</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["intro","question","result"],"default":"intro"},"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
-/* about a minute a question */
+/* about a minute a question, times the learner's setting (app.prefs.time: 1, 1.5 or 2; 0 for no clock) */
 const PER = 60;
 const fmt = (sec) => Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
+/* the setting's mark where the time is shown, and its line under 制限時間 */
+const TIME_X = { 1.5: '1.5倍', 2: '2倍' };
+const TIME_SUB = { 1: 'About a minute a question', 1.5: 'More time: 90 seconds a question', 2: 'Double time: two minutes a question', 0: 'No clock: take the time you need' };
+/* a weak area's game (SPEC 4.3), opened in おまかせ from the result when it is ready and has a set open */
+const GAME_OF = { '漢字読み': 'daruma', '文脈規定': 'hanko', '用法': 'hanko', '文の文法1': 'hanko', '文の文法2': 'ishi', '言い換え類義': 'kai' };
+/* an English explanation with Japanese quoted in it, in runs that carry their language (a11y-6) */
+const JA_RUN = /([\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+)/;
+const runs = (text) => String(text || '').split(JA_RUN).filter((t) => t).map((t) => ({ t, lang: JA_RUN.test(t) ? 'ja' : undefined }));
 const plainSeg = (t) => ({ t, bg: 'transparent', pad: '0', ws: 'normal' });
 /* a marked run stays on one line unless it is too long for one */
 const markSeg = (t) => ({ t, bg: '#FFE9B0', pad: '0 3px', ws: t.length > 16 ? 'normal' : 'nowrap' });
@@ -255,6 +274,8 @@ const RULES = [
 { ja: 'ヒント', en: 'No hints and no furigana. The answers come at the end.' },
 { ja: '結果', en: 'Mistakes go to your notebook, each with its explanation.' },
 ];
+/* the time rule with no clock */
+const UNTIMED = { ja: '時間', en: 'No clock: take the time you need. The test ends when you finish.' };
 const DONE_LOOK = { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer' };
 const IDLE_LOOK = { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default' };
 class Component extends DCLogic {
@@ -263,8 +284,16 @@ super(props);
 /* page: intro, ask or done; i: the question shown; answers: the option picked for each (1 to 4); t: seconds left.
    Inside the app the test waits on its intro; on its own the artboard shows a designed moment */
 this.state = props && props.go
-? { page: 'intro', i: 0, answers: [], t: this.total(), quit: false }
+? { page: 'intro', i: 0, answers: [], t: this.total(), quit: false, say: '' }
 : this.designed(props && props.view);
+}
+/* the clock's setting (a11y-10): app.prefs.time, 1 (as the clock always was), 1.5, 2, or 0 for no clock */
+factor() {
+const t = ((((this.props && this.props.app) || {}).prefs) || {}).time;
+return t === 1.5 || t === 2 || t === 0 ? t : 1;
+}
+timed() {
+return this.factor() !== 0;
 }
 /* the day the test belongs to: a test day gives its week's test, a review day a mixed review. A study day (the
    sample plan's open day on the canvas) shows the test of its week: the next test or review day, else the last one.
@@ -305,12 +334,16 @@ questions() {
 if (this.qs) return this.qs;
 const N = window.ykN1;
 const at = this.where();
-/* a plan saved against a larger bank can name a kanji the bank no longer holds: then there is no test to give */
-try { this.qs = at.ok ? N.testFor(at.plan, at.i).map((q) => this.tidy(q)).filter(Boolean) : []; } catch (e) { this.qs = []; }
+/* a plan saved against a larger bank can name a kanji the bank no longer holds: then there is no test to give. The
+   learner's mistakes go with it: what was missed of the week comes first in its part (journey-6) */
+const mistakes = ((this.props && this.props.app) || {}).mistakes;
+try { this.qs = at.ok ? N.testFor(at.plan, at.i, Array.isArray(mistakes) ? mistakes : undefined).map((q) => this.tidy(q)).filter(Boolean) : []; } catch (e) { this.qs = []; }
 return this.qs;
 }
+/* the time allowed, in seconds: about a minute a question, times the setting; with no clock, what the clock starts
+   at (it counts the time taken up from 0) */
 total() {
-return this.questions().length * PER;
+return this.timed() ? Math.round(this.questions().length * PER * this.factor()) : 0;
 }
 /* the designed moments: a question with an answer picked, or the result with a few slips */
 designed(view) {
@@ -340,20 +373,33 @@ this.setState(this.designed(this.props.view));
 componentWillUnmount() {
 clearInterval(this.timer);
 }
-/* the clock follows real time, so it keeps running when the app is put aside */
+/* the clock follows real time, so it keeps running when the app is put aside. With no clock it counts the time
+   taken, and nothing ends by time */
 start(sec) {
 clearInterval(this.timer);
+const timed = this.timed();
 this.ends = Date.now() + sec * 1000;
+this.from = Date.now();
 this.last = Date.now();
+this.warned = false;
 this.timer = setInterval(() => {
 if (this.state.page !== 'ask') return;
 const now = Date.now();
-/* the phone's clock was set back: the deadline goes back with it */
-if (now < this.last - 1000) this.ends -= this.last - now;
+/* the phone's clock was set back: the deadline (or the start) goes back with it */
+if (now < this.last - 1000) { if (timed) this.ends -= this.last - now; else this.from -= this.last - now; }
 this.last = now;
+if (!timed) {
+const used = Math.max(0, Math.floor((now - this.from) / 1000));
+if (used !== this.state.t) this.setState({ t: used });
+return;
+}
 const t = Math.max(0, Math.ceil((this.ends - now) / 1000));
 if (t <= 0) this.finish(0);
-else if (t !== this.state.t) this.setState({ t });
+else if (t !== this.state.t) {
+/* half a minute left: said once to a screen reader (never each second) */
+if (t <= 30 && sec > 30 && !this.warned) { this.warned = true; this.setState({ t, say: '残り30秒 30 seconds left' }); }
+else this.setState({ t });
+}
 }, 200);
 }
 /* the plan with this run kept: the day marked done and the score saved under the week (or r + the review day) */
@@ -379,9 +425,11 @@ qs.forEach((q, n) => {
 if (answers[n] !== q.answer) this.props.miss({ src: q.src, wrong: answers[n] ? N.plain(q.options[answers[n] - 1]) : '無解答' });
 });
 }
-this.after = this.kept(qs.filter((q, n) => answers[n] === q.answer).length, qs.length);
+const score = qs.filter((q, n) => answers[n] === q.answer).length;
+this.after = this.kept(score, qs.length);
 if (this.after.live && this.props.save) this.props.save({ plan: this.after.plan });
-this.setState({ page: 'done', t, quit: false });
+const up = this.timed() && t <= 0;
+this.setState({ page: 'done', t, quit: false, say: (up ? '時間切れ Time is up. ' : '') + score + ' of ' + qs.length + ' right.' });
 }
 /* the underlined part of a sentence with no 【】: the longest start of the word found in it, with up to as many
    kana after it as the word has left (目論む in 目論んで) */
@@ -400,7 +448,8 @@ return null;
 /* the question sentence as segments: a blank, the underlined word, or pre ＿ ＿ ★ ＿ post */
 sentence(q) {
 const N = window.ykN1;
-const text = (t, under) => ({ text: true, t, line: under ? '2px solid #1B2440' : 'none', ws: t.length <= 14 ? 'nowrap' : 'normal' });
+/* an underlined run says so to a screen reader, inside its own run (a11y-2) */
+const text = (t, under) => ({ text: true, t, under: !!under, line: under ? '2px solid #1B2440' : 'none', ws: t.length <= 14 ? 'nowrap' : 'normal' });
 if (q.order) {
 /* a mark that cannot start a line (、) or a bracket that cannot end one goes with the blanks, which never break, so
    the rest of the sentence can still wrap */
@@ -462,11 +511,16 @@ const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefaul
 const at = this.where();
 const qs = this.questions();
 const total = qs.length;
-const T = total * PER;
+/* the time allowed (0 with no clock) and the setting it comes from */
+const T = this.total();
+const timed = this.timed();
+const factor = this.factor();
 const base = {
 toMain: nav('Main'),
 intro: false, asking: false, done: false, none: false, quitOpen: false,
 head: '', q: {}, opts: [], secs: [], rules: [], areas: [], rows: [],
+/* the one polite live region (a11y-4): the question reached, half a minute left, the outcome */
+say: s.say || '',
 };
 const head = !at.ok ? '週テスト' : at.test ? '第' + at.wk + '週 · 週テスト' : '総復習 · ' + at.date;
 if (!N || !total) {
@@ -505,22 +559,26 @@ intro: true,
 head,
 kindJa: at.test ? '週テスト' : '総復習',
 kindEn: at.test ? 'WEEK TEST' : 'MIXED REVIEW',
-introTitle: total + '問・約' + Math.round(T / 60) + '分',
+/* about how long it takes: the time allowed, or with no clock about a minute a question */
+introTitle: total + '問・' + (timed ? '約' + Math.round(T / 60) + '分' : '時間制限なし'),
 introLine: at.test && !at.mixed
-? 'Week ' + at.wk + ' in one go: its kanji, words and grammar, as the exam asks them, then a few questions from N2 to N4.'
+? 'Week ' + at.wk + "'s kanji, words and grammar as the exam asks them, then a few questions from N2 to N4. Some come back, missed ones first."
 : at.test
 ? 'Week ' + at.wk + ' had nothing new, so this test mixes kanji, words and grammar from everything so far, with questions from N2 to N4.'
 : 'Kanji, words and grammar from everything you have learned, with questions from N2 to N4: a new pick each review day.',
 secs,
+timed,
 timeAllowed: fmt(T),
-rules: RULES,
+timeX: TIME_X[factor] || '',
+timeSub: TIME_SUB[factor],
+rules: timed ? RULES : RULES.map((r) => (r.ja === '時間' ? UNTIMED : r)),
 hasLast: again,
 lastLine: again ? 'Last time: ' + last.score + ' of ' + last.of + (last.at ? ', on ' + N.fmt.short(last.at) : '') + '. A new run replaces it.' : '',
 startJa: again ? 'もう一度' : 'はじめる',
 startEn: again ? 'Take it again' : at.test ? 'Start the test' : 'Start the review',
 begin: () => {
 this.ended = false;
-this.setState({ page: 'ask', i: 0, answers: [], t: T, quit: false });
+this.setState({ page: 'ask', i: 0, answers: [], t: T, quit: false, say: 'Question 1 of ' + total });
 this.start(T);
 },
 };
@@ -541,8 +599,9 @@ rubric: ty.rubric,
 big,
 word,
 bigSize: (word.length <= 4 ? 34 : word.length <= 6 ? 30 : 26) + 'px',
-/* a reading question underlines its word, as the exam does */
+/* a reading question underlines its word, as the exam does; a screen reader is told it will say the reading */
 bigLine: item.type === '漢字読み' ? '2.5px solid #1B2440' : '0',
+note: item.type === '漢字読み',
 review: !!item.review,
 level: item.review ? '復習 ' + item.level : '',
 segs: big ? [] : this.sentence(item),
@@ -564,7 +623,7 @@ press: on ? 'translateY(3px)' : 'none',
 };
 });
 const lastQ = i === total - 1;
-const low = s.t <= 60;
+const low = timed && s.t <= 60;
 return {
 ...base,
 asking: true,
@@ -575,8 +634,10 @@ total,
 place: i + 1,
 barLabel: 'Question ' + (i + 1) + ' of ' + total,
 barW: Math.round(((i + 1) / total) * 1000) / 10 + '%',
+/* the time left, with the setting's mark; with no clock, the time taken (経過) */
 clock: fmt(s.t),
-clockAria: fmt(s.t) + ' left',
+clockX: timed ? TIME_X[factor] || '' : '経過',
+clockAria: timed ? fmt(s.t) + ' left' + (factor === 2 ? ', with double the time' : factor === 1.5 ? ', with 1.5 times the time' : '') : fmt(s.t) + ' so far, with no time limit',
 clockEdge: low ? '#C7361E' : '#DDE1EC',
 clockInk: low ? '#C7361E' : '#1B2440',
 q,
@@ -590,10 +651,11 @@ next: () => {
 const st = this.state;
 if (st.page !== 'ask' || !st.answers[i]) return;
 if (lastQ) this.finish(st.t);
-else this.setState({ i: i + 1 });
+else this.setState({ i: i + 1, say: 'Question ' + (i + 2) + ' of ' + total });
 },
 quitOpen: s.quit,
 quitJa: at.test ? 'テストを中止しますか？' : '復習を中止しますか？',
+quitLine: timed ? 'Quit now? Nothing from this run is saved, and the clock keeps running while you decide.' : 'Quit now? Nothing from this run is saved.',
 askQuit: () => this.setState({ quit: true }),
 closeQuit: () => this.setState({ quit: false }),
 };
@@ -604,11 +666,21 @@ const right = qs.map((q, n) => s.answers[n] === q.answer);
 const score = right.filter(Boolean).length;
 const share = score / total;
 const stamp = STAMPS.find((x) => share >= x.min) || STAMPS[STAMPS.length - 1];
-/* the weak spot: the question type with the lowest share right, when it is under three in four */
+/* the weak spot: the question type with the lowest share right, when it is under three in four, from two questions of
+   that type or more (one wrong answer alone is not a weak spot: journey-19) */
 const byType = {};
 qs.forEach((q, n) => { const key = (q.review ? 'x:' : '') + q.type; const b = byType[key] || (byType[key] = { n: 0, r: 0, sec: typeOf(q).sec, type: q.type }); b.n++; if (right[n]) b.r++; });
-const weak = Object.keys(byType).map((k) => ({ k, ...byType[k] })).filter((b) => b.r < b.n && b.r / b.n < 0.75)
+const weak = Object.keys(byType).map((k) => ({ k, ...byType[k] })).filter((b) => b.n >= 2 && b.r < b.n && b.r / b.n < 0.75)
 .sort((a, b) => a.r / a.n - b.r / b.n || b.n - a.n)[0];
+/* M11: the weak area's game, in おまかせ, when it is ready and has a set open */
+const G = window.ykGames;
+const gameId = weak ? GAME_OF[weak.type] : '';
+let game = null;
+if (gameId && G) {
+try {
+if (G.open(gameId, app, N.today())) game = { tap: (e) => { if (window.ykGames.play(this.props, { g: gameId, mode: 'mix' }, 'WeekTest')) e.preventDefault(); } };
+} catch (e) { game = null; }
+}
 const areas = [];
 SECS.forEach((sec, k) => {
 const ns = qs.map((q, n) => n).filter((n) => typeOf(qs[n]).sec === k);
@@ -620,8 +692,11 @@ areas.push({
 ja: sec.ja, en: sec.en,
 score: r + ' / ' + ns.length,
 w: Math.round((r / ns.length) * 1000) / 10 + '%',
+/* M11: the bars grow from the left, one after another */
+delay: (200 + 80 * areas.length) + 'ms',
 weak: isWeak,
 weakLine,
+game: isWeak ? game : null,
 aria: sec.aria + ': ' + r + ' of ' + ns.length + (isWeak ? '. ' + weakLine : ''),
 });
 });
@@ -637,7 +712,7 @@ yours: 'あなたの答え：' + yours,
 /* a short answer sits beside the title, a long one (a sentence, a long reading) on its own line */
 inline: title.length + yours.length <= 16,
 full: this.full(q),
-why: q.why || '',
+why: runs(q.why),
 });
 });
 /* the stamps of the week once this run is kept */
@@ -649,18 +724,38 @@ const full = stamped === week.length;
 /* Main opens on the week of the first day not done: when that is a later week, the button says so */
 const nextWk = Math.floor(N.current(after) / 7) + 1;
 const onward = at.test && nextWk > at.wk && N.diff(N.today(), after.exam) > 0 ? { ja: '第' + nextWk + '週へ', en: 'On to week ' + nextWk } : { ja: 'とじる', en: 'Close' };
-const timeUp = s.t <= 0;
+const timeUp = timed && s.t <= 0;
+/* M10: a はなまる draws itself round the stamp at よくできました (80% or more); the stamp moves in from the corner to make
+   room for it inside the scrolling result */
+const hana = share >= 0.8;
+/* design-5: a full card shows its seven stamps, pressed one after another */
+const WROT = [-9, 6, -4, 8, -6, 5, -10];
+const cells = full ? week.map((x, j) => ({ radius: x.t === 1 ? '10px' : '50%', rot: WROT[j], anim: 'yk-m-press 450ms ease-out ' + (400 + 70 * j) + 'ms both' })) : [];
 return {
 ...base,
 done: true,
 head,
 score,
 of: total,
-used: timeUp ? 'Time ran out at ' + fmt(T) + ' · no hints' : fmt(Math.max(0, T - s.t)) + ' of ' + fmt(T) + ' · no hints',
+used: !timed ? 'Took ' + fmt(s.t) : timeUp ? 'Time ran out at ' + fmt(T) : fmt(Math.max(0, T - s.t)) + ' of ' + fmt(T),
+usedX: timed && TIME_X[factor] ? '（' + TIME_X[factor] + '）' : '',
+usedTail: (timed ? '' : ' · no clock') + ' · no hints',
 usedInk: timeUp ? '#C7361E' : '#5A6382',
-stamp: { a: stamp.a, b: stamp.b, aria: 'Stamp: ' + stamp.en },
-card: { ja: full ? 'スタンプカード完成' : 'スタンプ', en: 'Week ' + at.wk + ': ' + stamped + ' of ' + week.length },
+stamp: { a: stamp.a, b: stamp.b, aria: 'Stamp: ' + stamp.en + (hana ? ', with a はなまる' : '') },
+hana,
+hanaRoom: hana ? '20px 20px 0 0' : '0',
+card: { ja: full ? 'スタンプカード完成！' : 'スタンプ', en: 'Week ' + at.wk + ': ' + stamped + ' of ' + week.length, full, wrap: full ? 'wrap' : 'nowrap', cells },
 areas,
+/* a tap on the result brings every moment of it to its end at once (design-6) */
+skip: () => {
+try {
+const host = this.__host && this.__host.base;
+(host && host.getAnimations ? host.getAnimations({ subtree: true }) : []).forEach((a) => {
+const tm = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+if (tm && tm.iterations !== Infinity && a.playState === 'running') a.finish();
+});
+} catch (e) { /* nothing to bring to an end */ }
+},
 hasWrong: rows.length > 0,
 rows,
 savedLine: rows.length === 1 ? '1 mistake went into your notebook, with its explanation.' : rows.length + ' mistakes went into your notebook, each with its explanation.',
