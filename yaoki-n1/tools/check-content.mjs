@@ -26,17 +26,35 @@ const shortFurigana = (s) => [...String(s).matchAll(/([一-鿿々〆ヶ]+)《([^
   .filter((f) => { const k = [...f[1]].length, r = [...f[2]].length; return r < k || (k >= 3 && r <= k); })
   .map((f) => f[0]);
 
-/* a 言い換え類義 question whose underline leaves out what the options replace: the right option, put in place of the
-   【underline】, would say the particle or the する after it twice (弟は【ずぼら】で、 with だらしなくて gives だらしなくてで).
-   The underline takes it in instead: 弟は【ずぼらで】、. check-banks.mjs checks the same. */
-const underlineShort = (q) => {
-  const m = /【([^】]+)】(.*)$/.exec((q && q.ja) || '');
+/* a 言い換え類義 question whose options do not fit in the underline's place, as a message, or ''. Each option takes the
+   place of the 【underline】, so the right option, put there, must read on into the sentence. It does not when:
+   - it would say the particle or the する after the underline twice (弟は【ずぼら】で、 with だらしなくて gives
+     だらしなくてで; 【天性】の with 生まれつきの gives 生まれつきのの);
+   - it is a whole predicate or modifier, ending in an inflection, while the sentence goes on with the underlined word's
+     own な, だ, する, の, を, になる or となる (【膨大】な量 with 非常に多い gives 非常に多いな量, 【廃棄】するのは with 捨てる
+     gives 捨てるするのは);
+   - it is a verb with no noun of its own, after a noun's の (証言の【裏を取る】 with 確認する gives 証言の確認する).
+   The underline takes in what the options replace instead: 弟は【ずぼらで】、, 【膨大な】量. check-banks.mjs checks the same. */
+const underlineMisfit = (q) => {
+  const m = /^(.*)【([^】]+)】(.*)$/.exec((q && q.ja) || '');
   const right = q && Array.isArray(q.options) ? String(q.options[q.answer - 1] || '') : '';
-  if (!m || !right) return false;
-  const after = m[2];
+  if (!m || !right) return '';
+  const [, before, under, after] = m;
+  const take = 'the options replace more than the underline: take what follows 】 (a particle, な, だ or する) into 【】';
   /* a noun ending in と (こと), or a ず form before だ (向こう見ずだ), reads on well */
-  if (/こと$/.test(right) || (/ず$/.test(right) && /^だ/.test(after))) return false;
-  return /[てでくにとず]$/.test(right) && /^(で|に|と|さ|し|す|な|だ|の|て)/.test(after) && !/[てでくにとず]$/.test(m[1]);
+  const fine = /こと$/.test(right) || (/ず$/.test(right) && /^だ/.test(after));
+  if (!fine && /[てでくにとず]$/.test(right) && /^(で|に|と|さ|し|す|な|だ|の|て)/.test(after) && !/[てでくにと]$/.test(under)) return take;
+  if ((/の$/.test(right) && /^の/.test(after)) || (/ずつ$/.test(right) && /^と/.test(after))) return take;
+  if (/[てで]$/.test(right) && /^[しすさ]/.test(after) && !/^しま/.test(after)) return take;
+  /* a whole predicate or modifier (多い, 変わらない, 捨てる, 確かめた, 偉そうな, 取り組むべき) before the word's own ending */
+  const whole = !fine && /([いうくすつぬぶむぐるただなず]|べき)$/.test(right);
+  if (whole && /^(な|だ|です|に[なすし]|と[なしす])/.test(after)) return take;
+  if (whole && /^[すしさせ]/.test(after) && !/^しま/.test(after)) return take;
+  if (whole && /^の(?![はがをにでもかだ])/.test(after)) return take;
+  if (/[たるいう]$/.test(right) && /^(を|しま)/.test(after)) return take;
+  if (/の$/.test(before) && /[うくすつぬぶむぐるた]$/.test(right) && !/[をにがはで]/.test(right))
+    return 'the right option is a verb, which cannot follow the の before 【: take the noun before の into 【】, or leave it out';
+  return '';
 };
 
 let problems = 0;
@@ -145,7 +163,7 @@ function check(file) {
       else if (q.type === '言い換え類義') {
         str(q.ja, `${at}.q.ja`, 36, { mark: true, ja: true });
         if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 10, { noMark: true }));
-        if (underlineShort(q)) bad(`${at}.q.ja: the options replace more than the underline: take the particle or する after 】 into 【】`);
+        { const fit = underlineMisfit(q); if (fit) bad(`${at}.q.ja: ${fit}`); }
       }
       else if (q.type === '用法') { if (arr(q.options, `${at}.q.options`, 4)) q.options.forEach((o, j) => str(o, `${at}.q.options[${j}]`, 24, { noMark: true, ja: true })); }
       else bad(`${at}.q.type: 文脈規定, 言い換え類義 or 用法`);

@@ -90,7 +90,7 @@ Two of kind `"form"` and one of kind `"order"`, each about one of the lesson's p
 Question types (vary them across the five words; each lesson should have at least two types):
 
 - `{ "type": "文脈規定", "ja": sentence with （　　）, "options": [4 words], "answer", "why" }` — ja 36, options 8 each, why 140. The word is the answer; the others are real words of the same kind that do not fit.
-- `{ "type": "言い換え類義", "ja": sentence with the word in 【】, "options": [4 words or short phrases], "answer", "why" }` — ja 36, options 10 each, why 140. The answer is closest in meaning to the word. Each option takes the place of the underlined text, so the underline takes in a particle or する that the options carry: 弟は【ずぼらで】、 with だらしなくて, not 弟は【ずぼら】で、.
+- `{ "type": "言い換え類義", "ja": sentence with the word in 【】, "options": [4 words or short phrases], "answer", "why" }` — ja 36, options 10 each, why 140. The answer is closest in meaning to the word. Each option takes the place of the underlined text and must read on into the sentence there, so the underline takes in what the options replace: a particle, する, or the な or だ of a な-adjective (弟は【ずぼらで】、 with だらしなくて, not 弟は【ずぼら】で、; 【膨大な】量 with 非常に多い, not 【膨大】な量).
 - `{ "type": "用法", "options": [4 sentences using the word], "answer", "why" }` — options 24 each, why 140. Exactly one sentence uses the word correctly.
 
 ### READING (読解スキル, one short passage, a clock)
