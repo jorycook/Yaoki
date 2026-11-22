@@ -22,7 +22,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <sc-if value="{{ isKanji }}" hint-placeholder-val="{{ true }}">
 <div role="list" aria-label="Write it three times" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex-shrink: 0">
 <sc-for list="{{ reps }}" as="r" hint-placeholder-count="3">
-<div role="listitem" aria-label="{{ r.aria }}" aria-current="{{ r.cur }}" style="height: 34px; min-width: 0; box-sizing: border-box; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; white-space: nowrap; border: {{ r.border }}; background: {{ r.bg }}; color: {{ r.color }}; font-weight: {{ r.weight }}"><span aria-hidden="true" style="width: 17px; height: 17px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; flex-shrink: 0; border: {{ r.dotBorder }}; background: {{ r.dotBg }}; color: {{ r.dotColor }}">{{ r.mark }}</span><span lang="ja">{{ r.ja }}</span></div>
+<div role="listitem" aria-label="{{ r.aria }}" aria-current="{{ r.cur }}" style="height: 34px; min-width: 0; box-sizing: border-box; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; white-space: nowrap; border: {{ r.border }}; background: {{ r.bg }}; color: {{ r.color }}; font-weight: {{ r.weight }}"><span aria-hidden="true" style="width: 17px; height: 17px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; border: {{ r.dotBorder }}; background: {{ r.dotBg }}; color: {{ r.dotColor }}">{{ r.mark }}</span><span lang="ja">{{ r.ja }}</span></div>
 </sc-for>
 </div>
 </sc-if>
@@ -61,26 +61,35 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"task":{"editor":null},"tkey":{"editor":null},"finished":{"editor":null},"size":{"editor":null},"strip":{"editor":null},"$preview":{"width":358,"height":470}}'>
+<script type="text/x-dc" data-dc-script data-props='{"task":{"editor":null},"tkey":{"editor":null},"finished":{"editor":null},"fallback":{"editor":null},"size":{"editor":null},"strip":{"editor":null},"$preview":{"width":358,"height":470}}'>
 /* The writing panel: a pad the learner writes one kanji on with a finger, stroke by stroke and in order (yk-write.js).
    Two kinds of task, given by the screen that shows it (props.task; props.tkey names it, and a new name starts it
    afresh; props.finished(result) is called once it is done):
      { kind: 'kanji', c }  a new kanji, written three times: traced over its strokes (the stroke order plays first), then
-                           over very faint strokes, then from memory
+                           over very faint strokes, then from memory. known: true (the learner says they know it, journey-9)
+                           asks for one pass from memory first: written cleanly (no stroke missed, none shown or written
+                           in for the learner), it counts as all three and the task is done (finished gets known: true);
+                           a miss, the hint or the stroke order falls back to the three times, from tracing, and
+                           props.fallback() is called
      { kind: 'word', w, cells: [{ c, write, known }] }  a word written one kanji at a time: each kanji the learner has
                            written before from memory, one not met yet traced (after its stroke order), kana shown as given.
                            unit: 'kana' writes it a kana at a time (the kana course), and hide: true keeps the characters
                            out of the line under the pad and the labels, for a word written from what is heard
      { kind: 'show', c }   a kanji already written: shown written out, its stroke order played on request
    props.size is the pad's width in pixels (250 by default); props.strip false leaves out the stroke-order strip.
+   A new props.tkey starts the task afresh; a task.known that changes under the same tkey changes nothing, so a screen
+   can drop it once the pass has fallen back (props.fallback) without starting the kanji again.
    On its own the artboard shows the designed moment: 書, the second time, a little over half its strokes in. */
 const MODES = ['trace', 'faint', 'memory'];
 const REPS = [['なぞる', 'Trace'], ['うすく', 'Faint'], ['見ないで', 'From memory']];
+/* the line under the pad when a pass from memory falls back to the three times */
+const FELL = 'Not from memory this time: trace it, then faint, then from memory.';
 class Component extends DCLogic {
 constructor(props) {
 super(props);
 const t = this.task();
-this.state = { key: this.key(), rep: t.moment ? 1 : 0, cell: 0, flash: false, finished: false, playing: false, stroke: this.pre(), note: '', tone: '' };
+const quick = this.quickOf(t);
+this.state = { key: this.key(), rep: quick ? 2 : t.moment ? 1 : 0, quick, cell: 0, flash: false, finished: false, playing: false, stroke: this.pre(), note: '', tone: '' };
 /* a ref may be called with nothing and then the same element again on a redraw (the canvas does so): only a new
    element counts, and the pad goes only when the panel does */
 this.padRef = (el) => { if (el) { this.padEl = el; this.sync(); } };
@@ -97,6 +106,10 @@ key() {
 const t = this.task();
 return this.props.tkey || (t.kind + ':' + (t.c || t.w));
 }
+/* a kanji the learner says they know: one pass from memory first (not on a designed moment) */
+quickOf(t) {
+return t.kind === 'kanji' && !!t.known && !t.moment;
+}
 /* a designed moment (on its own, or task.moment): the second time, a little over half the strokes in */
 pre() {
 const t = this.task();
@@ -106,7 +119,8 @@ return t.moment ? Math.max(1, Math.floor(n * 0.6)) : 0;
 /* the state for this task: when the task has just changed, a fresh one until componentDidUpdate has caught up */
 st() {
 if (this.state.key === this.key()) return this.state;
-return { ...this.state, rep: 0, cell: 0, flash: false, finished: false, playing: false, stroke: 0, note: '', tone: '' };
+const quick = this.quickOf(this.task());
+return { ...this.state, rep: quick ? 2 : 0, quick, cell: 0, flash: false, finished: false, playing: false, stroke: 0, note: '', tone: '' };
 }
 /* the kanji of a word that are written, in order */
 targets(t) {
@@ -123,6 +137,8 @@ return { char: x.c, mode: x.known ? 'memory' : 'trace', played: !x.known, done: 
 }
 if (t.kind === 'show') return { char: t.c, mode: 'show', played: false, done: 0, key: this.key() + ':show' };
 const pre = this.pre();
+/* the pass from memory of a kanji the learner knows has a name of its own, so falling back starts the pad afresh */
+if (s.quick) return { char: t.c, mode: 'memory', played: false, done: 0, key: this.key() + ':' + s.rep + ':known' };
 return { char: t.c, mode: MODES[s.rep] || 'memory', played: s.rep === 0 && !t.moment, done: pre && s.rep === 1 && s.stroke === pre ? pre : 0, key: this.key() + ':' + s.rep };
 }
 componentDidMount() {
@@ -142,7 +158,8 @@ componentDidUpdate() {
 const key = this.key();
 if (this.state.key !== key) {
 clearTimeout(this.timer);
-this.setState({ key, rep: 0, cell: 0, flash: false, finished: false, playing: false, stroke: 0, note: '', tone: '' });
+const quick = this.quickOf(this.task());
+this.setState({ key, rep: quick ? 2 : 0, quick, cell: 0, flash: false, finished: false, playing: false, stroke: 0, note: '', tone: '' });
 return;
 }
 this.sync();
@@ -174,12 +191,25 @@ return;
 if (this.padKey !== w.key) {
 this.padKey = w.key;
 this.pad.set({ char: w.char, mode: w.mode, played: w.played, done: w.done, restart: true, ...on });
+/* the stroke order asked for during a pass from memory: it plays once the pad has fallen back to tracing */
+if (this.playAfter) { this.playAfter = false; this.pad.play(); }
 }
+}
+/* a pass from memory that is not clean (a miss, the hint, the stroke order): back to the three times, from tracing.
+   false when no such pass is under way */
+fall() {
+const s = this.st();
+if (!s.quick || s.finished) return false;
+clearTimeout(this.timer);
+this.setState({ quick: false, rep: 0, flash: false, finished: false, playing: false, stroke: 0, note: FELL, tone: 'miss' });
+if (this.props.fallback) this.props.fallback();
+return true;
 }
 stroked(i, r) {
 this.setState({ stroke: i + 1, note: r && r.helped ? 'Stroke ' + (i + 1) + ' was written in for you. On to the next.' : '', tone: '' });
 }
 missed(i, r) {
+if (this.fall()) return;
 const n = i + 1;
 const note = r.backwards ? 'Stroke ' + n + ' goes the other way: start from its other end.'
 : r.misses >= 2 ? 'Follow the yellow line for stroke ' + n + ', from the red dot.'
@@ -195,12 +225,14 @@ wrote(r) {
 const t = this.task();
 const s = this.st();
 const clean = r && !r.misses && !r.helped;
-const last = t.kind === 'word' ? s.cell >= this.targets(t).length - 1 : s.rep >= MODES.length - 1;
+/* a pass from memory counts as the three times only when it is clean */
+if (s.quick && !clean && this.fall()) return;
+const last = t.kind === 'word' ? s.cell >= this.targets(t).length - 1 : s.quick || s.rep >= MODES.length - 1;
 clearTimeout(this.timer);
 if (last) {
 this.setState({ flash: true, finished: true, note: '', tone: '' });
 this.timer = setTimeout(() => this.setState({ flash: false }), this.pause());
-if (this.props.finished) this.props.finished({ misses: (r && r.misses) || 0, helped: (r && r.helped) || 0 });
+if (this.props.finished) this.props.finished(s.quick ? { misses: 0, helped: 0, known: true } : { misses: (r && r.misses) || 0, helped: (r && r.helped) || 0 });
 return;
 }
 this.setState({ flash: true, note: clean ? 'きれい！ Neat.' : 'できた！ Done.', tone: 'good' });
@@ -226,8 +258,9 @@ const at = Math.min(n, s.stroke + 1);
 let msg = s.note;
 if (!msg) {
 if (show) msg = s.playing ? '書き順 The stroke order.' : '書きました Written already. Play the stroke order to see it again.';
-else if (s.finished) msg = word ? 'できた！ ' + (t.w || '') + ' is written.' : 'できた！ Written three times.';
+else if (s.finished) msg = word ? 'できた！ ' + (t.w || '') + ' is written.' : s.quick ? 'できた！ A clean pass from memory: that counts as all three.' : 'できた！ Written three times.';
 else if (s.playing) msg = '書き順 Watch the order. Touch the pad to start writing.';
+else if (s.quick) msg = 'From memory, once: a clean pass counts as all three · stroke ' + at + ' of ' + n;
 else if (word && t.hide) msg = (t.unit === 'kana' ? 'Kana ' : 'Character ') + (s.cell + 1) + ' of ' + ws.length + ', from memory · stroke ' + at + ' of ' + n;
 else if (word) msg = (cur.known ? 'Write ' + c + ' from memory' : 'Trace ' + c + ': it is new to you') + ' · stroke ' + at + ' of ' + n;
 else if (s.rep === 0) msg = 'Trace it, starting at the red dot · stroke ' + at + ' of ' + n;
@@ -235,12 +268,15 @@ else if (s.rep === 1) msg = 'Again, over faint lines · stroke ' + at + ' of ' +
 else msg = 'Now from memory · stroke ' + at + ' of ' + n;
 }
 const reps = REPS.map((r, k) => {
-const done = k < s.rep || (k === s.rep && (s.finished || s.flash));
+/* a pass from memory of a kanji the learner knows: the first two times are not needed if it is clean, and all three
+   are ticked once it is */
+const skip = s.quick && k < s.rep && !s.finished;
+const done = !skip && (k < s.rep || (k === s.rep && (s.finished || s.flash)) || (s.quick && s.finished));
 const now = k === s.rep && !done;
 return {
 ja: r[0],
-mark: done ? '✓' : String(k + 1),
-aria: (k + 1) + ': ' + r[1] + (done ? ', done' : now ? ', now' : ''),
+mark: done ? '✓' : skip ? '–' : String(k + 1),
+aria: (k + 1) + ': ' + r[1] + (done ? ', done' : now ? ', now' : skip ? ', not needed if this pass from memory is clean' : ''),
 cur: now ? 'step' : 'false',
 border: now ? '2px solid #2F4FD0' : done ? '2px solid #E0F3EF' : '2px solid #DDE1EC',
 bg: now ? '#E8ECFB' : done ? '#E0F3EF' : 'transparent',
@@ -306,11 +342,18 @@ stripVis: this.want().mode === 'memory' && !s.finished ? 'hidden' : 'visible',
 stripNote: this.want().mode === 'memory' && !s.finished ? ' · hidden for now' : '',
 padRef: this.padRef,
 rootRef: this.rootRef,
-play: () => { if (this.pad) { if (this.state.playing) this.pad.stopPlay(); else this.pad.play(); } },
-hint: () => { if (this.pad && !this.st().finished && !this.st().flash) this.pad.hint(); },
-/* the same time again from its first stroke (once all is written, the last time again, for more practice) */
+play: () => {
+if (!this.pad) return;
+/* during a pass from memory, the stroke order shows the kanji: back to the three times, and it plays there */
+if (this.fall()) { this.playAfter = true; return; }
+if (this.state.playing) this.pad.stopPlay(); else this.pad.play();
+},
+hint: () => { if (this.fall()) return; if (this.pad && !this.st().finished && !this.st().flash) this.pad.hint(); },
+/* the same time again from its first stroke (once all is written, the last time again, for more practice; after a
+   clean pass from memory, that is the third time, from memory) */
 again: () => {
 if (!this.pad || this.st().flash || show) return;
+if (this.st().quick && this.st().finished) { this.setState({ quick: false, rep: 2, stroke: 0, note: '', tone: '', playing: false, finished: false }); return; }
 this.pad.restart();
 this.setState({ stroke: 0, note: '', tone: '', playing: false, finished: false });
 },
