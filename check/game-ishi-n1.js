@@ -87,7 +87,11 @@ async function playRight(page) {
     const bad = DEF.selfCheck(W.ykGames.ctx('ishi', {}, { plan: N.demo() }, TODAY));
     ok(bad.length === 0, 'selfCheck: ' + J(bad.slice(0, 4)));
     const sets = W.ykGames.sets('ishi', { plan: N.demo() }, TODAY);
-    ok(sets.length === 9 && sets[8].id === 'rv' && sets[8].open && sets[0].open && !sets[2].open && sets[2].need && sets[2].need.n === 2, 'sets: units u1 to u8 and rv; on the sample plan u1 open, u3 (three lessons met) two questions short, got ' + J(sets.map((x) => [x.id, x.n, x.open])));
+    ok(sets.length === 9 && sets[8].id === 'rv' && sets[8].open && sets[0].open && sets[2].open && sets[2].n === 6 && !sets[3].open && sets[3].need && sets[3].need.n === 5, 'sets: units u1 to u8 and rv; on the sample plan u1 open, u3 open on three lessons met (six sentences), u4 five sentences short, got ' + J(sets.map((x) => [x.id, x.n, x.open])));
+    /* a unit open on three lessons deals the shortest round (three sentences, one a lesson); five need four lessons */
+    const app0 = { plan: N.demo(), mistakes: [], games: null };
+    const u3 = W.ykGames.deal('ishi', { mode: 'set', set: 'u3', len: 5 }, app0, TODAY);
+    ok(u3 && u3.items.length === 3 && new Set(u3.items.map((e) => e.item.group)).size === 3 && W.ykGames.deal('ishi', { mode: 'set', set: 'u3', len: 8 }, app0, TODAY) === null, 'u3 on three lessons: three sentences at length 5, none at 8, got ' + J(u3 && u3.items.map((e) => e.item.src)));
   }
 
   // ---------- 1. set rv: right, a tile taken back, a slip, right after it ----------
@@ -95,7 +99,7 @@ async function playRight(page) {
     const { page, logs } = await H.openRound(browser, { g: 'ishi', mode: 'set', set: 'rv', len: 5 });
     watch(logs, 'rv round');
     let s = await H.waitPhase(page, 'ask');
-    ok(s.id === 'ishi' && s.of === 4 && s.options.length === 4 && s.right.length === 4, 'a round of four sentences (length 5), four tiles, got ' + J({ of: s.of, options: s.options, right: s.right }));
+    ok(s.id === 'ishi' && s.of === 3 && s.options.length === 4 && s.right.length === 4, 'a round of three sentences (length 5), four tiles, got ' + J({ of: s.of, options: s.options, right: s.right }));
     ok(J(s.right) !== J([0, 1, 2, 3]), 'the tiles are not shown in the answer order');
     ok(await page.locator('[data-yk-slot]').count() === 4 && await page.locator('button[data-k="go"][disabled]').count() === 1, 'four slots; わたる off until all four are laid');
     const it = itemOf(s.src);
@@ -106,6 +110,8 @@ async function playRight(page) {
     await tile(page, s.right[1]);
     let x = await st(page);
     ok(x.slots[0] === s.right[1] && (await page.locator('[data-k="choice"]').nth(s.right[1]).getAttribute('aria-label')).includes('placed 1st'), 'a tap lays a tile in the first gap, named "placed 1st"');
+    const laid = await page.locator('[data-k="choice"]').nth(s.right[1]).evaluate((b) => ({ off: b.disabled, pressed: b.getAttribute('aria-pressed'), op: getComputedStyle(b).opacity }));
+    ok(!laid.off && laid.pressed === 'true' && +laid.op < 0.6, 'a laid tile is drawn placed (faded, pressed) and stays live, got ' + J(laid));
     ok((await liveText(page)).includes(it.tiles[1]), 'the live region reads the sentence so far');
     await tile(page, s.right[1]);
     x = await st(page);
@@ -141,7 +147,7 @@ async function playRight(page) {
     ok(s.clean === 1 && s.board.trail[2] === 'far', 'right after the slip: crossed, not clean, got ' + J({ clean: s.clean, trail: s.board.trail }));
     s = await playRight(page);
     const mark = (s.result.list.find((e) => e.src === second) || {}).mark;
-    ok(s.result.clean === 3 && s.result.of === 4 && mark === 'ok', 'the result: 3 of 4 clean, the slipped one ok, got ' + J({ clean: s.result.clean, of: s.result.of, mark }));
+    ok(s.result.clean === 2 && s.result.of === 3 && mark === 'ok', 'the result: 2 of 3 clean, the slipped one ok, got ' + J({ clean: s.result.clean, of: s.result.of, mark }));
     ok(s.board.at === 'far', 'at the end Yaoki is on the far bank');
     await page.waitForTimeout(900);
     await shot(page, 'result', 'rv: the result');

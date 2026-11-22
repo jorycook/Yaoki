@@ -210,7 +210,7 @@ function checkDeal(g, n, id, req, app, today, what) {
   const len = def.lenScale ? def.lenScale(L) : L;
   const held = new Set((app.mistakes || []).filter((m) => !m.cleared).map((m) => m.src));
   const items = a.items.map((e) => e.item);
-  ok(items.length <= len && items.length >= (req.mode === 'weak' ? 3 : 4), what + ': ' + items.length + ' items for a round of ' + len);
+  ok(items.length <= len && items.length >= (req.mode === 'weak' ? 3 : Math.min(4, len)), what + ': ' + items.length + ' items for a round of ' + len);
   ok(new Set(items.map((x) => x.key)).size === items.length, what + ': no item twice');
   let fresh = 0;
   items.forEach((x, k) => {
@@ -254,6 +254,22 @@ for (const [ctxName, g, n] of [['app', G, N], ['synthetic', SG, SN]]) {
           checkDeal(g, n, id, { mode: 'mix', stage }, app, today, where + ' mix'); deals++;
           checkDeal(g, n, id, { mode: 'mix', stage, again: true, len: 12 }, app, today, where + ' mix again 12'); deals++;
           checkDeal(g, n, id, { mode: 'weak', stage }, app, today, where + ' weak'); deals++;
+          /* a weak round offered is a weak round dealt: weakCount (the hub's 苦手, Round's 苦手を練習) agrees with the weak
+             deal, at the settings' length and at the shortest, and takes as many as a round of its length holds; the
+             pick's count (missed before today) never offers one that deals nothing */
+          for (const L of [0, 5]) {
+            const wc = g.weakCount(id, app, today, stage, false, L);
+            const wd = g.deal(id, { mode: 'weak', stage, len: L }, app, today);
+            const wl = Math.max(1, Math.round(def.lenScale ? def.lenScale(L || g.settings(app).len) : L || g.settings(app).len));
+            ok((wc >= 3) === !!wd && (!wd || wd.items.length === Math.min(wc, wl)), where + ' weak' + (L ? ' len ' + L : '') + ': weakCount ' + wc + ' says what the weak deal takes, got ' + (wd ? wd.items.length : 'null'));
+          }
+          const wb = g.weakCount(id, app, today, stage, true);
+          ok(!(wb >= 3) || !!g.deal(id, { mode: 'weak', stage }, app, today), where + ': the pick\'s ' + wb + ' weak spots deal a weak round');
+          /* 飛び石: a set shown open always deals a round at the shortest length (its unit sets' need covers the one
+             sentence a lesson of its clash). (Not yet so for every game: a set of はんこ open on one lesson's questions,
+             two at most a round, or one whose items were all met today, a third at most, shows open and deals nothing
+             at length 5; the hub's start sheet asks the deal first) */
+          if (ctxName === 'app' && id === 'ishi') for (const s of g.sets(id, app, today, stage)) if (s.open) ok(!!g.deal(id, { mode: 'set', set: s.id, stage, len: 5 }, app, today), where + ' set ' + s.id + ': shown open (' + s.n + ' open, ' + s.min + ' needed), it deals no round of the shortest length');
           for (const s of def.sets(c0)) { checkDeal(g, n, id, { mode: 'set', set: s.id, stage, len: 5 }, app, today, where + ' set ' + s.id); deals++; }
           if (def.warm && d > 0) { checkDeal(g, n, id, { mode: 'day', day: plan.days[d - 1].d }, app, today, where + ' day'); deals++; }
         }
@@ -490,7 +506,42 @@ function playRounds(g, n, id, stage, plan, today, label) {
   const seen = new Set();
   for (let p = 0; p < 3; p++) { const q = SG.pick({ plan, mistakes: [], games: SG.sanitize({ hana: { '2026-10-10': 1 }, plays: p }) }, TODAY); if (q) { seen.add(q.g); ok(q.mode === 'mix', 'pick(): a spaced mix'); } }
   ok(seen.size === 3, 'pick(): the open games take turns, got ' + J([...seen]));
-  ok(G.pick({ plan, mistakes: [], games: null }, TODAY) === null, 'pick(): no game ready, nothing to pick (the probe is hidden)');
+  /* with a game ready: a ready, listed game's spaced mix; null only when none is ready (the probe is hidden) */
+  const p0 = G.pick({ plan, mistakes: [], games: null }, TODAY);
+  const ready = G.GAMES.filter((id) => G.def(id).ready);
+  ok(ready.length ? !!p0 && ready.indexOf(p0.g) >= 0 && p0.mode === 'mix' : p0 === null, 'pick(): ' + (ready.length ? 'a spaced mix of a ready game' : 'no game ready, nothing to pick') + ', got ' + J(p0));
+}
+
+/* the app's 飛び石: three sentences make the shortest round; a weak round offered is a weak round dealt */
+{
+  const plan = N.demo();
+  const app = { plan, mistakes: [], games: null };
+  const c = G.ctx('ishi', {}, app, TODAY);
+  const open = G.def('ishi').items(c).filter((x) => c.open(x) && !x.review);
+  const byLesson = {};
+  open.forEach((x) => { (byLesson[x.group] = byLesson[x.group] || []).push(x); });
+  const pairs = Object.keys(byLesson).filter((k) => byLesson[k].length === 2);
+  ok(pairs.length >= 3, 'ishi: the sample plan has three lessons met with both their sentences, got ' + pairs.length);
+  /* a set of three lessons met deals its three sentences, one a lesson */
+  const three = open.filter((x) => pairs.slice(0, 3).indexOf(x.group) >= 0);
+  const r3 = G.deal('ishi', { mode: 'set', set: three[0].set, len: 5 }, app, TODAY);
+  ok(r3 && r3.items.length === 3 && new Set(r3.items.map((e) => e.item.group)).size === 3, 'ishi: a round of length 5 deals three sentences of three lessons, got ' + J(r3 && r3.items.map((e) => e.item.src)));
+  /* two weak spots of one lesson (its ★ and its x2) and one of another: they clash, so a weak round takes two, which
+     is none; weakCount used to count three, and the hub and pick() offered a weak round that dealt nothing */
+  const [a, b] = byLesson[pairs[0]];
+  const d = byLesson[pairs[1]][0];
+  const w1 = G.sanitize({ weak: { ishi: { [a.key]: [1, 0, '2026-11-01'], [b.key]: [1, 0, '2026-11-02'], [d.key]: [1, 0, '2026-11-03'] } } });
+  const app1 = { plan, mistakes: [], games: w1 };
+  ok(G.weakCount('ishi', app1, TODAY) === 2 && G.deal('ishi', { mode: 'weak' }, app1, TODAY) === null, 'ishi: two weak spots that clash count once: 2, and no weak round, got ' + G.weakCount('ishi', app1, TODAY));
+  const p1 = G.pick(app1, TODAY);
+  ok(!p1 || p1.mode !== 'weak', 'pick(): no weak round offered that deals nothing, got ' + J(p1));
+  /* a third lesson's weak spot makes three: offered, and dealt */
+  const e = byLesson[pairs[2]][0];
+  const w2 = G.sanitize({ weak: { ishi: Object.assign({}, w1.weak.ishi, { [e.key]: [1, 0, '2026-11-04'] }) } });
+  const app2 = { plan, mistakes: [], games: w2 };
+  const dw = G.deal('ishi', { mode: 'weak' }, app2, TODAY);
+  const p2 = G.pick(app2, TODAY);
+  ok(G.weakCount('ishi', app2, TODAY) === 3 && dw && dw.items.length === 3 && p2 && p2.g === 'ishi' && p2.mode === 'weak' && p2.why.ja === '苦手 3', 'ishi: three weak spots of three lessons: counted 3, dealt 3, picked, got ' + J({ n: G.weakCount('ishi', app2, TODAY), dealt: dw && dw.items.length, pick: p2 }));
 }
 
 /* ---------------------------------------------------------------- the Shell's onSave, take and welcome */

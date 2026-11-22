@@ -421,11 +421,12 @@ function nextTook(page, idx) {
   }
 
   // ---------- 9. every prompt kind and layout a game can ask for, opened from the hub, with a game's own skin ----------
-  // A test game is registered in the page over a stub (kai, not built yet) and opened the way a learner opens a game:
-  // the hub's はじめる (ykGames.play), into Round. It shows one showing of each kind in turn, by its place in the round
-  // (ctx.R.pos): a word (grid2), a sentence with an underline and a gap (grid2, three options), a sentence with slots
-  // and the ★ (tiles, わたる), a doc (list), a read (rows3, きく; its read starts in onShow through ctx.sh), six options
-  // (grid6). Each is checked by the inspector and photographed.
+  // A test game is registered in the page under kai's id (over the real game) and opened the way a learner opens a
+  // game: its tile on the hub, the start sheet's はじめる (ykGames.play), into Round. (Not the top card: with the real
+  // games ready it picks one of them, the warm-up, weak spots or the open games in turn.) It shows one showing of each
+  // kind in turn, by its place in the round (ctx.R.pos): a word (grid2), a sentence with an underline and a gap (grid2,
+  // three options), a sentence with slots and the ★ (tiles, わたる), a doc (list), a read (rows3, きく; its read starts
+  // in onShow through ctx.sh), six options (grid6). Each is checked by the inspector and photographed.
   {
     const { page, logs } = await openBoard(browser, 'TShell.dc.html?screen=Main&plan=demo&day=17&ykdate=' + TODAY, '', (p) => p.addInitScript(() => { window.__ykGamesFast = 20; }));
     watch(logs, 'views');
@@ -502,8 +503,12 @@ function nextTook(page, idx) {
     await page.waitForTimeout(300);
     await page.locator('nav[aria-label="Main"] a[href="Games.dc.html"]').click();
     await page.waitForTimeout(300);
-    const start = page.locator('[data-yk-hub] a[aria-label^="Start Every view"]');
-    ok(await start.count() === 1, 'the hub lists a ready game with はじめる');
+    const tile = page.locator('[data-yk-hub] button[data-yk-tile="kai"]');
+    ok(await tile.count() === 1 && !(await tile.isDisabled()) && /Every view/.test(await tile.getAttribute('aria-label')), 'the hub lists the test game, open');
+    await tile.click();
+    await page.waitForTimeout(300);
+    const start = page.locator('[data-yk-sheet="start"] a[aria-label^="Start Every view"]');
+    ok(await start.count() === 1, 'its start sheet offers はじめる');
     await start.click();
     let s = await H.waitPhase(page, ['ask', 'empty', 'soon']);
     ok(s.id === 'kai' && s.mode === 'mix' && s.of === 8 && s.phase === 'ask', 'はじめる opens Round with the game asked for (games.now), got ' + J({ id: s.id, mode: s.mode, of: s.of, phase: s.phase }));

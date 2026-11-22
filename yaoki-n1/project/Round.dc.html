@@ -71,7 +71,7 @@ html:not(.yk-still) [data-yk-game] [data-yk-wave="play"] i{animation:yk-g-wave 6
 <div lang="ja" style="min-height: 18px; font-size: 13px; font-weight: 700; line-height: 18px; color: #5A6382; text-align: center; overflow-wrap: anywhere">{{ pr.sub }}</div>
 </sc-if>
 <sc-if value="{{ pr.sentence }}" hint-placeholder-val="{{ false }}">
-<div lang="ja" aria-hidden="true" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; font-size: {{ pr.fs }}px; line-height: {{ pr.lh }}px; overflow-wrap: anywhere"><sc-for list="{{ pr.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}"><span>{{ g.t }}</span></sc-if><sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span data-yk-under="1" style="border-bottom: 2px solid #1B2440">{{ g.t }}</span></sc-if><sc-if value="{{ g.gap }}" hint-placeholder-val="{{ false }}"><span data-yk-gap="1" style="display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 32px; box-sizing: border-box; margin: 0 3px; padding: 0 6px; vertical-align: middle; border-radius: 8px; border: {{ g.border }}; background: {{ g.bg }}; color: {{ g.ink }}; line-height: 28px"><span style="display: inline-block; transform: {{ g.rot }}">{{ g.label }}</span></span></sc-if><sc-if value="{{ g.slot }}" hint-placeholder-val="{{ false }}"><span data-yk-slot="{{ g.n }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 48px; height: 34px; box-sizing: border-box; margin: 0 2px; padding: 0 6px; vertical-align: middle; border-radius: 8px; border: {{ g.border }}; background: {{ g.bg }}; color: #1B2440; line-height: 30px"><sc-if value="{{ g.star }}" hint-placeholder-val="{{ false }}"><span style="color: #F2B43A; font-size: 14px">★</span></sc-if>{{ g.label }}</span></sc-if></sc-for></div>
+<div lang="ja" aria-hidden="true" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; font-size: {{ pr.fs }}px; line-height: {{ pr.lh }}px; overflow-wrap: anywhere"><sc-for list="{{ pr.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}"><span>{{ g.t }}</span></sc-if><sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span data-yk-under="1" style="border-bottom: 2px solid #1B2440">{{ g.t }}</span></sc-if><sc-if value="{{ g.gap }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap"><span data-yk-gap="1" style="display: inline-flex; align-items: center; justify-content: center; min-width: 64px; height: 32px; box-sizing: border-box; margin: 0 3px; padding: 0 6px; vertical-align: middle; border-radius: 8px; border: {{ g.border }}; background: {{ g.bg }}; color: {{ g.ink }}; line-height: 28px"><span style="display: inline-block; transform: {{ g.rot }}">{{ g.label }}</span></span>{{ g.tail }}</span></sc-if><sc-if value="{{ g.slot }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap"><span data-yk-slot="{{ g.n }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 48px; height: 34px; box-sizing: border-box; margin: 0 2px; padding: 0 6px; vertical-align: middle; border-radius: 8px; border: {{ g.border }}; background: {{ g.bg }}; color: #1B2440; line-height: 30px"><sc-if value="{{ g.star }}" hint-placeholder-val="{{ false }}"><span style="color: #F2B43A; font-size: 14px">★</span></sc-if>{{ g.label }}</span>{{ g.tail }}</span></sc-if></sc-for></div>
 <sc-if value="{{ pr.sub }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="font-size: 13px; font-weight: 700; line-height: 18px; color: #5A6382; overflow-wrap: anywhere">{{ pr.sub }}</div></sc-if>
 </sc-if>
 <sc-if value="{{ pr.doc }}" hint-placeholder-val="{{ false }}">
@@ -93,7 +93,7 @@ html:not(.yk-still) [data-yk-game] [data-yk-wave="play"] i{animation:yk-g-wave 6
 <sc-if value="{{ hasOpts }}" hint-placeholder-val="{{ true }}">
 <div data-d="tiles" lang="ja" style="margin-top: 12px; flex-shrink: 0; display: grid; grid-template-columns: {{ cols }}; gap: 8px">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
-<button data-k="choice" aria-label="{{ o.aria }}" aria-pressed="{{ o.pressed }}" aria-disabled="{{ o.ariaOff }}" disabled="{{ o.off }}" onClick="{{ o.tap }}" style="position: relative; min-width: 0; min-height: {{ o.h }}px; box-sizing: border-box; padding: {{ o.pad }}; border-radius: {{ o.radius }}; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.ink }}; opacity: {{ o.op }}; display: flex; flex-direction: column; align-items: {{ o.align }}; justify-content: center; gap: 1px; text-align: {{ o.ta }}; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: {{ o.weight }}; font-size: {{ o.size }}px; line-height: {{ o.lh }}; overflow-wrap: anywhere; animation: {{ o.anim }}"><span>{{ o.label }}</span><sc-if value="{{ o.sub }}" hint-placeholder-val="{{ false }}"><span style="font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #5A6382">{{ o.sub }}</span></sc-if><sc-if value="{{ o.markRight }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="position: absolute; right: 5px; top: 5px"><circle cx="9" cy="9" r="6.5" fill="none" stroke="#0B7A6B" stroke-width="2.6"/></svg></sc-if><sc-if value="{{ o.markWrong }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="position: absolute; right: 5px; top: 5px"><path d="M4 4l10 10M14 4L4 14" stroke="#C7361E" stroke-width="2.6" stroke-linecap="round"/></svg></sc-if><sc-if value="{{ o.hasBadge }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; right: 7px; top: 50%; margin-top: -11px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 4px; border-radius: 11px; background: {{ o.badgeBg }}; color: #FFFFFF; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; font-size: 12px; font-weight: 800; line-height: 22px; text-align: center">{{ o.badge }}</span></sc-if></button>
+<button data-k="choice" aria-label="{{ o.aria }}" aria-pressed="{{ o.pressed }}" aria-disabled="{{ o.ariaOff }}" disabled="{{ o.off }}" onClick="{{ o.tap }}" style="position: relative; min-width: 0; min-height: {{ o.h }}px; box-sizing: border-box; padding: {{ o.pad }}; border-radius: {{ o.radius }}; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.ink }}; opacity: {{ o.op }}; display: flex; flex-direction: column; align-items: {{ o.align }}; justify-content: center; gap: 1px; text-align: {{ o.ta }}; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: {{ o.weight }}; font-size: {{ o.size }}px; line-height: {{ o.lh }}; overflow-wrap: anywhere; animation: {{ o.anim }}"><span>{{ o.label }}</span><sc-if value="{{ o.sub }}" hint-placeholder-val="{{ false }}"><span style="font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; font-size: 12px; font-weight: 700; line-height: 16px; color: #5A6382">{{ o.sub }}</span></sc-if><sc-if value="{{ o.markRight }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="position: absolute; right: -8px; top: -8px"><circle cx="10" cy="10" r="9.5" fill="#FFFFFF"/><circle cx="10" cy="10" r="6" fill="none" stroke="#0B7A6B" stroke-width="2.6"/></svg></sc-if><sc-if value="{{ o.markWrong }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="position: absolute; right: -8px; top: -8px"><circle cx="10" cy="10" r="9.5" fill="#FFFFFF"/><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="#C7361E" stroke-width="2.6" stroke-linecap="round"/></svg></sc-if><sc-if value="{{ o.hasBadge }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; right: 7px; top: 50%; margin-top: -11px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 4px; border-radius: 11px; background: {{ o.badgeBg }}; color: #FFFFFF; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; font-size: 12px; font-weight: 800; line-height: 22px; text-align: center">{{ o.badge }}</span></sc-if></button>
 </sc-for>
 </div>
 </sc-if>
@@ -284,6 +284,19 @@ if (this.yk) { this.yk.destroy(); this.yk = null; }
 if (window.ykSound) window.ykSound.stop();
 if (window.ykGame && window.ykGame.owner === this) delete window.ykGame;
 }
+/* when a showing's options wake (all off, then some live: 聞きかるた's cards once the read has been heard), the focus
+   goes to the first live one, for keyboard and VoiceOver users, unless it is on a live option already */
+componentDidUpdate() {
+if (this.gone || !this.root) return;
+const opts = this.root.querySelectorAll('[data-k="choice"]');
+const asleep = opts.length > 0 && !this.root.querySelector('[data-k="choice"]:not([disabled])');
+const was = this.asleep;
+this.asleep = asleep;
+if (!was || asleep || this.state.phase !== 'ask' || this.state.quit) return;
+const a = document.activeElement;
+if (a && a.matches && a.matches('[data-k="choice"]:not([disabled])')) return;
+this.focus('[data-k="choice"]:not([disabled])');
+}
 /* the game's board, once per round, in the empty board element */
 mountBoard() {
 if (this.board || !this.boardEl || !this.def || !this.R || this.gone) return;
@@ -433,6 +446,7 @@ this.ask(slot);
 /* a showing's own state, from the game (its options drawn); returns its token */
 begin(slot, phase) {
 this.clearShowing();
+this.heardAs = '';
 const tok = ++this.token;
 const R = this.R;
 R.ctx.sh = this.helper(tok, slot);
@@ -545,7 +559,11 @@ if (cheer) { G.sound.fx('streak', { step: cheer }); this.popChip(); }
 const tok = this.token;
 this.setState({ phase: 'busy', st, live: '' });
 const done = () => { if (!this.gone && tok === this.token && this.state.phase === 'busy') this.next(); };
-this.race(this.call('right', slot, { out: slot.out, star: !!has('star'), run: R.run, cheer, last: !!has('last'), pick: pick == null ? -1 : pick, st }), 800).then(done);
+/* under reduced motion every board moment resolves at once: a still hold of about 0.7 s (nothing moves) lets
+   せいかい and the answer in its place be read before the next; a tap skips it (snap: finish() ends the wait) */
+const M = window.ykMotion;
+const hold = () => (M && M.reduced() && this.motion && !this.gone && tok === this.token && this.state.phase === 'busy' ? this.motion.wait(700) : null);
+this.race(this.call('right', slot, { out: slot.out, star: !!has('star'), run: R.run, cheer, last: !!has('last'), pick: pick == null ? -1 : pick, st }), 800).then(hold).then(done);
 }
 slip(slot, st, wrong, pick) {
 const G = window.ykGames;
@@ -661,7 +679,7 @@ clean: R ? R.clean : 0, run: R ? R.run : 0, falls: R ? R.falls : 0, kiai: R ? R.
 mistakes: (Array.isArray(app.mistakes) ? app.mistakes : []).map((m) => m && m.src),
 games: app.games || null,
 yaoki: y && typeof y.name === 'function' ? y.name() : '',
-sound: pr && pr.kind === 'read' ? (pr.state === 'text' ? 'text' : pr.state === 'play' || pr.state === 'done' ? 'clip' : '') : '',
+sound: pr && pr.kind === 'read' ? (pr.state === 'text' || (pr.state === 'done' && this.heardAs === 'text') ? 'text' : pr.state === 'play' || pr.state === 'done' ? 'clip' : '') : '',
 result: this.state.result,
 };
 }
@@ -748,9 +766,20 @@ if (g.gap) { const stamped = !!g.gap.label; return { gap: true, label: g.gap.lab
 if (g.slot) { const k = g.slot.state || (g.slot.label ? 'filled' : ''); return { slot: true, n: g.slot.n, star: !!g.slot.star, label: g.slot.label || '', border: k === 'locked' ? '2px solid #0B7A6B' : k === 'wrong' ? '2px solid #C7361E' : k === 'filled' ? '2px solid #1B2440' : g.slot.star ? '2px dashed #F2B43A' : '2px dashed #C9D0E3', bg: k === 'locked' ? '#E0F3EF' : k === 'wrong' ? '#FDEBE6' : g.slot.star && !g.slot.label ? '#FFF4D6' : '#FFFFFF' }; }
 return g.u ? { under: true, t: g.t } : { plain: true, t: g.t };
 });
+/* a gap or a slot keeps the punctuation right after it on its own line: Chrome breaks after an inline box even before
+   、 or 。, so a leading 、。，．！？）」』 of the next piece goes into the box's tail, one nowrap run with it */
+pr.segs.forEach((g, k) => {
+g.tail = '';
+const nx = pr.segs[k + 1];
+const m = (g.gap || g.slot) && nx && nx.plain ? /^[、。，．！？）」』]+/.exec(String(nx.t || '')) : null;
+if (m) { g.tail = m[0]; nx.t = String(nx.t).slice(m[0].length); }
+});
+pr.segs = pr.segs.filter((g) => !(g.plain && g.t === ''));
 } else if (pr.doc) Object.assign(pr, { title: p.title || '', lead: p.lead || '' });
 else if (pr.read) {
 const state = p.state || 'wait';
+/* how this showing's read was given (for the test hook): a clip that played, or the text shown instead */
+if (state === 'text' || state === 'play') this.heardAs = state;
 const shown = state === 'done' || state === 'text';
 Object.assign(pr, { wave: !shown, waveState: state, who: p.who || '', shown, text: p.text || '', reading: p.reading || '', en: p.en || p.sub || '', barInk: state === 'play' ? '#2F4FD0' : '#C9D0E3', bars: [10, 22, 30, 18, 34, 26, 14, 30, 20, 36, 16, 24].map((h, k) => ({ h, d: k * 53 })) });
 }
@@ -763,7 +792,8 @@ const opts = ((view && view.options) || []).map((o, i) => {
 const state = o.state || 'idle';
 const look = LOOK[state] || LOOK.idle;
 const label = String(o.label == null ? '' : o.label);
-const off = ph === 'intro' || answered || closed || state === 'used' || state === 'placed' || state === 'locked' || state === 'off' || (!!view.done && ph !== 'busy');
+/* a placed tile (飛び石) stays live: a tap takes it back (SPEC 3.3); used, locked and off ones are disabled */
+const off = ph === 'intro' || answered || closed || state === 'used' || state === 'locked' || state === 'off' || (!!view.done && ph !== 'busy');
 const own = state === 'idle' || state === 'off' || state === 'used' || state === 'placed';
 const lift = state === 'used' || state === 'placed' ? 'none' : own && sk.shadow != null ? sk.shadow : look.shadow;
 return {
@@ -831,7 +861,7 @@ aria: ring.n + ' of 3 rings for this set: a ring for a day of たいへんよく
 };
 }
 const listOpen = s.listOpen;
-const weakOn = G.weakCount(def.id, app, R.today, R.ctx.stage) >= 3;
+const weakOn = G.weakCount(def.id, app, R.today, R.ctx.stage, false, this.req.len) >= 3;
 base.res = {
 on: true,
 aria: 'Result: ' + r.clean + ' of ' + r.of + ' right first time',

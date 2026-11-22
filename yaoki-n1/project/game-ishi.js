@@ -33,10 +33,9 @@
   var ORD = ['1st', '2nd', '3rd', '4th'];
   var WORD = ['first', 'second', 'third', 'fourth'];
   var NUM = ['', 'one', 'two', 'three'];
-  /* A placed tile's look. SPEC 2.5 has Round draw 'placed' at 45% and disabled, but SPEC 3.3 has the learner tap a placed
-     tile to take it back, so a placed tile is drawn 'idle' with its slot's number until Round lets a 'placed' one be
-     tapped (then this becomes 'placed': faded, and aria-pressed) */
-  var PLACED = 'idle';
+  /* A placed tile's look: faded, with its slot's number, and aria-pressed; Round keeps it tappable, so a tap takes it
+     back (SPEC 3.3) */
+  var PLACED = 'placed';
 
   /* ---------- the content ---------- */
   var cache = null;
@@ -72,12 +71,14 @@
     cacheData = data;
     return out;
   }
-  /* a unit opens with eight of its sentences met: a round takes one sentence of a lesson (clash), so eight (four lessons)
-     is the least that always deals the four of the shortest round; SPEC 3.3's min 4 would show a unit open after two
-     lessons and then deal nothing */
+  /* a unit opens with five of its sentences met: a round takes one sentence of a lesson (clash) and a lesson has two
+     (its ★ and its x2), so five is the least that always holds three lessons, the three sentences of the shortest round
+     (length 5); SPEC 3.3's min 4 could be two lessons, a unit shown open that then deals nothing. A longer round (5 or 8
+     sentences) is dealt from four lessons on: the hub's start sheet asks the deal before it offers one */
+  var UNIT_MIN = 5;
   function setsOf(N) {
     var units = N.units || (N.bank && N.bank.units) || [];
-    return units.map(function (u) { return { id: 'u' + u.n, ja: 'ユニット' + u.n + ' ' + u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: 8 }; })
+    return units.map(function (u) { return { id: 'u' + u.n, ja: 'ユニット' + u.n + ' ' + u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: UNIT_MIN }; })
       .concat([{ id: 'rv', ja: '復習 N2・N3', en: 'Review: N2 and N3', min: 4 }]);
   }
   /* the tiles' order on a showing: the notebook's own on the first, another on the comeback; never the answer order */
@@ -591,7 +592,7 @@
     /* five, eight or twelve on the length setting are four, five or eight sentences. SPEC 3.3 asks three for five, but
        the engine deals no round of fewer than four outside the weak spots (yk-games.js dealWith, SPEC 2.3 step 6), so
        three would never be dealt: four until the engine takes min(4, len) there */
-    lenScale: function (len) { return len <= 5 ? 4 : len <= 8 ? 5 : 8; },
+    lenScale: function (len) { return len <= 5 ? 3 : len <= 8 ? 5 : 8; },
     sets: function (ctx) { return setsOf(ctx.N); },
     need: function (n) { return { ja: 'あと' + n + '問で開きます', en: n + (n === 1 ? ' more question' : ' more questions') + ' to meet first' }; },
     items: function (ctx) {
