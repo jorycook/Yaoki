@@ -204,7 +204,8 @@ async function off(page, sel) { return page.locator(sel).first().evaluate((b) =>
     ok(wp && wp.g === 'daruma' && wp.mode === 'day' && wp.day === d16, 'a day stamped yesterday makes the warm-up the pick, got ' + J(wp));
     if (wp) {
       ok(await text(warmPage, '[data-yk-title]') === 'だるま落とし · ' + wp.why.ja && await text(warmPage, '[data-yk-why]') === wp.why.en, 'the warm-up on the top card, got ' + J(await text(warmPage, '[data-yk-title]')));
-      ok((await warmPage.locator('[data-yk-top] a[data-k="go"]').getAttribute('aria-label')) === 'Start Daruma drop, the kanji of ' + N.fmt.short(d16), 'the warm-up\'s はじめる is named for its day');
+      /* day 16 (week 3, day 3) was done on another date than its own, so it is named by its place (p-hub-6) */
+      ok(wp.why.ja === '第3週・3日目の漢字' && (await warmPage.locator('[data-yk-top] a[data-k="go"]').getAttribute('aria-label')) === 'Start Daruma drop, the kanji of week 3, day 3', 'the warm-up\'s はじめる is named for its day, by its place on the path, got ' + J(await warmPage.locator('[data-yk-top] a[data-k="go"]').getAttribute('aria-label')));
       await look(warmPage, 'warm-up', 'the warm-up on the top card');
       const s = await into(warmPage, '[data-yk-top] a[data-k="go"]');
       ok(s.id === 'daruma' && s.mode === 'day', 'the warm-up opens Round in its mode, got ' + J({ id: s.id, mode: s.mode }));

@@ -25,7 +25,16 @@
  *                                          //   an inset box-shadow drawn inside the border) and for the prompt card (hanko's
  *                                          //   paper); right, wrong, glow and locked keep Round's colours, which carry the
  *                                          //   meaning
- *     sets(ctx) -> [{ id, ja, en, min }],  // every set in order; min: open items needed for the set to open (default 4)
+ *     sets(ctx) -> [{ id, ja, en, min, gate, needMore }],   // every set in order; min: open items needed for the set
+ *                                          //   to open (default 4). [C3] gate (optional): how many more must be met
+ *                                          //   before the set can open at all (聞きかるた's six different readings):
+ *                                          //   while it is above 0 the set is closed and no round takes its items.
+ *                                          //   needMore (optional, { ja, en }): what one more step of the course
+ *                                          //   brings, the need line of a set whose items are met but deal no round
+ *                                          //   yet (はんこ: a second lesson). A set shows open only when the engine
+ *                                          //   deals it at the length asked (ykGames.sets), else its need line: the
+ *                                          //   count still to meet (need(), raised to the gate), the gate, needMore,
+ *                                          //   else あと少し
  *     need(n, set) -> { ja, en },          // [WP0] optional: the line for a set that needs n more ("あと4語で開きます",
  *                                          //   "4 more words"); default "あと4" / "4 more to meet first"
  *     items(ctx) -> [item],                // every item of the stage, open or not:
@@ -205,7 +214,9 @@
     return s;
   }
   function lenOk(n) { n = Number(n); return Math.floor(n) === n && n >= 3 && n <= 12 ? n : 0; }
-  function fromOk(s) { return typeof s === 'string' && /^[A-Za-z]{1,24}$/.test(s) ? s : ''; }
+  /* the screens a round goes back to (p-hub-10): any other name, from an address or a hand-edited save, is the hub */
+  var FROM = ['Games', 'Today', 'WeekTest'];
+  function fromOk(s) { return FROM.indexOf(s) >= 0 ? s : ''; }
   function nowOk(x) {
     if (!isObj(x) || IDS.indexOf(x.g) < 0 || MODES.indexOf(x.mode) < 0) return null;
     return { g: x.g, mode: x.mode, set: str(x.set), day: str(x.day), stage: str(x.stage), len: lenOk(x.len), from: fromOk(x.from) || 'Games' };
@@ -367,9 +378,9 @@
   }
   /* (src) => may a game deal it: never a mock question, never one the notebook holds and has not cleared */
   function eligible(app) {
-    var held = {};
-    (app && Array.isArray(app.mistakes) ? app.mistakes : []).forEach(function (m) { if (m && typeof m.src === 'string' && !m.cleared) held[m.src] = 1; });
-    return function (src) { return typeof src === 'string' && !/^m\d/.test(src) && !own(held, src); };
+    var held = new Set();
+    (app && Array.isArray(app.mistakes) ? app.mistakes : []).forEach(function (m) { if (m && typeof m.src === 'string' && !m.cleared) held.add(m.src); });
+    return function (src) { return typeof src === 'string' && !/^m\d/.test(src) && !held.has(src); };
   }
 
   /* ---------- a game's context, its items, its sets ---------- */
@@ -408,31 +419,73 @@
     };
   }
   function key(id, stage, set) { return [id, stage, set].filter(Boolean).join('.'); }
-  function needOf(def, n, s) {
+  /* a need line with a count: the game's own words (need(n, set)), else "あと4 · 4 more to meet first" */
+  function needOf(def, n, s, kind) {
     var t = null;
     try { t = def.need ? def.need(n, s) : null; } catch (e) { t = null; }
-    return { n: n, ja: t && t.ja ? t.ja : 'あと' + n, en: t && t.en ? t.en : n + ' more to meet first' };
+    return { n: n, ja: t && t.ja ? String(t.ja) : 'あと' + n, en: t && t.en ? String(t.en) : n + ' more to meet first', kind: kind || 'more' };
   }
-  /* each set of a game, with how many of its items are open and whether that is enough: [{ id, ja, en, open, n, min,
-     need: { n, ja, en } | null, rings, hana, best: { c, n, at } | null }] */
-  function sets(id, app, t, stage) {
+  /* the game's sets, read defensively (each { id, ja, en, min, gate, needMore }; see the contract) */
+  function setsOf(def, c) {
+    var list = [];
+    try { list = def.sets(c) || []; } catch (e) { console.error('[yaoki] games: ' + def.id + '.sets', e); list = []; }
+    return Array.isArray(list) ? list.filter(function (s) { return s && typeof s.id === 'string'; }) : [];
+  }
+  /* a set's gate: how many more must be met before it can open at all (0 when it has none) */
+  function gateOf(s) { var g = Number(s && s.gate); return isFinite(g) && g > 0 ? Math.ceil(g) : 0; }
+  /* the ids of the sets still behind their gate (null when none is): their items are dealt in no round */
+  function gatedOf(list) {
+    var out = null;
+    list.forEach(function (s) { if (gateOf(s) > 0) (out = out || {})[s.id] = 1; });
+    return out;
+  }
+  /* why a set that cannot be dealt now is closed, in the order C3 K2 gives: more of its own to meet (the game's need(),
+     its count raised to the gate when the gate is the larger: while a game keeps every item of its gated sets closed,
+     as 聞きかるた keeps its words until six readings are met, the gate alone is the count), the gate, then what the
+     game says one more step of the course brings (needMore), else あと少し. (Today's items never close a set: a round
+     with nothing older to reach back to fills up with them, see hand()) */
+  function needFor(def, s, n, min, gate, gatedN) {
+    if (n < min) {
+      var k = min - n;
+      if (gate > 0) k = gatedN === 0 ? gate : Math.max(gate, k);
+      return needOf(def, k, s, 'more');
+    }
+    if (gate > 0) return needOf(def, gate, s, 'gate');
+    var more = s.needMore;
+    if (more && typeof more === 'object' && typeof more.ja === 'string' && typeof more.en === 'string' && more.ja && more.en) return { n: 0, ja: more.ja, en: more.en, kind: 'step' };
+    return { n: 0, ja: 'あと少し', en: 'A little more to meet first', kind: 'little' };
+  }
+  /* each set of a game, with how many of its items are open and whether a round of it can be dealt now at the length
+     len (5, 8, 12; else the settings'): [{ id, ja, en, open, n, min, size, need: { n, ja, en, kind } | null, rings,
+     hana, best: { c, n, at } | null }]. open: the engine deals the set at that length (so a set shown open can always be
+     started); size: how many items that round holds; need: why it cannot be dealt yet (needFor), n 0 for a reason
+     without a count */
+  function sets(id, app, t, stage, len) {
     var def = registry[id];
     if (!def || typeof def.sets !== 'function') return [];
+    t = t || today();
     var c = ctx(def, { stage: stage }, app, t);
     var all = itemsOf(def, c);
     var ok = openTest(c);
     var G = games(app);
-    var list = [];
-    try { list = def.sets(c) || []; } catch (e) { console.error('[yaoki] games: ' + id + '.sets', e); }
+    var list = setsOf(def, c);
     var count = {};
     all.forEach(function (x) { if (ok(x)) count[x.set] = (count[x.set] || 0) + 1; });
+    /* the open items of the sets behind a gate, all together (none: the game keeps them closed until it opens) */
+    var gatedN = 0;
+    list.forEach(function (s) { if (gateOf(s) > 0) gatedN += count[s.id] || 0; });
+    var L = lenOk(len) || G.settings.len;
     return list.map(function (s) {
       var n = count[s.id] || 0;
       var min = s.min || 4;
+      var gate = gateOf(s);
+      /* the round itself, as Round would deal it (a game may list its items by what is asked: Daruma's three-option
+         words), so open and deal never disagree */
+      var d = !gate && n >= min ? deal(id, { mode: 'set', set: s.id, stage: c.stage, len: L }, app, t) : null;
       var k = key(id, c.stage, s.id);
       var ring = (G.rings[k] || []).length;
       var b = G.bests[k];
-      return { id: s.id, ja: s.ja, en: s.en, open: n >= min, n: n, min: min, need: n >= min ? null : needOf(def, min - n, s), rings: ring, hana: ring >= 3, best: b ? { c: b[0], n: b[1], at: b[2] } : null };
+      return { id: s.id, ja: s.ja, en: s.en, open: !!d, n: n, min: min, size: d ? d.items.length : 0, need: d ? null : needFor(def, s, n, min, gate, gatedN), rings: ring, hana: ring >= 3, best: b ? { c: b[0], n: b[1], at: b[2] } : null };
     });
   }
 
@@ -447,37 +500,60 @@
     return Math.max(1, Math.round(def.lenScale ? def.lenScale(L) : L));
   }
   /* a round as it is dealt: take(x, gold) puts an item in when there is room (room), it is open and eligible (ok), not
-     in yet, not one more met today than a third of a round of len allows, and it does not clash with those in. The
-     deal and weakCount() both count through it, so a weak round offered is a weak round dealt */
+     in yet, not one more met today than a third of a round of len allows, and it does not clash with those in. An
+     item turned away by that third alone waits (late): fill(n) takes them after all, in the order they came, until the
+     round holds n, so a round with too little older to reach back to (the first day of words: p-ka-1) is filled up
+     to its smallest size with today's, rather than not dealt at all, while any longer round keeps the rule. The deal
+     and weakKeys() both count through it, so a weak round offered is a weak round dealt */
   function hand(def, ok, t, len, room) {
-    var h = { chosen: [], gold: [] };
+    var h = { chosen: [], gold: [], late: [] };
     var picked = {};
     var capToday = Math.ceil(len / 3);
     var nToday = 0;
-    h.take = function (x, isGold) {
-      if (!x || h.chosen.length >= room || own(picked, x.key) || !ok(x)) return false;
-      var fresh = !x.review && x.at === t;
-      if (fresh && nToday >= capToday) return false;
-      if (clashes(def, x, h.chosen)) return false;
+    var put = function (x, isGold, fresh) {
       h.chosen.push(x);
       h.gold.push(!!isGold);
       picked[x.key] = 1;
       if (fresh) nToday += 1;
+    };
+    h.take = function (x, isGold) {
+      if (!x || h.chosen.length >= room || own(picked, x.key) || !ok(x)) return false;
+      var fresh = !x.review && x.at === t;
+      if (fresh && nToday >= capToday) { h.late.push({ x: x, gold: !!isGold }); return false; }
+      if (clashes(def, x, h.chosen)) return false;
+      put(x, isGold, fresh);
       return true;
+    };
+    /* gold: may a late gold item be taken (a weak round's are all gold; another round's gold keeps to its quarter) */
+    h.fill = function (n, gold) {
+      for (var i = 0; i < h.late.length && h.chosen.length < Math.min(n, room); i++) {
+        var e = h.late[i];
+        if (own(picked, e.x.key) || (e.gold && !gold) || clashes(def, e.x, h.chosen)) continue;
+        put(e.x, e.gold, true);
+      }
     };
     return h;
   }
   /* the weak spots open now, the oldest miss first (then by key): the order a weak round takes them in */
   function weakOrder(all, ok, weak) {
     var lastMiss = function (x) { return weak[x.key][2]; };
-    return all.filter(function (x) { return own(weak, x.key) && ok(x); }).sort(function (a, b) { var p = lastMiss(a), q = lastMiss(b); return p < q ? -1 : p > q ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+    /* (a Set of the keys: the hub deals every set of every game, and this runs over all of a game's items each time) */
+    var keys = new Set(Object.keys(weak));
+    if (!keys.size) return [];
+    return all.filter(function (x) { return keys.has(x.key) && ok(x); }).sort(function (a, b) { var p = lastMiss(a), q = lastMiss(b); return p < q ? -1 : p > q ? 1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+  }
+  /* the items a round may take from: every item, less those of a set still behind its gate (sets()) */
+  function dealable(def, c) {
+    var all = itemsOf(def, c);
+    var gated = gatedOf(setsOf(def, c));
+    return gated ? all.filter(function (x) { return !own(gated, x.set); }) : all;
   }
   function dealWith(def, req, app, t, c) {
     var G = games(app);
     var len = lenOf(def, req.len, G);
     var seed = def.id + ':' + t + ':' + G.plays;
     var mode = MODES.indexOf(req.mode) >= 0 ? req.mode : 'mix';
-    var all = itemsOf(def, c);
+    var all = dealable(def, c);
     var ok = openTest(c);
     var weak = G.weak[def.id] || {};
     var Nn = N();
@@ -505,7 +581,6 @@
     /* 1. gold: weak spots */
     if (mode === 'weak') {
       weakOpen.forEach(function (x) { take(x, true); });
-      if (chosen.length < 3) return null;
     } else if (mode !== 'day') {
       /* (the warm-up takes no gold: its deck is the day's own kanji, and its はなまる is that day's.)
          A set round's gold comes from the set itself: its rings and best are the set's */
@@ -523,8 +598,11 @@
       /* spaced: met 1, 3, 7, 14 and 30 days ago (a day either way, never today), up to two of each age */
       var spaced = 0;
       var half = Math.ceil(len / 2);
+      /* each item's age in days, worked out once per date met (thousands of items share a few hundred dates) */
+      var ages = {};
+      var ageOf = function (d) { if (!own(ages, d)) ages[d] = Nn.diff(d, t); return ages[d]; };
       AGES.forEach(function (age) {
-        var cand = learnt.filter(function (x) { if (!isDate(x.at)) return false; var d = Nn.diff(x.at, t); return d >= Math.max(1, age - 1) && d <= age + 1; });
+        var cand = learnt.filter(function (x) { if (!isDate(x.at)) return false; var d = ageOf(x.at); return d >= Math.max(1, age - 1) && d <= age + 1; });
         var ord = Nn.order(cand.length, seed + ':' + age);
         var got = 0;
         for (var j = 0; j < cand.length && got < 2 && spaced < half; j++) if (take(cand[ord[j]], false)) { got += 1; spaced += 1; }
@@ -538,8 +616,11 @@
       deck.forEach(function (x) { if (x && !x.key) x.key = x.src; take(x, false); });
     }
     /* 6. too few to play: null (fewer than 4, or than the round's own length when it is shorter: 飛び石's three
-       sentences; fewer than 3 weak spots). Else in a seeded order, no two gold side by side */
-    if (chosen.length < (mode === 'weak' ? 3 : Math.min(4, len))) return null;
+       sentences; fewer than 3 weak spots), once today's items that only the third turned away have filled what they
+       can. Else in a seeded order, no two gold side by side */
+    var least = mode === 'weak' ? 3 : Math.min(4, len);
+    if (chosen.length < least) h.fill(least, mode === 'weak');
+    if (chosen.length < least) return null;
     var ord2 = Nn.order(chosen.length, seed + ':o');
     return { items: spread(ord2.map(function (k) { return { item: chosen[k], gold: gold[k] }; })), cursors: cursors };
   }
@@ -692,7 +773,10 @@
     var share = of ? R.clean / of : 0;
     var tier = share >= 0.8 ? 0 : share >= 0.6 ? 1 : 2;
     var mode = MODES.indexOf(R.req.mode) >= 0 ? R.req.mode : 'mix';
-    var counted = of >= 5 && mode !== 'weak' && R.noSound === 0;
+    /* counted: every round dealt (the deal's own least, Math.min(4, len), keeps one meaningful: 飛び石's three
+       sentences, a set's first four), but not a weak round, nor one with a read shown as text. A round not counted
+       sets no record at all: no ring, no best, not the longest run (C3 K1) */
+    var counted = of > 0 && mode !== 'weak' && R.noSound === 0;
     var stage = R.ctx ? R.ctx.stage : '';
     G.plays = Math.min(1e6, G.plays + 1);
     G.last = t;
@@ -708,16 +792,18 @@
       if (counted && tier === 0 && dates.indexOf(t) < 0) { dates.push(t); dates.sort(); dates = dates.slice(-3); G.rings[rk] = dates; added = true; }
       ring = { key: rk, n: dates.length, hana: dates.length >= 3, added: added, got: added && before < 3 && dates.length >= 3 };
     }
+    /* the best is kept from the first counted round, but it is a new best only with at least one item right first time
+       (a first round of 0 / 8 is no 自己ベスト, p-hub-8; the hub shows no best of 0) */
     var best = null;
     if (counted && (mode === 'set' || mode === 'mix')) {
       var bk = key(id, stage, mode === 'set' ? R.req.set : 'mix');
       var old = G.bests[bk];
-      var isNew = !old || R.clean / of > old[0] / old[1];
-      if (isNew) G.bests[bk] = [R.clean, of, t];
-      best = { key: bk, c: isNew ? R.clean : old[0], n: isNew ? of : old[1], isNew: isNew };
+      var better = !old || R.clean / of > old[0] / old[1];
+      if (better) G.bests[bk] = [R.clean, of, t];
+      best = { key: bk, c: better ? R.clean : old[0], n: better ? of : old[1], isNew: better && R.clean > 0 };
     }
     var oldRun = G.runs[id] || 0;
-    var newRun = R.best > oldRun;
+    var newRun = counted && R.best > oldRun;
     if (newRun) G.runs[id] = Math.min(99, R.best);
     /* the day's はなまる: a warm-up at たいへんよくできました, for each of its plan dates stamped before today */
     var day = null;
@@ -725,7 +811,7 @@
       var ds = String(R.req.day).split('+').filter(isDate);
       var got = false;
       if (tier === 0) ds.forEach(function (d) { var sd = isDate(G.stamped[d]) ? G.stamped[d] : d; if (sd < t) { G.hana[d] = 1; got = true; } });
-      day = { dates: ds, hana: got };
+      day = { dates: ds, hana: got, name: dayName(app, R.req.day) };
     }
     /* the notebook: items missed on both their showings, in the order they went out, at most 3 that the notebook asks
        the same way; the others stay on the weak list */
@@ -758,23 +844,28 @@
     return sanitize(G) || G;
   }
 
-  /* how many weak spots a weak round of the game (in its stage) can take now: counted through the weak deal's own take
-     rule (hand()), in its order, with no limit of length, so that 3 or more is always a weak round dealt and fewer is
-     none (deal() gives null). Two weak spots that clash count once, and no more met today than a third of the round
-     allows. len: the round's length as asked (5, 8, 12), else the settings'. before: only those missed before today
-     (a weak round takes them first). And is a game open at all (a mix round can be dealt)? */
-  function weakCount(id, app, t, stage, before, len) {
+  /* the weak spots a weak round of the game (in its stage) can take now, by key: counted through the weak deal's own
+     take rule (hand()), in its order, with no limit of length, so that 3 or more is always a weak round dealt and fewer
+     is none (deal() gives null). Two weak spots that clash count once, and no more met today than a third of the round
+     allows unless the round would be too short without them (fill). len: the round's length as asked (5, 8, 12), else
+     the settings'. before: only those missed before today (a weak round takes them first). And is a game open at all
+     (a mix round can be dealt)? */
+  function weakKeys(id, app, t, stage, before, len) {
     var def = registry[id];
-    if (!def) return 0;
+    if (!def) return [];
     t = t || today();
     var c = ctx(def, { stage: stage }, app, t);
     var G = games(app);
     var weak = G.weak[id] || {};
     var ok = openTest(c);
     var h = hand(def, ok, t, lenOf(def, len, G), Infinity);
-    weakOrder(itemsOf(def, c), ok, weak).forEach(function (x) { if (!before || weak[x.key][2] < t) h.take(x, true); });
-    return h.chosen.length;
+    weakOrder(dealable(def, c), ok, weak).forEach(function (x) { if (!before || weak[x.key][2] < t) h.take(x, true); });
+    if (h.chosen.length < 3) h.fill(3, true);
+    return h.chosen.map(function (x) { return x.key; });
   }
+  /* the hub's 苦手 count of one stage, and Round's 苦手を練習: weakKeys (the keys, for a game whose stages share them:
+     聞きかるた's ことば and 文 ask the same words) */
+  function weakCount(id, app, t, stage, before, len) { return weakKeys(id, app, t, stage, before, len).length; }
   function openGame(id, app, t, stage) {
     var def = registry[id];
     return !!(def && def.ready && !def.hidden && deal(id, { mode: 'mix', stage: stage }, app, t));
@@ -783,18 +874,41 @@
   /* ---------- the pick: the hub's 今日の一局 and Today's ひと息 ---------- */
   function md(d) { var p = d.split('-'); return +p[1] + '月' + +p[2] + '日'; }
   function short(d) { return N().fmt.short(d); }
-  function warmWhy(ds, sd, t) {
+  /* how a warm-up names its plan days (one date, or two joined with '+'): by date, as the path dates a day done on
+     its own date; by its place on the path (第1週・5日目, as Today heads it) when a day was done on another date, early
+     or late, so that the name and "a day later", counted from when it was done, never disagree (p-hub-6).
+     Returns { ja: '11月26日の漢字' | '第1週・5日目の漢字', en: 'The kanji of 26 Nov' | 'The kanji of week 1, day 5' } */
+  function dayName(app, day) {
+    var ds = String(day == null ? '' : day).split('+').filter(isDate).sort();
+    if (!ds.length) return { ja: '', en: '' };
+    var plan = app && app.plan;
+    var G = games(app);
+    var at = {};
+    if (plan && Array.isArray(plan.days)) plan.days.forEach(function (x, i) { if (x && isDate(x.d) && !own(at, x.d)) at[x.d] = i; });
+    var place = ds.every(function (d) { return own(at, d); }) && ds.some(function (d) { return isDate(G.stamped[d]) && G.stamped[d] !== d; });
+    var a = ds[0];
+    var b = ds[ds.length - 1];
+    if (!place) {
+      if (ds.length === 1) return { ja: md(a) + 'の漢字', en: 'The kanji of ' + short(a) };
+      return { ja: (a.slice(5, 7) === b.slice(5, 7) ? md(a) + '・' + +b.slice(8) + '日' : md(a) + '・' + md(b)) + 'の漢字', en: 'The kanji of ' + short(a) + ' and ' + short(b) };
+    }
+    var wk = function (d) { return Math.floor(at[d] / 7) + 1; };
+    var dw = function (d) { return (at[d] % 7) + 1; };
+    if (ds.length === 1) return { ja: '第' + wk(a) + '週・' + dw(a) + '日目の漢字', en: 'The kanji of week ' + wk(a) + ', day ' + dw(a) };
+    if (wk(a) === wk(b)) return { ja: '第' + wk(a) + '週・' + dw(a) + '・' + dw(b) + '日目の漢字', en: 'The kanji of week ' + wk(a) + ', days ' + dw(a) + ' and ' + dw(b) };
+    return { ja: '第' + wk(a) + '週・' + dw(a) + '日目と第' + wk(b) + '週・' + dw(b) + '日目の漢字', en: 'The kanji of week ' + wk(a) + ', day ' + dw(a) + ' and week ' + wk(b) + ', day ' + dw(b) };
+  }
+  /* the warm-up's line: its days, how long ago they were done (sd: when the later was done), and its はなまる, whose
+     rule is the result's top tier, 80% right first time (p-dk-13: not "clean", which says every word) */
+  function warmWhy(app, day, sd, t) {
+    var name = dayName(app, day);
     var n = Math.max(1, N().diff(sd, t));
-    var later = n === 1 ? 'a day later' : n + ' days later';
-    if (ds.length === 1) return { ja: md(ds[0]) + 'の漢字', en: 'The kanji of ' + short(ds[0]) + ', ' + later + '. Clean, and its 済 gets a はなまる.' };
-    var a = ds[1];
-    var b = ds[0];
-    var ja = a.slice(5, 7) === b.slice(5, 7) ? md(a) + '・' + +b.slice(8) + '日の漢字' : md(a) + '・' + md(b) + 'の漢字';
-    return { ja: ja, en: 'The kanji of ' + short(a) + ' and ' + short(b) + ', ' + later + '. Clean, and their 済 get a はなまる.' };
+    var two = String(day).indexOf('+') >= 0;
+    return { ja: name.ja, en: name.en + ', ' + (n === 1 ? 'a day later' : n + ' days later') + '. Get 8 in 10 right first time and ' + (two ? 'their 済 get' : 'its 済 gets') + ' a はなまる.' };
   }
   /* the round to suggest: the warm-up (yesterday's kanji, after sleep), else the game with the most weak spots (3 or
-     more), else a spaced mix of the open games in turn. Returns { g, mode, set, day, stage, why: { ja, en } }, or null
-     when no game is open */
+     more), else a spaced mix of the open games in turn. Returns { g, mode, set, day, stage, why: { ja, en } } (a mix
+     also early: true when it holds the earlier levels alone), or null when no game is open */
   function pick(app, t) {
     t = t || today();
     var G = games(app);
@@ -814,12 +928,12 @@
       var size = function (day) { var dl = deal('daruma', { mode: 'day', day: day }, app, t); return dl ? dl.items.length : 0; };
       for (var c = 0; c < cands.length; c++) {
         var x = cands[c];
-        if (size(x.d) >= 5) return { g: 'daruma', mode: 'day', set: '', day: x.d, stage: '', why: warmWhy([x.d], x.sd, t) };
+        if (size(x.d) >= 5) return { g: 'daruma', mode: 'day', set: '', day: x.d, stage: '', why: warmWhy(app, x.d, x.sd, t) };
         for (var j = x.i - 1; j >= 0; j--) {
           var y = days[j];
           if (!y || y.t !== 0 || !(y.k || []).length || !Nn.done(y)) continue;
           var both = x.d + '+' + y.d;
-          if (size(both) >= 5) return { g: 'daruma', mode: 'day', set: '', day: both, stage: '', why: warmWhy([x.d, y.d], x.sd, t) };
+          if (size(both) >= 5) return { g: 'daruma', mode: 'day', set: '', day: both, stage: '', why: warmWhy(app, both, x.sd, t) };
           break;
         }
       }
@@ -836,7 +950,11 @@
     var open = ready.filter(function (d) { return openGame(d.id, app, t); });
     if (!open.length) return null;
     var g = open[G.plays % open.length];
-    return { g: g.id, mode: 'mix', set: '', day: '', stage: stageOf(g, ''), why: { ja: 'おまかせ', en: 'A spaced mix of what you have met' } };
+    var st = stageOf(g, '');
+    /* a mix of the earlier levels alone (day 1, nothing met from the lessons yet) is not "what you have met" (p-hub-14) */
+    var dl = deal(g.id, { mode: 'mix', stage: st }, app, t);
+    var early = !!dl && dl.items.every(function (e) { return e.item.review; });
+    return { g: g.id, mode: 'mix', set: '', day: '', stage: st, early: early, why: { ja: 'おまかせ', en: early ? 'The earlier levels, to warm up while your lessons begin' : 'A spaced mix of what you have met' } };
   }
   /* start a round: keep the request as games.now and open Round. Call it in the tap (it wakes the sound). On the canvas
      (no go) it does nothing and returns false, so the link the tap was on is followed instead */
@@ -1002,7 +1120,7 @@
     today: today, settings: settings,
     met: met, eligible: eligible, ctx: ctx, key: key,
     sets: sets, deal: deal, round: round, advance: advance, current: current, upcoming: upcoming, mark: mark,
-    finish: finish, abandon: abandon, weakCount: weakCount, open: openGame,
+    finish: finish, abandon: abandon, weakCount: weakCount, weakKeys: weakKeys, open: openGame, dayName: dayName,
     games: games, write: write, sanitize: sanitize, fresh: fresh,
     pick: pick, play: play,
     onSave: onSave, take: take, welcome: welcome,

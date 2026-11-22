@@ -29,7 +29,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 [data-yk-eyes] button:focus-visible,[data-yk-eyes] a:focus-visible{outline:3px solid #2F4FD0;outline-offset:2px}
 </style>
 </helmet>
-<div data-yk-eyes="1" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 50px 20px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+<div ref="{{ rootRef }}" data-yk-eyes="1" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 50px 20px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 <div data-d="bar" style="height: 44px; flex-shrink: 0; display: flex; align-items: center">
 <a href="Main.dc.html" onClick="{{ toMain }}" aria-label="Back to the week path" data-k="close" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 14px; border: 2px solid #DDE1EC; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
 </div>
@@ -63,7 +63,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-if>
 <sc-if value="{{ !asking }}" hint-placeholder-val="{{ false }}">
 <a href="Goal.dc.html" data-k="go" data-press="1" data-yk-next="1" onClick="{{ toGoal }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">次の目標</span>　Next goal</a>
-<a href="Main.dc.html" data-k="close" data-yk-back="1" onClick="{{ toMain }}" style="height: 48px; flex-shrink: 0; box-sizing: border-box; border-radius: 14px; color: #1B2440; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back</a>
+<a href="Main.dc.html" data-k="close" data-yk-back="1" onClick="{{ backMain }}" style="height: 48px; flex-shrink: 0; box-sizing: border-box; border-radius: 14px; color: #1B2440; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back</a>
 </sc-if>
 </div>
 </div>
@@ -80,8 +80,11 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
    - With games.eyes for this plan's exam already: the pass's end state at once (both eyes, the hanko and its ring).
      A plan for another exam date asks again (eyes.exam no longer matches).
    Reduced motion: the eye, the hanko and the line simply appear, and Yaoki's face changes. On a canvas board alone the
-   sample plan is shown in its ask state, and nothing is saved. In test mode (html.yk-test) window.ykEyes.state() gives
-   the phase, Yaoki's state (his eyes, face and act), his label and the line. */
+   sample plan is shown in its ask state, and nothing is saved.
+   After 合格した or 今回はだめだった focus goes on to 次の目標, which took the tapped button's place (K7: never to the page),
+   and the new buttons ignore taps for 350 ms, so a quick second tap meant for the first cannot open Goal (K4).
+   In test mode (html.yk-test) window.ykEyes.state() gives the phase, Yaoki's state (his eyes, face and act), his
+   label, the line and whether the new buttons are still settling. */
 const ONE = 'Yaoki, a daruma with one eye painted';
 const BOTH = 'Yaoki, a daruma with both eyes painted';
 const LINES = {
@@ -91,6 +94,8 @@ fail: { ja: '七転び八起き。つぎがある！', en: 'Fall seven times, ge
 /* the pass, in ms from the tap (scaled for tests by ykMotion.ms): the paint (1.3 s), then the hanko lands (550 ms) and
    its effect sounds as it lands, the はなまる draws round it as Yaoki hops twice, and the line rises */
 const T = { stamp: 1300, stampFor: 550, sound: 1600, ring: 1850, ringFor: 700, hop: 1850, line: 2100, rise: 240, failLine: 820 };
+/* ms after the answer during which the buttons that replaced it take no tap (K4) */
+const SETTLE = 350;
 
 class Component extends DCLogic {
 constructor(props) {
@@ -115,7 +120,18 @@ this.yk.idle(true);
 if (this.state.phase === 'done') this.yk.mood('happy');
 else this.yk.look(0, 0.6);
 };
+this.rootRef = (el) => { this.root = el || null; };
+/* when 合格した or 今回はだめだった swapped the buttons (K4) */
+this.swapAt = 0;
 }
+/* focus to 次の目標, which took the tapped button's place (K7, p-hub-9): never left on the page */
+focusNext() {
+if (this.gone || !this.root) return;
+const el = this.root.querySelector('[data-yk-next]');
+if (el && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch (e) {} }
+}
+/* the new buttons are still settling: a quick second tap on the place of the first is not taken (K4, p-hub-5) */
+settling() { return Date.now() - this.swapAt < SETTLE; }
 /* the app as the screens see it; on a canvas board alone, the sample plan */
 app() {
 if (this.props.app) return this.props.app;
@@ -144,7 +160,8 @@ if (G) { G.sound.use(app); G.sound.wake(app); }
 /* written at once, before any motion: the call-out and every live Yaoki of this plan show two eyes from now on */
 if (G && plan && plan.exam && this.props.save) G.write(this.props, (g) => { g.eyes = { two: G.today(), exam: plan.exam }; return g; });
 const still = this.reduced();
-this.setState({ phase: 'pass', still });
+this.swapAt = Date.now();
+this.setState({ phase: 'pass', still }, () => this.focusNext());
 const y = this.yk;
 if (y) { y.label(BOTH); y.act('paint'); }
 this.later(() => { if (G) G.sound.fx('result', { tier: 0 }); }, still ? 0 : T.sound);
@@ -155,20 +172,23 @@ hop().then(hop).then(() => { if (!this.gone && this.yk) this.yk.mood('happy'); }
 }
 fail() {
 if (this.state.phase !== 'ask') return;
-this.setState({ phase: 'fail', still: this.reduced() });
+this.swapAt = Date.now();
+this.setState({ phase: 'fail', still: this.reduced() }, () => this.focusNext());
 if (this.yk) this.yk.act('fall').then(() => { if (!this.gone && this.yk) this.yk.mood('firm'); });
 }
 testState() {
 const y = this.yk;
 const svg = y && y.el;
 const line = this.state.phase === 'ask' ? null : LINES[this.state.phase === 'fail' ? 'fail' : 'pass'];
-return { phase: this.state.phase, yaoki: y ? y.state() : null, label: svg ? svg.getAttribute('aria-label') : '', line: line ? line.ja + ' ' + line.en : '' };
+return { phase: this.state.phase, yaoki: y ? y.state() : null, label: svg ? svg.getAttribute('aria-label') : '', line: line ? line.ja + ' ' + line.en : '', settling: this.settling() };
 }
 renderVals() {
 const M = window.ykMotion;
 const s = this.state;
 const ph = s.phase;
 const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
+/* the buttons that replace the answer: no tap while they settle */
+const after = (to) => (e) => { if (this.settling()) { if (e) e.preventDefault(); return; } nav(to)(e); };
 const ms = (n) => Math.round(M ? M.ms(n) : n);
 /* the pass plays once, just after the tap; done (passed before) and reduced motion draw the end state */
 const moving = ph === 'pass' && !s.still;
@@ -189,7 +209,9 @@ line: { ja: said.ja, en: said.en, next: said.next, anim: lineAnim },
 pass: () => this.pass(),
 fail: () => this.fail(),
 toMain: nav('Main'),
-toGoal: nav('Goal'),
+backMain: after('Main'),
+toGoal: after('Goal'),
+rootRef: this.rootRef,
 };
 }
 }
