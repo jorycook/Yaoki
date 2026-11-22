@@ -22,7 +22,23 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromium } = require('playwright');
 const { inspect } = require('./rt-check.js');
-const H = require('./games-helpers.js');
+const H0 = require('./games-helpers.js');
+/* Round counts a tap on an option only once the item is asked and settled (C3 K4: the second press of a double tap never
+   answers what replaced the first; 350 ms at real speed, scaled in tests): every answer here waits for that first */
+const settled = (page) => page.waitForFunction(() => window.ykGame && window.ykGame.state().ready, null, { timeout: 8000, polling: 10 }).catch(() => {});
+const H = Object.assign({}, H0, {
+  answer: async (page, right) => { await settled(page); return H0.answer(page, right); },
+  playOut: async (page, pattern) => {
+    let s = null;
+    for (const c of pattern) {
+      await H0.waitPhase(page, ['ask']);
+      await settled(page);
+      await H0.answer(page, c === 'r');
+      s = c === 'r' ? await H0.waitPhase(page, ['ask', 'end', 'result']) : await H0.waitPhase(page, ['fb']).then(() => H0.gotIt(page));
+    }
+    return s;
+  },
+});
 
 const ROOT = path.join(__dirname, '..');
 const PROJECT = path.join(ROOT, 'yaoki-n1', 'project');
@@ -34,6 +50,7 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails += 1; console.log('  FAIL: ' + msg); } return !!cond; };
 const note = (msg) => console.log(msg);
 const J = (x) => JSON.stringify(x);
+const ready = settled;
 const allLogs = [];
 const watch = (logs, where) => allLogs.push([where, logs]);
 const imp = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
@@ -155,7 +172,7 @@ function load() {
     let info = await H.snap(page, 'game-daruma-ask');
     ok(H.clean(info), 'ask: ' + problems(info));
     pad(info, 'ask');
-    ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('[data-k="choice"]')), 'focus is on the first option');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('[data-d="head"]')), 'focus is on the question card, which says the item (a second press of the key that answered lands there, not on an answer: C3 K4)');
     await page.evaluate(() => window.ykGames.sound.wake(window.ykGame.owner.app()));
     /* right: clean 1, a 済 chip in the tray, four drums */
     await H.answer(page, true);
@@ -169,7 +186,8 @@ function load() {
     s = await H.waitPhase(page, 'fb');
     await page.waitForFunction(() => document.activeElement && document.activeElement.matches('[data-yk-got]'), null, { timeout: 2000 }).catch(() => {});
     ok(await page.evaluate(() => document.activeElement && document.activeElement.matches('[data-yk-got]')), 'after a miss the focus moves to わかった');
-    const glow = await page.locator('[data-k="choice"]').nth(rightIdx).getAttribute('aria-label');
+    /* an option is named by its own text: the reading, then its state in English words (C3 K3), no aria-label */
+    const glow = await page.locator('[data-k="choice"]').nth(rightIdx).evaluate((b) => (b.hasAttribute('aria-label') ? '(aria-label) ' : '') + b.textContent);
     ok(glow === bySrc[missed].r + ', the right reading', 'the right option glows, named the right reading, got ' + J(glow));
     const live = (await page.locator('[aria-live]').allTextContents()).join(' ');
     ok(/Not this one/.test(live) && live.includes(bySrc[missed].w + ' is read ' + bySrc[missed].r + ': ') && /It comes back after two more\./.test(live), 'the feedback: Not this one, how it is read and what it means, when it comes back, got ' + J(live));
@@ -200,7 +218,9 @@ function load() {
     s = await H.state(page);
     ok(s.board.drums === 0 && s.board.marks[s.board.marks.length - 1] === 'out' && !s.board.off, 'missed twice: out of the stack, a grey chip, Yaoki only wobbling, got ' + J(s.board));
     const live2 = (await page.locator('[aria-live]').allTextContents()).join(' ');
-    ok(/Missed twice, so it will come back in a later round\./.test(live2) && !/It comes back after/.test(live2), 'missed twice: it will come back in a later round, got ' + J(live2));
+    /* where the word goes: to the notebook when the notebook asks it the same way (nb), else a later round (p-dk-3) */
+    const goes = bySrc[twice].nb === 1 ? /Missed twice, so it goes to your notebook\./ : /Missed twice, so it will come back in a later round\./;
+    ok(goes.test(live2) && !/It comes back after/.test(live2), 'missed twice: the line says where the word goes (nb ' + bySrc[twice].nb + '), got ' + J(live2));
     await page.locator('[data-yk-got]:not([disabled])').click();
     s = await H.waitPhase(page, 'result', 6000);
     const sheet = await page.locator('[role="dialog"]').innerText();
@@ -231,6 +251,7 @@ function load() {
     ok(head.includes(word.en) && !head.includes(word.r), 'ヒント: the meaning in the sub line, not the reading, got ' + J(head));
     const info = await H.snap(page, 'game-daruma-hint');
     ok(H.clean(info), 'the hint: ' + problems(info));
+    await ready(page);
     await H.answer(page, true);
     s = await H.waitPhase(page, ['ask', 'end', 'result']);
     ok(s.clean === 0 && s.run === 0 && s.board.marks[0] === 'ok', 'right after the hint: not clean, a plain 済 chip, got ' + J({ clean: s.clean, marks: s.board.marks }));
@@ -238,6 +259,8 @@ function load() {
        (the board's decorations are not Round's to snap), so its カーン！ comes after the swing and the hit-stop */
     await page.evaluate(() => window.ykGames.sound.wake(window.ykGame.owner.app()));
     const quick = await page.evaluate(async (k) => {
+      /* as soon as an answer counts (Round ignores a press in an item's first moments, C3 K4) */
+      for (let n = 0; n < 200 && !window.ykGame.state().ready; n++) await new Promise((r) => setTimeout(r, 5));
       const t0 = performance.now();
       document.querySelectorAll('[data-k="choice"]')[k].click();
       let at = -1;
@@ -297,6 +320,7 @@ function load() {
       }
       const right = n++ !== 1;
       const before = s.board;
+      await ready(page);
       await H.answer(page, right);
       await page.waitForTimeout(60);
       ok(await H.noLongAnimations(page), 'reduced motion: after a tap nothing moves for longer than 1 ms, got ' + J(await H.longAnimations(page)));

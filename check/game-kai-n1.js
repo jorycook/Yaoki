@@ -20,7 +20,23 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const { chromium } = require('playwright');
-const H = require('./games-helpers.js');
+const H0 = require('./games-helpers.js');
+/* Round counts a tap on an option only once the item is asked and settled (C3 K4: the second press of a double tap never
+   answers what replaced the first; 350 ms at real speed, scaled in tests): every answer here waits for that first */
+const settled = (page) => page.waitForFunction(() => window.ykGame && window.ykGame.state().ready, null, { timeout: 8000, polling: 10 }).catch(() => {});
+const H = Object.assign({}, H0, {
+  answer: async (page, right) => { await settled(page); return H0.answer(page, right); },
+  playOut: async (page, pattern) => {
+    let s = null;
+    for (const c of pattern) {
+      await H0.waitPhase(page, ['ask']);
+      await settled(page);
+      await H0.answer(page, c === 'r');
+      s = c === 'r' ? await H0.waitPhase(page, ['ask', 'end', 'result']) : await H0.waitPhase(page, ['fb']).then(() => H0.gotIt(page));
+    }
+    return s;
+  },
+});
 const { inspect, out } = require('./rt-check.js');
 
 const TODAY = '2026-11-18';
@@ -63,7 +79,7 @@ const sample = { plan: N.demo(), mistakes: [] };
   const open = items.filter((x) => c.open(x));
   const sets = G.sets('kai', sample, TODAY);
   note('the sample plan: ' + open.length + ' pairs met; sets ' + sets.map((s) => s.id + ' ' + s.n + (s.open ? '' : ' (' + s.need.ja + ')')).join(', '));
-  ok(sets.length === 8 && sets[0].open && sets[0].n >= 6 && !sets[2].open && sets[2].need && sets[2].need.ja === 'あと6組' && sets[2].need.en === '6 more pairs', 'sets: u1 open, u3 needs six more pairs, got ' + J(sets[2]));
+  ok(sets.length === 8 && sets[0].open && sets[0].n >= 6 && !sets[2].open && sets[2].need && sets[2].need.ja === 'あと6組で開きます' && sets[2].need.en === '6 more word pairs to meet' && sets[0].ja === '時間・時点' && sets[0].en === 'Unit 1: Time and timing', 'sets: u1 open (named by its topic), u3 needs six more word pairs (the one need pattern, C3 K2), got ' + J(sets[2]));
   /* the notebook asks each pair as the game does: the same sentence, the same four shells */
   ok(items.every((x) => { const q = N.item(x.src); return q && q.ja === x.before + '【' + x.under + '】' + x.after && q.right === x.right && x.decoys.every((d) => q.options.indexOf(d) >= 0); }), 'N.item rebuilds every pair\'s own question');
 }
@@ -102,7 +118,7 @@ function checkField(s, where) {
     const look = await page.locator('[data-k="choice"]').first().evaluate((b) => { const cs = getComputedStyle(b); return { bg: cs.backgroundColor, tl: cs.borderTopLeftRadius, bl: cs.borderBottomLeftRadius, ring: cs.boxShadow }; });
     ok(look.bg === 'rgb(255, 251, 240)' && look.tl === '28px' && look.bl === '14px' && /inset/.test(look.ring), 'the shells wear the game\'s skin, got ' + J(look));
     ok(await page.locator('[data-yk-under]').count() === 1 && (await page.locator('[data-yk-under]').textContent()) === itemOf(s.src).under, 'the read card underlines the word');
-    const sr = await page.evaluate(() => document.querySelector('[data-d="side"] > div').textContent);
+    const sr = await page.evaluate(() => document.querySelector('[data-yk-say="card"]').textContent);
     ok(sr === '下線部：' + itemOf(s.src).under + '。' + itemOf(s.src).before + itemOf(s.src).under + itemOf(s.src).after + ' Which can stand in its place?', 'the screen reader\'s sentence, got ' + J(sr));
     /* right: the copy flies, then the 言い換え stands in the underline's place, in stamp red */
     const first = s;
@@ -128,7 +144,7 @@ function checkField(s, where) {
     const wrongLabel = s.options[wrong1];
     const fb = (await page.locator('[data-d="side"]').textContent()).replace(/\s+/g, ' ');
     ok(/お手つき/.test(fb) && fb.indexOf(itemOf(missed).why.slice(0, 40)) >= 0 && /comes back after two more/.test(fb), 'お手つき: the feedback and the question\'s why, got ' + J(fb.slice(0, 160)));
-    const states = await page.locator('[data-k="choice"]').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')));
+    const states = await page.locator('[data-k="choice"]').evaluateAll((bs) => bs.map((b) => (b.hasAttribute('aria-label') ? '(aria-label) ' : '') + b.textContent));
     ok(/not this one$/.test(states[wrong1]) && /the shell that fits$/.test(states[s.right[0]]), 'お手つき: the shell tapped marked, the right one glowing, got ' + J(states));
     ok(s.yaoki === 'closed', 'お手つき: Yaoki covers his eyes, got ' + s.yaoki);
     await page.waitForTimeout(450);
@@ -265,7 +281,7 @@ function checkField(s, where) {
     watch(logs, 'empty');
     const s = await H.waitPhase(page, 'empty', 6000);
     const text = (await page.locator('[data-d="main"]').textContent()).replace(/\s+/g, ' ');
-    ok(s.phase === 'empty' && /あと6組/.test(text) && /6 more pairs/.test(text), 'unit 3 on the sample plan: not open, six more pairs, got ' + J(text.slice(0, 120)));
+    ok(s.phase === 'empty' && /あと6組で開きます/.test(text) && /6 more word pairs to meet/.test(text), 'unit 3 on the sample plan: not open, six more word pairs, got ' + J(text.slice(0, 120)));
     await page.close();
   }
   {

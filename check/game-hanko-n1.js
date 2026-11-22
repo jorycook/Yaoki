@@ -23,7 +23,23 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const { chromium } = require('playwright');
-const H = require('./games-helpers.js');
+const H0 = require('./games-helpers.js');
+/* Round counts a tap on an option only once the item is asked and settled (C3 K4: the second press of a double tap never
+   answers what replaced the first; 350 ms at real speed, scaled in tests): every answer here waits for that first */
+const settled = (page) => page.waitForFunction(() => window.ykGame && window.ykGame.state().ready, null, { timeout: 8000, polling: 10 }).catch(() => {});
+const H = Object.assign({}, H0, {
+  answer: async (page, right) => { await settled(page); return H0.answer(page, right); },
+  playOut: async (page, pattern) => {
+    let s = null;
+    for (const c of pattern) {
+      await H0.waitPhase(page, ['ask']);
+      await settled(page);
+      await H0.answer(page, c === 'r');
+      s = c === 'r' ? await H0.waitPhase(page, ['ask', 'end', 'result']) : await H0.waitPhase(page, ['fb']).then(() => H0.gotIt(page));
+    }
+    return s;
+  },
+});
 const { inspect } = require('./rt-check.js');
 
 const TODAY = '2026-11-18';
@@ -73,6 +89,8 @@ const bankIndex = (item, label) => item.options.indexOf(label);
 const fbText = (page) => page.evaluate(() => { const s = document.querySelector('[data-d="side"]'); return s ? s.textContent.replace(/\s+/g, ' ') : ''; });
 /* tap option idx and read the gap and the board once Round has drawn the answer (the next task) */
 const tapRead = (page, idx) => page.evaluate(async (k) => {
+  /* an answer counts once the item has settled (Round's guard against a second press, C3 K4) */
+  for (let n = 0; n < 200 && window.ykGame && !window.ykGame.state().ready; n++) await new Promise((r) => setTimeout(r, 5));
   document.querySelectorAll('[data-k="choice"]')[k].click();
   await new Promise((r) => setTimeout(r, 0));
   const gap = document.querySelector('[data-yk-gap]');
@@ -135,7 +153,9 @@ const noHanko = (page) => page.evaluate(() => document.querySelectorAll('[data-y
         const why = item.why[bankIndex(item, missWrong)];
         const fb = await fbText(page);
         ok(fb.includes('ちがいます') && fb.includes(why), s.src + ': the feedback holds the option tapped (' + missWrong + ') in its own words: ' + why + ', got ' + fb.slice(0, 200));
-        ok(fb.includes(item.why[item.answer - 1]), s.src + ': and the right one\'s');
+        /* the right one's why follows its form, in lower case after the colon (p-hi-10) */
+        const rw = item.why[item.answer - 1];
+        ok(fb.includes(rw) || fb.includes(rw.charAt(0).toLowerCase() + rw.slice(1)), s.src + ': and the right one\'s');
         info = await H.snap(page, 'hanko-u3-fb');
         ok(H.clean(info), 'set u3, missed: ' + J(info.issues.concat(info.errors)));
         ok(await page.locator('[data-yk-gap]').textContent().then((t) => t.trim()) === '', s.src + ': missed, the gap stays empty (the ink wiped)');
@@ -231,7 +251,8 @@ const noHanko = (page) => page.evaluate(() => document.querySelectorAll('[data-y
       ok(rows.length === 4 && rows.every((r) => r.w >= 346 && r.h >= 56 && r.x <= 21), s.src + ': the list layout, four sentences the width of the screen, got ' + J(rows));
       const head = await page.locator('[data-d="head"]').textContent();
       ok(head.includes('「' + item.w + '」' + (Array.from(item.w).length <= 6 ? 'の使い方' : '')) && head.includes('Stamp the one that uses it rightly'), s.src + ': 「' + item.w + '」の使い方 (a long word alone) and what to do, got ' + head);
-      const live = await page.evaluate(() => document.querySelector('[data-d="side"]').textContent);
+      /* the question card, which takes the focus, tells a screen reader what to do (C3 K4) */
+      const live = await page.evaluate(() => document.querySelector('[data-yk-say="card"]').textContent);
       ok(live.includes(item.w + ': which sentence uses it rightly?'), s.src + ': the screen reader is told what to do');
       if (uses === 1) {
         let info = await H.snap(page, 'hanko-use-ask');
@@ -372,6 +393,8 @@ const noHanko = (page) => page.evaluate(() => document.querySelectorAll('[data-y
       const r = await tapRead(page, s.right[0]);
       if (item.kind !== 'use') ok(r.gap === label, tag + ' ' + s.src + ': the gap holds ' + label + ', got ' + r.gap);
       ok(r.state.board.papers === papers + 1, tag + ' ' + s.src + ': a paper on the pile');
+      /* at test speed the stamp's hold is 40 ms: when the next paper is already sliding in, inspect it in place */
+      if ((await H.state(page)).phase !== 'busy') await H.settle(page);
       const info = await inspect(page);
       ok(H.clean(info), tag + ', stamped (' + s.src + '): ' + J(info.issues.concat(info.errors)));
       if (run.reduced) {

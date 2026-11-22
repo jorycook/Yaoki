@@ -17,7 +17,23 @@ const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
 const { chromium } = require('playwright');
-const H = require('./games-helpers.js');
+const H0 = require('./games-helpers.js');
+/* Round counts a tap on an option only once the item is asked and settled (C3 K4: the second press of a double tap never
+   answers what replaced the first; 350 ms at real speed, scaled in tests): every answer here waits for that first */
+const settled = (page) => page.waitForFunction(() => window.ykGame && window.ykGame.state().ready, null, { timeout: 8000, polling: 10 }).catch(() => {});
+const H = Object.assign({}, H0, {
+  answer: async (page, right) => { await settled(page); return H0.answer(page, right); },
+  playOut: async (page, pattern) => {
+    let s = null;
+    for (const c of pattern) {
+      await H0.waitPhase(page, ['ask']);
+      await settled(page);
+      await H0.answer(page, c === 'r');
+      s = c === 'r' ? await H0.waitPhase(page, ['ask', 'end', 'result']) : await H0.waitPhase(page, ['fb']).then(() => H0.gotIt(page));
+    }
+    return s;
+  },
+});
 
 const TODAY = '2026-11-18';
 let fails = 0;
@@ -53,7 +69,7 @@ function planU3() {
 const st = (page) => page.evaluate(() => window.ykGame.owner.state.st);
 const tile = (page, i) => page.locator('[data-k="choice"]').nth(i).click({ timeout: 4000 });
 const cross = (page) => page.locator('button[data-k="go"]:not([data-yk-got])').click({ timeout: 4000 });
-async function lay(page, order) { for (const k of order) await tile(page, k); }
+async function lay(page, order) { await settled(page); for (const k of order) await tile(page, k); }
 const liveText = async (page) => (await page.locator('[aria-live]').allTextContents()).join(' ').replace(/\s+/g, ' ');
 async function shot(page, name, where) {
   const info = await H.snap(page, 'game-ishi-n1-' + name);
@@ -107,12 +123,12 @@ async function playRight(page) {
     ok(await page.locator('[data-yk-slot]').count() === 4 && await page.locator('button[data-k="go"][disabled]').count() === 1, 'four slots; わたる off until all four are laid');
     const it = itemOf(s.src);
     ok(await page.locator('[data-yk-slot="' + (it.star + 1) + '"]').textContent().then((t) => t.includes('★')), 'the ★ slot is marked');
-    ok((await liveText(page)).includes('Put the four in order'), 'the live region reads the sentence with its gaps');
+    ok((await page.locator('[data-yk-say="card"]').textContent()).includes('Put the four in order'), 'the question card gives a screen reader the sentence with its gaps');
     await shot(page, 'ask', 'rv: asked');
     // a tile laid, then taken back
     await tile(page, s.right[1]);
     let x = await st(page);
-    ok(x.slots[0] === s.right[1] && (await page.locator('[data-k="choice"]').nth(s.right[1]).getAttribute('aria-label')).includes('placed 1st'), 'a tap lays a tile in the first gap, named "placed 1st"');
+    ok(x.slots[0] === s.right[1] && (await page.locator('[data-k="choice"]').nth(s.right[1]).textContent()).includes(', placed 1st'), 'a tap lays a tile in the first gap, named "placed 1st"');
     const laid = await page.locator('[data-k="choice"]').nth(s.right[1]).evaluate((b) => ({ off: b.disabled, pressed: b.getAttribute('aria-pressed'), op: getComputedStyle(b).opacity }));
     ok(!laid.off && laid.pressed === 'true' && +laid.op < 0.6, 'a laid tile is drawn placed (faded, pressed) and stays live, got ' + J(laid));
     ok((await liveText(page)).includes(it.tiles[1]), 'the live region reads the sentence so far');
@@ -133,7 +149,8 @@ async function playRight(page) {
     const second = s.src;
     await lay(page, [r[0], r[1], r[3], r[2]]);
     await cross(page);
-    await page.waitForTimeout(150);
+    /* the slip's end: the two right stones up and Yaoki sunk at the third (read from the board, not after a fixed time) */
+    await page.waitForFunction(() => { const b = window.ykGame && window.ykGame.state().board; return !!(b && b.stones && b.stones.join() === '1,1,0,0' && b.trail && b.trail[1] === 'sank3'); }, null, { timeout: 4000, polling: 20 }).catch(() => {});
     x = await st(page);
     s = await H.state(page);
     ok(s.phase === 'ask' && x.locked === 2 && x.slots[0] === r[0] && x.slots[1] === r[1] && x.slots[2] === -1 && x.slots[3] === -1, 'a first wrong crossing: the first two locked, tiles 3 and 4 back, got ' + J(x));
@@ -164,6 +181,7 @@ async function playRight(page) {
     watch(logs, 'real speed');
     let s = await H.waitPhase(page, 'ask', 8000);
     await page.waitForTimeout(300);
+    await settled(page);
     const r = s.right;
     const i0 = s.i;
     /* the last tile and わたる in one go, while its stone is still rising: the crossing must still play */
@@ -188,6 +206,7 @@ async function playRight(page) {
     s = await H.waitPhase(page, 'ask', 8000);
     ok(s.i === i0 + 1, 'on to the second sentence');
     await page.waitForTimeout(300);
+    await settled(page);
     const r2 = s.right;
     await lay(page, [r2[1], r2[0], r2[2], r2[3]]);
     await page.waitForTimeout(300);

@@ -77,10 +77,20 @@
      the shortest round, so a unit shown open on them could not be started at the default length (8); SPEC 3.3's min 4
      could be two lessons, which deal nothing at all */
   var UNIT_MIN = 7;
+  /* the sets as every game names them (C3 K2, p-hi-9): a unit by its topic (the number is in the English line), the
+     earlier levels as 復習. needMore: what to meet when a unit's sentences are met but deal no round (one a lesson) */
+  var MORE = { ja: 'あと1課で開きます', en: '1 more lesson to meet' };
   function setsOf(N) {
     var units = N.units || (N.bank && N.bank.units) || [];
-    return units.map(function (u) { return { id: 'u' + u.n, ja: 'ユニット' + u.n + ' ' + u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: UNIT_MIN }; })
+    return units.map(function (u) { return { id: 'u' + u.n, ja: u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: UNIT_MIN, needMore: MORE }; })
       .concat([{ id: 'rv', ja: '復習 N2・N3', en: 'Review: N2 and N3', min: 4 }]);
+  }
+  /* a miss's explanation without the order it opens with, which the filled slots already show (p-hi-1): "表明する, や否や,
+     記者たちの, 質問が. 辞任を takes…" -> "辞任を takes…" */
+  function whyOf(item) {
+    var why = String(item.why || '');
+    var ord = item.tiles.join(', ') + '. ';
+    return why.indexOf(ord) === 0 && why.length > ord.length ? why.slice(ord.length) : why;
   }
   /* the tiles' order on a showing: the notebook's own on the first, another on the comeback; never the answer order */
   function orderOf(N, item, shows) {
@@ -594,7 +604,8 @@
        round shorter than four when its length is (yk-games.js dealWith: min(4, len)) */
     lenScale: function (len) { return len <= 5 ? 3 : len <= 8 ? 5 : 8; },
     sets: function (ctx) { return setsOf(ctx.N); },
-    need: function (n) { return { ja: 'あと' + n + '問で開きます', en: n + (n === 1 ? ' more question' : ' more questions') + ' to meet first' }; },
+    /* one pattern in every game (C3 K2): あと{n}{counter}で開きます · {n} more {thing} to meet */
+    need: function (n) { return { ja: 'あと' + n + '文で開きます', en: n + (n === 1 ? ' more sentence' : ' more sentences') + ' to meet' }; },
     items: function (ctx) {
       var met = ctx.met && ctx.met.g;
       return all(ctx.N, ctx.data).map(function (x) { return x.review ? x : Object.assign({}, x, { at: (met && met.get(x.li)) || null }); });
@@ -619,18 +630,18 @@
         var label2 = item.tiles[t];
         /* Round's tiles take 13 px from nine characters; a tile of ten (できることはないかと) needs 12 to stay on one line */
         var size = Array.from(label2).length >= 10 ? 12 : 0;
-        if (st.outcome === 'miss') return { label: label2, sub: '', size: size, state: 'idle', badge: String(t + 1), aria: label2 + ', goes ' + ORD[t] };
+        if (st.outcome === 'miss') return { label: label2, sub: '', size: size, state: 'idle', badge: String(t + 1), say: 'goes ' + ORD[t] };
         var locked = s2 >= 0 && (s2 < st.locked || st.outcome === 'right');
         return {
           label: label2, sub: '', size: size,
           state: locked ? 'locked' : s2 >= 0 ? PLACED : 'idle',
           badge: s2 < 0 ? '' : locked ? '✓' : String(s2 + 1),
-          aria: label2 + (s2 < 0 ? '' : locked ? ', ' + ORD[s2] + ', right' : ', placed ' + ORD[s2]),
+          say: s2 < 0 ? '' : locked ? ORD[s2] + ', right' : 'placed ' + ORD[s2],
         };
       });
       var feedback = null;
-      if (st.outcome === 'right') feedback = { tone: 'right', ja: 'せいかい', en: 'Correct · ★ ' + item.tiles[item.star], why: '' };
-      else if (st.outcome === 'miss') feedback = { tone: 'wrong', ja: 'ちがいます', en: 'Here is the right order', why: item.why };
+      if (st.outcome === 'right') feedback = { tone: 'right', ja: 'せいかい', en: 'Right · ★ ' + item.tiles[item.star], why: '' };
+      else if (st.outcome === 'miss') feedback = { tone: 'wrong', ja: 'ちがいます', en: 'Here is the right order', why: whyOf(item) };
       else if (st.note === 'slip') feedback = { tone: 'info', ja: st.k > 0 ? 'おしい！' : 'もう一度', en: slipLine(st.k), why: item.hint };
       else if (st.note === 'hint') feedback = { tone: 'info', ja: 'ヒント', en: 'The ' + WORD[Math.max(0, st.locked - 1)] + ' tile is placed for you', why: item.hint };
       return {

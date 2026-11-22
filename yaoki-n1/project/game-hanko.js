@@ -141,12 +141,22 @@
   function wordLine(item) { return item.w + (item.r && item.r !== item.w ? ' (' + item.r + ')' : '') + ': ' + item.en; }
   /* after a right answer: the pattern's or the word's gloss (drills and exam forms: the answer's why; a compare check:
      its note; an N2 pattern: the pattern and its meaning; a course sentence: its why) */
-  var named = function (item, why) { why = String(why || ''); return why && why.indexOf(rightOf(item)) < 0 ? rightOf(item) + ': ' + why : why; };
+  /* the right form named before a why that does not name it, in lower case after the colon as the content writes its own
+     (p-hi-10: 'そばから: what is read slips away…'; 'I' and a name keep their capital) */
+  var named = function (item, why) {
+    why = String(why || '');
+    if (!why || why.indexOf(rightOf(item)) >= 0) return why;
+    var w = /^(?:[A-Z][a-z]|A )/.test(why) && !/^I\b/.test(why) ? why.charAt(0).toLowerCase() + why.slice(1) : why;
+    return rightOf(item) + ': ' + w;
+  };
   function rightWhy(item) {
     if (item.from === 'drill') return named(item, Array.isArray(item.why) ? item.why[item.answer - 1] : item.why);
     if (item.from === 'compare') return named(item, bare((item.notes || [])[item.answer - 1]));
     if (item.from === 'n2') return item.p + ': ' + item.en;
     if (item.from === 'word') return wordLine(item);
+    /* a course sentence's why (N2, N3) runs to several lines, which a right answer shows for under a second: the stamped
+       sentence says it, and the whole why is kept for a miss (p-hi-5) */
+    if (item.from === 'course') return '';
     return String(item.why || '');
   }
   /* after a miss: the option tapped, in its own words where the item has a note for each (a drill, a compare check),
@@ -161,6 +171,7 @@
     return KICK[item.kind === 'gap' ? item.from : item.kind] || KICK.drill;
   }
   var RIGHT_AS = { gap: 'the right form', ctx: 'the right word', use: 'the right sentence' };
+  var MORE = { ja: 'あと1課で開きます', en: '1 more lesson to meet' };
   /* 用法's title, on one line of the card (12 characters of 26 px): 「見計らう」の使い方, or a long word alone,
      「非の打ち所がない」, as the kicker says what to do */
   function title(item) { return '「' + item.w + '」' + (len(item.w) <= 6 ? 'の使い方' : ''); }
@@ -567,10 +578,13 @@
     skin: SEAL,
     sets: function (ctx) {
       var units = (ctx && ctx.N && ctx.N.units) || [];
-      return units.map(function (u) { return { id: 'u' + u.n, ja: u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: 4 }; })
-        .concat([{ id: 'rv', ja: '復習 N2・N3', en: 'Review: N2 and N3 grammar', min: 4 }]);
+      /* needMore: a round takes at most two questions of a lesson, so a unit's questions deal a round only once a second
+         lesson is met (p-hi-3): what the need line says while the questions are met but no round can be dealt */
+      return units.map(function (u) { return { id: 'u' + u.n, ja: u.ja, en: 'Unit ' + u.n + ': ' + u.en, min: 4, needMore: MORE }; })
+        .concat([{ id: 'rv', ja: '復習 N2・N3', en: 'Review: N2 and N3', min: 4 }]);
     },
-    need: function (n) { return { ja: 'あと' + n + '問', en: n + (n === 1 ? ' more question' : ' more questions') + ' met first' }; },
+    /* one pattern in every game (C3 K2): あと{n}{counter}で開きます · {n} more {thing} to meet */
+    need: function (n) { return { ja: 'あと' + n + '問で開きます', en: n + (n === 1 ? ' more question' : ' more questions') + ' to meet' }; },
     items: items,
     /* at most two questions of one lesson in a round */
     clash: function (item, chosen) { var n = 0; chosen.forEach(function (c) { if (c.group === item.group) n += 1; }); return n >= 2; },
@@ -587,7 +601,7 @@
         var state = 'idle';
         if (done && i === st.picked) state = st.outcome === 'right' ? 'right' : 'wrong';
         else if (st.outcome === 'miss' && k === right) state = 'glow';
-        return { label: label, sub: '', state: state, badge: '', aria: label + (state === 'right' ? ', right' : state === 'wrong' ? ', not this one' : state === 'glow' ? ', ' + RIGHT_AS[item.kind] : '') };
+        return { label: label, sub: '', state: state, badge: '', say: state === 'right' ? 'right' : state === 'wrong' ? 'not this one' : state === 'glow' ? RIGHT_AS[item.kind] : '' };
       });
       var k = st.picked >= 0 ? st.order[st.picked] : -1;
       return {
