@@ -80,7 +80,8 @@
  *     play(item, st, ctx) -> { st, hint },                        // [WP0] the きく button (karuta): hint true when the
  *                                          //   tap counts as a hint (a replay), false when it is free: the first read
  *                                          //   under 読み上げを待つ, and [C3] a replay of a read that is owed (読み上げを
- *                                          //   待つ, or one the quit sheet held), answered, or shown as text
+ *                                          //   待つ, one the quit sheet held, or one cut off part-way), answered, or
+ *                                          //   shown as text
  *     hold(item, st, ctx, on) -> { st } | null,                   // [C3] optional: Round's quit sheet opened over the
  *                                          //   showing (on true) or closed (false); a game that plays or waits by
  *                                          //   itself pauses (karuta: a read playing or about to come again stops and
@@ -134,8 +135,9 @@
  *           | { kind: 'doc', title, lead }                             // はんこ's 用法: 「見計らう」の使い方
  *           | { kind: 'read', state: 'wait'|'play'|'done'|'text', who, text, reading, en, sub },   // karuta's 読み札:
  *                                                                      //   a wave while wait or play (who: 女 or 男
- *                                                                      //   beside it, 返事), the text once done or text
- *                                                                      //   [C3] sub, lead and en: a string or runs
+ *                                                                      //   beside it, 返事), the text once done or text.
+ *                                                                      //   [C3] Each prompt's sub, lead and en: a string
+ *                                                                      //   or runs (a read shows its en, else its sub)
  *     layout: 'grid2' | 'grid6' | 'list' | 'tiles' | 'rows3',
  *     options: [{ label, sub, state, badge, say, size }],  // state: idle right wrong glow used placed locked off;
  *                                                     //   used, locked and off are disabled; placed (faded,
