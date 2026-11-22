@@ -1,2 +1,2 @@
 window.__ykGameData = window.__ykGameData || {};
-window.__ykGameData.kai = {"v":1,"bank":"d95816d0ed95","clips":"b2c13f6b75bc"};
+window.__ykGameData.kai = {"v":1,"bank":"ecdd291e8cde","clips":"84dbbbd326e8"};
