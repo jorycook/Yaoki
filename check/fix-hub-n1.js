@@ -392,6 +392,11 @@ const noLang = (page) => page.evaluate(() => {
     ok(st.req.set === 'u5' && !st.can && box && box.kids === 2 && box.both && pos && pos.ws === 'nowrap' && pos.lines === 1, 'p-hi-9: a closed set\'s need is one run of text after its lock, and its place in the sets never breaks, got ' + J({ set: st.req.set, box, pos }));
     ok(st.chips.every((c) => !c.off), 'a set that deals at no length leaves the length chips as they are, got ' + J(st.chips));
     await look(page, 'ishi-u5-closed', '飛び石 Unit 5, closed');
+    /* K7: Enter on › to the last set turns it off; focus goes to ‹, never to the page */
+    await page.locator('[data-yk-step="next"]').focus();
+    for (let k = 0; k < 8 && !(await page.locator('[data-yk-step="next"]').isDisabled()); k++) { await page.keyboard.press('Enter'); await page.waitForTimeout(120); }
+    const fz = await page.evaluate(() => { const a = document.activeElement; return { step: a && a.getAttribute('data-yk-step'), last: document.querySelector('[data-yk-step="next"]').disabled }; });
+    ok(fz.last && fz.step === 'prev', 'K7: › pressed to the last set hands focus to ‹, got ' + J(fz));
     await page.close();
   }
 

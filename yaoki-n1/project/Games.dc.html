@@ -324,6 +324,15 @@ this.back = back || OPENER[sheet] || '';
 this.setState(Object.assign({ sheet }, patch || {}));
 }
 closeSheet() { if (this.state.sheet) this.setState({ sheet: '' }); }
+/* a stepper arrow pressed to the first or last set is off now: focus goes to the other arrow, never to the page (K7) */
+keepFocus(was, other) {
+const root = this.root;
+if (!root || this.gone) return;
+const a = root.querySelector('[data-yk-step="' + was + '"]');
+if (a && !a.disabled) return;
+const b = root.querySelector('[data-yk-step="' + other + '"]');
+if (b && !b.disabled && (document.activeElement === a || document.activeElement === document.body || !document.activeElement)) { try { b.focus({ preventScroll: true }); } catch (e) {} }
+}
 ykLabel() { return this.eyesN === 2 ? 'Yaoki, a daruma with both eyes painted' : 'Yaoki, a daruma with one eye painted'; }
 /* a tile's icon: the game's own drawing (def.icon, inline SVG text), else the daruma outline */
 paintIcon(id) {
@@ -603,7 +612,13 @@ const set = S.sets[k] || null;
    the engine deals it (C3 K2: a set, a tile or a chip shown open can be played) */
 const sizeAt = (L) => {
 if (mode === 'weak' && S.weak < MIN_WEAK) return 0;
-if (mode === 'set' && (!set || !(L === len ? set.open : (this.setsAt(p, stage, L, app, t)[k] || {}).open))) return 0;
+if (mode === 'set') {
+if (!set) return 0;
+/* the set as the engine has it at the length set; at another, a set closed for want of items (its count, its
+   gate) is closed at every length, else the deal says (as sets() would at that length) */
+if (L === len) return set.open ? set.size : 0;
+if (set.need && (set.need.kind === 'more' || set.need.kind === 'gate')) return 0;
+}
 return this.dealLen(Object.assign({}, req, { len: L }), app, t);
 };
 const size = sizeAt(len);
@@ -662,8 +677,8 @@ const modeEn = mode === 'weak' ? 'your weak spots' : mode === 'set' && set ? 'th
 ss = {
 on: true, ja: d.ja, en: d.en, skillJa: d.skill ? d.skill.ja : '', skillEn: d.skill ? d.skill.en : '', aria: d.en + ': start a round',
 top: rowsTop, bottom: rowsBottom, stepper: !!cur, cur: cur || {},
-prev: () => this.setState({ set: Math.max(0, k - 1) }),
-next: () => this.setState({ set: Math.min(S.sets.length - 1, k + 1) }),
+prev: () => this.setState({ set: Math.max(0, k - 1) }, () => this.keepFocus('prev', 'next')),
+next: () => this.setState({ set: Math.min(S.sets.length - 1, k + 1) }, () => this.keepFocus('next', 'prev')),
 can, why: runs(why), whyAria,
 goAria: 'Start ' + d.en + ', ' + modeEn + ', ' + size + ' a round',
 start: (e) => { if (can && this.props.go && G.play(this.props, req, 'Games') && e) e.preventDefault(); },
