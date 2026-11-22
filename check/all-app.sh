@@ -75,7 +75,13 @@ run "interruptions, sound"        timeout 300 bash run-app.sh pause-test.js
 run "interruptions, full run"     FULL=1 timeout 480 bash run-app.sh pause-test.js
 run "interruptions, held back"    HELDBACK=1 timeout 300 bash run-app.sh pause-test.js
 run "interruptions, no scripts"   NOSOUND=1 timeout 300 bash run-app.sh pause-test.js
-run "content sweep"                timeout 2400 bash run-app.sh content-sweep.js
+# the whole of N2 outlives one run's timeout too (well over an hour and a half; a unit of 540 screens or so takes
+# about half an hour on a busy machine): a unit at a time, every day still swept, then the notebook and its review
+# with every item of the course, the unit tests' and the full mocks' included
+for u in 01 02 03 04 05 06 07 08 09 10 11 12; do
+  run "content sweep, N2 unit $u" DAYS="$(printf 'u%sd1,u%sd2,u%sd3,u%sd4,u%sd5,u%sd6' $u $u $u $u $u $u)" timeout 3600 bash run-app.sh content-sweep.js
+done
+run "content sweep, N2 notebook"  SKIPDAYS=1 timeout 3600 bash run-app.sh content-sweep.js
 # the whole of N5 outlives one run's timeout (about an hour and a half): a unit at a time, every day still swept
 for u in 1 2 3 4 5 6 7 8; do
   run "content sweep, N5 unit $u" LEVEL=N5 DAYS="$(printf 'n5u%02dd1,n5u%02dd2,n5u%02dd3,n5u%02dd4,n5u%02dd5,n5u%02dd6' $u $u $u $u $u $u)" timeout 2400 bash run-app.sh content-sweep.js
