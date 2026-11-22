@@ -46,7 +46,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 <div style="font-size: 13px; font-weight: 500; line-height: 1.5">Three right answers in a row, each a little further apart, and it leaves the notebook.</div>
 </div>
-<a href="Today.dc.html" onClick="{{ toToday }}" style="margin: 16px 16px 0; height: 50px; flex-shrink: 0; box-sizing: border-box; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center"><span lang="ja">今日の学習へ</span>　Today's study</a>
+<a href="Today.dc.html" onClick="{{ toToday }}" data-press style="margin: 16px 16px 0; height: 50px; flex-shrink: 0; box-sizing: border-box; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center"><span lang="ja">今日の学習へ</span>　Today's study</a>
 </sc-if>
 
 <sc-if value="{{ !empty }}" hint-placeholder-val="{{ true }}">
@@ -69,7 +69,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="margin-top: -4px; font-size: 12px; font-weight: 700; color: #5A6382; line-height: 1.4">{{ revLine }}</div>
 </sc-if>
 <sc-if value="{{ canReview }}" hint-placeholder-val="{{ true }}">
-<a href="Review.dc.html" onClick="{{ toReview }}" style="height: 50px; box-sizing: border-box; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap"><span lang="ja">復習する</span>　{{ reviewEn }}</a>
+<a href="Review.dc.html" onClick="{{ toReview }}" data-press style="height: 50px; box-sizing: border-box; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; white-space: nowrap"><span lang="ja">復習する</span>　{{ reviewEn }}</a>
 </sc-if>
 <sc-if value="{{ !canReview }}" hint-placeholder-val="{{ false }}">
 <button disabled style="height: 50px; border-radius: 14px; background: #EEF0F6; border: 2px solid #C9D0E3; color: #5A6382; font-weight: 800; font-size: 16px; white-space: nowrap; cursor: default"><span lang="ja">復習する</span>　Review 0 due</button>
@@ -93,13 +93,16 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="flex-grow: 1; min-width: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{ r.whenInk }}; font-weight: {{ r.whenWeight }}">{{ r.when }}</div>
 <div role="img" aria-label="{{ r.pipLabel }}" style="display: flex; gap: 4px; flex-shrink: 0"><sc-for list="{{ r.pips }}" as="p" hint-placeholder-count="3"><div style="width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: {{ p.border }}; background: {{ p.bg }}"></div></sc-for></div>
 </div>
-<div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><sc-for list="{{ r.segs }}" as="g" hint-placeholder-count="1"><span style="border-bottom: {{ g.line }}">{{ g.t }}</span></sc-for></div>
+<div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><sc-for list="{{ r.segs }}" as="g" hint-placeholder-count="1"><sc-if value="{{ g.ulA }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">下線部：</span></sc-if><span style="border-bottom: {{ g.line }}">{{ g.t }}</span><sc-if value="{{ g.ulZ }}" hint-placeholder-val="{{ false }}"><span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">（下線ここまで）</span></sc-if></sc-for></div>
 <div lang="ja" style="display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; font-size: 13px; font-weight: 800; min-width: 0">
-<span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="4" stroke-linecap="round" role="img" aria-label="You answered" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg><span style="min-width: 0; color: #5A6382; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.wrong }}</span></span>
-<span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="4" role="img" aria-label="Correct answer" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.right }}</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="4" stroke-linecap="round" role="img" aria-label="You answered" lang="en" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg><span style="min-width: 0; color: #5A6382; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.wrong }}</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="4" role="img" aria-label="Correct answer" lang="en" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.right }}</span></span>
 </div>
 </div>
 </sc-for>
+<sc-if value="{{ hasMore }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ showMore }}" style="flex-shrink: 0; min-height: 44px; padding: 0 14px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; white-space: nowrap"><span lang="ja">もっと見る</span>　{{ moreLabel }}</button>
+</sc-if>
 <sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}">
 <div style="flex-shrink: 0; padding: 14px; border-radius: 16px; border: 2px dashed #C9D0E3; font-size: 13px; font-weight: 700; color: #5A6382; line-height: 1.45">{{ noRowsLine }}</div>
 </sc-if>
@@ -120,6 +123,9 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 14px; font-weight: 600; color: #5A6382; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ c.line }}</div>
 </div>
 </sc-for>
+<sc-if value="{{ clearedMore }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ showMoreCleared }}" style="flex-shrink: 0; min-height: 44px; padding: 0 14px; border-radius: 16px; background: #FFFFFF; border: 2px dashed #0B7A6B; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; white-space: nowrap"><span lang="ja">もっと見る</span>　{{ clearedMoreLabel }}</button>
+</sc-if>
 </sc-if>
 </sc-if>
 <div style="flex-shrink: 0; padding: 2px 2px 0; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">A mistake comes back after 1, 3 and 7 days. Three right answers in a row and it leaves the notebook.</div>
@@ -225,11 +231,30 @@ return out;
    lesson's longer reading or listening item) */
 const MIN_KIND = { passage: 2.5, pair: 2.5, mid: 2.5, info: 2.5, task: 1.5, point: 1.5, gist: 1.5 };
 const minOf = (q) => MIN_KIND[q.kind] || (AREA[q.area] || AREA.g).min;
+/* a long notebook draws this many rows at first, and as many more at each Show more (perf-5) */
+const MORE = 50;
+/* an underlined run of a row's line, for a screen reader: hidden words say where it starts and ends (a11y-2) */
+const marked = (segs) => {
+const ul = (g) => !!g && g.line !== 'none';
+return segs.map((g, k) => ({ ...g, ulA: ul(g) && !ul(segs[k - 1]), ulZ: ul(g) && !ul(segs[k + 1]) }));
+};
 class Component extends DCLogic {
 constructor(props) {
 super(props);
-/* tab: the area shown (all, v, g, r, l); open: the cleared group unfolded */
-this.state = { tab: 'all', open: false };
+/* tab: the area shown (all, v, g, r, l); open: the cleared group unfolded; shown and shownCleared: how many rows of
+   each are drawn */
+this.state = { tab: 'all', open: false, shown: MORE, shownCleared: MORE };
+/* each entry's question, rebuilt from the bank once while the notebook is open (the bank does not change), so a
+   filter tap does not rebuild every question (perf-5) */
+this.items = new Map();
+}
+/* a mistake's question from the bank (N.item), and its mock's own item; null when the bank cannot rebuild it */
+entry(src) {
+if (!this.items.has(src)) {
+const q = window.ykN1.item(src);
+this.items.set(src, q ? { q, raw: rawOf(q) } : null);
+}
+return this.items.get(src);
 }
 /* on the canvas there is no app: a few mistakes from the sample plan's days, at different steps */
 sample() {
@@ -289,9 +314,9 @@ const t = N.today();
 /* every mistake the bank can rebuild (a lesson's question, or a mini mock's); one it cannot is kept, but not shown */
 const all = [];
 list.forEach((m, k) => {
-const q = m && typeof m.src === 'string' ? N.item(m.src) : null;
-const raw = q ? rawOf(q) : null;
-if (q) all.push({ m, q, k, due: !m.cleared && this.due(m), back: this.back(m), mk: raw ? raw.mk.en || raw.mk.title || '' : '' });
+const it = m && typeof m.src === 'string' ? this.entry(m.src) : null;
+const raw = it ? it.raw : null;
+if (it) all.push({ m, q: it.q, k, due: !m.cleared && this.due(m), back: this.back(m), mk: raw ? raw.mk.en || raw.mk.title || '' : '' });
 });
 const active = all.filter((e) => !e.m.cleared);
 const cleared = all.filter((e) => e.m.cleared);
@@ -301,7 +326,9 @@ const due = active.filter((e) => e.due);
 /* a short date never breaks between its day and month */
 const day = (d) => N.fmt.short(d).replace(' ', '\u00a0');
 const short = (d) => (d === N.add(t, 1) ? 'tomorrow' : day(d));
-const rows = active.filter((e) => s.tab === 'all' || e.q.area === s.tab).map((e) => {
+/* the rows of the area shown: only the first ones are drawn, and Show more adds the next MORE */
+const here = active.filter((e) => s.tab === 'all' || e.q.area === s.tab);
+const rows = here.slice(0, s.shown).map((e) => {
 const a = AREA[e.q.area] || AREA.g;
 const step = Math.max(0, Math.min(3, +e.m.step || 0));
 return {
@@ -319,13 +346,14 @@ whenInk: e.due ? '#C7361E' : '#5A6382',
 whenWeight: e.due ? 800 : 700,
 pips: [0, 1, 2].map((n) => (n < step ? FILL : HOLLOW)),
 pipLabel: step + ' of 3 right in a row',
-segs: fit(segsOf(e.q), 21.4),
+segs: marked(fit(segsOf(e.q), 21.4)),
 wrong: fitText(N.plain(String(e.m.wrong || '')) || '—', 23.2),
 right: fitText(N.plain(String(e.q.right || '')), 21.6),
 };
 });
 const clearedHere = cleared.filter((e) => s.tab === 'all' || e.q.area === s.tab);
-const clearedRows = clearedHere.map((e) => {
+/* the cleared group is drawn only while it is unfolded, and a long one a part at a time too */
+const clearedRows = (s.open ? clearedHere.slice(0, s.shownCleared) : []).map((e) => {
 const a = AREA[e.q.area] || AREA.g;
 return { key: e.m.src, type: e.q.type, review: !!e.q.review, level: e.q.review ? '復習 ' + e.q.level : '', tagBg: a.bg, tagInk: a.ink, when: isDate(e.m.cleared) ? 'cleared ' + day(e.m.cleared) : 'cleared', line: fit(segsOf(e.q), 22.8).map((g) => g.t).join('') };
 });
@@ -339,7 +367,7 @@ ja: name,
 n,
 on,
 aria: (key === 'all' ? 'All areas' : AREA[key].en) + ', ' + n + ' in the notebook',
-pick: () => this.setState({ tab: key }),
+pick: () => this.setState({ tab: key, shown: MORE, shownCleared: MORE }),
 border: on ? '2px solid #1B2440' : '2px solid #DDE1EC',
 bg: on ? '#1B2440' : '#FFFFFF',
 ink: on ? '#FFFFFF' : '#1B2440',
@@ -369,6 +397,9 @@ reviewEn: 'Review ' + due.length + ' due',
 noneLine: next ? 'Nothing is due today. The next one comes back ' + (next === N.add(t, 1) ? 'tomorrow.' : 'on ' + day(next) + '.') : 'Nothing left to review. A new mistake comes back the day after.',
 tabs,
 rows,
+hasMore: here.length > rows.length,
+moreLabel: 'Show ' + Math.min(MORE, here.length - rows.length) + ' more' + (here.length - rows.length > MORE ? ' of ' + (here.length - rows.length) : ''),
+showMore: () => this.setState({ shown: this.state.shown + MORE }),
 noRows: !rows.length,
 noRowsLine: clearedHere.length ? 'No ' + tabName + 'mistakes left to review.' : 'No ' + tabName + 'mistakes in the notebook.',
 hasCleared: clearedHere.length > 0,
@@ -376,6 +407,9 @@ clearedOpen: s.open,
 clearedLabel: 'Cleared · ' + clearedHere.length,
 chevron: s.open ? 'rotate(180deg)' : 'none',
 clearedRows,
+clearedMore: s.open && clearedHere.length > clearedRows.length,
+clearedMoreLabel: 'Show ' + Math.min(MORE, clearedHere.length - clearedRows.length) + ' more' + (clearedHere.length - clearedRows.length > MORE ? ' of ' + (clearedHere.length - clearedRows.length) : ''),
+showMoreCleared: () => this.setState({ shownCleared: this.state.shownCleared + MORE }),
 toggleCleared: () => this.setState({ open: !this.state.open }),
 toReview: nav('Review'),
 toToday: nav('Today'),
