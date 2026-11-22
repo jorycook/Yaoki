@@ -39,17 +39,18 @@ const { mockClips, listeningMs } = require('./level.js');
   ok(await has('Four short papers in the real format'), 'tab: the intro should count four papers');
   ok((await page.locator('h2:has-text("ミニ模試 1")').count()) === 1, 'tab: mini mock 1 should be the open card');
   ok(await has('12問 · 約15分') && await has('第2週のあとがおすすめ'), 'tab: the open card should give its size and when it is best taken');
-  ok((await page.locator('button[aria-expanded="false"][aria-label^="ミニ模試"]').count()) === 3, 'tab: the other three mocks should be closed cards');
-  ok((await page.locator('button[aria-label^="ミニ模試 2, Best after week 4"][aria-label$="best in 8 days"]').count()) === 1, 'tab: mini mock 2 should be best in 8 days');
+  /* the cards and the areas are named in English for a screen reader (a11y-6) */
+  ok((await page.locator('button[aria-expanded="false"][aria-label^="Mini mock "]').count()) === 3, 'tab: the other three mocks should be closed cards');
+  ok((await page.locator('button[aria-label^="Mini mock 2, best after week 4"][aria-label$="best in 8 days"]').count()) === 1, 'tab: mini mock 2 should be best in 8 days');
   ok(!(await has('Last result')), 'tab: should not show a result before a run');
   // another card opens when tapped, and its own Start leads to its own paper
-  await click('button[aria-label^="ミニ模試 3"]', 500);
+  await click('button[aria-label^="Mini mock 3, "]', 500);
   await at('01-tab-mock3');
-  ok((await page.locator('h2:has-text("ミニ模試 3")').count()) === 1 && (await page.locator('button[aria-label^="ミニ模試 1"]').count()) === 1, 'tab: tapping mini mock 3 should open it and close mini mock 1');
+  ok((await page.locator('h2:has-text("ミニ模試 3")').count()) === 1 && (await page.locator('button[aria-label^="Mini mock 1, "]').count()) === 1, 'tab: tapping mini mock 3 should open it and close mini mock 1');
   await click('a:has-text("Start")', 600);
   ok(await has('Mini mock 3 · N1'), 'briefing: Start on mini mock 3 should open its own paper');
   await click('a[aria-label="Back to the mock exam tab"]', 600);
-  await click('button[aria-label^="ミニ模試 1"]', 500);
+  await click('button[aria-label^="Mini mock 1, "]', 500);
   // a first run that is abandoned leaves nothing behind
   await click('a:has-text("Start")', 600);
   await click('button:has-text("Start section 1")', 400);
@@ -198,16 +199,16 @@ const { mockClips, listeningMs } = require('./level.js');
   await click('a[aria-label="Back to the mock exam tab"]', 600);
   await at('24-tab-after-back');
   ok(await has('Last result'), 'tab: backing out of the briefing should keep the last result');
-  ok((await page.locator('[role=img][aria-label="文字・語彙 3/4, 文法 2/3, 読解 2/2, 聴解 2/3"]').count()) === 1, 'tab: the result should be shown by area');
+  ok((await page.locator('[role=img][aria-label="Vocabulary 3 of 4, grammar 2 of 3, reading 2 of 2, listening 2 of 3"]').count()) === 1, 'tab: the result should be shown by area');
   // opening another mock keeps this one's result in the plan, on its own card
-  await click('button[aria-label^="ミニ模試 2"]', 500);
+  await click('button[aria-label^="Mini mock 2, "]', 500);
   await click('a:has-text("Start")', 600);
   ok(await has('Mini mock 2 · N1'), 'briefing: mini mock 2 expected');
   await click('a[aria-label="Back to the mock exam tab"]', 600);
   await at('25-tab-mock2-open');
   ok((await page.locator('h2:has-text("ミニ模試 2")').count()) === 1, 'tab: the mock opened last should be the open card');
-  ok((await page.locator('button[aria-label="ミニ模試 1, Best after week 2 · 10月8日（木）, last result 9/12"]').count()) === 1, 'tab: mini mock 1 should keep its result on its card');
-  await click('button[aria-label^="ミニ模試 1"]', 500);
+  ok((await page.locator('button[aria-label="Mini mock 1, best after week 2 · 8 Oct, last result 9 of 12"]').count()) === 1, 'tab: mini mock 1 should keep its result on its card');
+  await click('button[aria-label^="Mini mock 1, "]', 500);
   ok(await has('Last result') && await has('前回の結果'), 'tab: mini mock 1 should reopen with its result');
   await click('a:has-text("Result")', 600);
   ok(await has('Correct answers') && (await page.locator('h1').first().textContent()).trim() === '9', 'tab: the kept result should reopen with its score');

@@ -92,11 +92,30 @@ async function inspect(page) {
     if (!rootEl) { res.issues.push('NO ROOT'); return res; }
     res.rootH = rootEl.scrollHeight + '/' + rootEl.clientHeight;
     const top = rootEl.getBoundingClientRect().top;
+    /* text hidden on purpose, for a screen reader only, and everything inside it: the .yk-sr class (CONTRACTS 2), and
+       a screen's own inline form of it, a box 1 px wide or tall that hides what overflows it and clips it away (clip or
+       clip-path). Its box is not seen, but the runtime wraps each {{ }} in a span as wide as the whole text, which
+       would report OUT */
+    const hid = new Map();
+    const hidden = (e) => {
+      if (!e || e === rootEl) return false;
+      if (hid.has(e)) return hid.get(e);
+      let h = e.classList.contains('yk-sr');
+      if (!h) {
+        const cs = getComputedStyle(e);
+        const b = e.getBoundingClientRect();
+        h = (b.width <= 1 || b.height <= 1) && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') && (cs.clip !== 'auto' || cs.clipPath !== 'none');
+      }
+      h = h || hidden(e.parentElement);
+      hid.set(e, h);
+      return h;
+    };
     for (const el of rootEl.querySelectorAll('*')) {
       const tag = el.tagName.toLowerCase();
       if (el.closest('svg') && tag !== 'svg') continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
+      if (hidden(el)) continue;
       const txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 26);
       // an element inside a scrolling list may sit below the fold; only its sideways position counts
       let scrolls = false;
