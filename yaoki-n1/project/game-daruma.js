@@ -305,8 +305,8 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  var n2 = function (v) { return Math.round(v * 100) / 100; };
-  var tl = function (x, y) { return 'translate(' + n2(x) + 'px, ' + n2(y) + 'px)'; };
+  var r2 = function (v) { return Math.round(v * 100) / 100; };
+  var tl = function (x, y) { return 'translate(' + r2(x) + 'px, ' + r2(y) + 'px)'; };
 
   function mount(host, api) {
     var M = window.ykMotion;
@@ -390,16 +390,16 @@
       body.style.transformOrigin = CX + 'px ' + h / 2 + 'px';
       el('rect', body, { x: 114, y: 4, width: 128, height: h, rx: 6, fill: INK });
       el('rect', body, { x: 111, y: 0, width: 128, height: h, rx: 6, fill: DRUM[j % 4], stroke: INK, 'stroke-width': 2.5 });
-      el('rect', body, { x: 120, y: n2(h * 0.2), width: 110, height: Math.max(2, n2(h * 0.13)), rx: 1.5, fill: '#FFFFFF', opacity: 0.38 });
-      el('path', body, { d: 'M121 ' + n2(h * 0.45) + 'v' + n2(h * 0.4) + 'M229 ' + n2(h * 0.45) + 'v' + n2(h * 0.4), stroke: INK, 'stroke-width': 1.4, opacity: 0.22, 'stroke-linecap': 'round' });
-      /* the ribbon of a drum that came back: a red band with ↺ on it */
+      el('rect', body, { x: 120, y: r2(h * 0.2), width: 110, height: Math.max(2, r2(h * 0.13)), rx: 1.5, fill: '#FFFFFF', opacity: 0.38 });
+      el('path', body, { d: 'M121 ' + r2(h * 0.45) + 'v' + r2(h * 0.4) + 'M229 ' + r2(h * 0.45) + 'v' + r2(h * 0.4), stroke: INK, 'stroke-width': 1.4, opacity: 0.22, 'stroke-linecap': 'round' });
+      /* the ribbon of a drum that came back: a red band with a curled white arrow on it */
       var rib = el('g', body, {});
       rib.style.display = 'none';
       el('rect', rib, { x: 128, y: 1.25, width: 13, height: h - 2.5, fill: RED });
       el('path', rib, { d: 'M128 1.25v' + (h - 2.5) + 'M141 1.25v' + (h - 2.5), stroke: INK, 'stroke-width': 1.4 });
       var r = Math.min(4, h / 2 - 3.5);
       var cy = h / 2;
-      el('path', rib, { d: 'M134.5 ' + n2(cy - r) + 'A' + r + ' ' + r + ' 0 1 0 ' + n2(134.5 + r) + ' ' + n2(cy) + 'M' + n2(134.5 + r - 2) + ' ' + n2(cy - 0.6) + 'L' + n2(134.5 + r) + ' ' + n2(cy - 2.8) + 'L' + n2(134.5 + r + 2) + ' ' + n2(cy - 0.6), fill: 'none', stroke: '#FFFFFF', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+      el('path', rib, { d: 'M134.5 ' + r2(cy - r) + 'A' + r + ' ' + r + ' 0 1 0 ' + r2(134.5 + r) + ' ' + r2(cy) + 'M' + r2(134.5 + r - 2) + ' ' + r2(cy - 0.6) + 'L' + r2(134.5 + r) + ' ' + r2(cy - 2.8) + 'L' + r2(134.5 + r + 2) + ' ' + r2(cy - 0.6), fill: 'none', stroke: '#FFFFFF', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
       return { key: it.key, src: it.src, g: g, body: body, rib: rib, gone: false };
     }
     /* a chip in the tray for each drum gone: 済 in a はなまる (clean), 起 in a gold ring (a comeback), a plain 済 (after a
