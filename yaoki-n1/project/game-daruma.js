@@ -21,8 +21,9 @@
  * board.state() for the tests: { drums, order: [src, bottom first], chips, marks: [chip kinds], off: Yaoki fell off }.
  *
  * Two places differ from SPEC 3.1 on purpose: the mallet rests drawn back with its head raised, rotate(20deg) about
- * the end of its handle (the spec's -20deg turns the head down, through the table, in SVG's y-down frame); and when
- * Yaoki falls off he lands on the tray's lid, at the stack's left (the only free ground: the mallet is at the right). */
+ * the end of its handle, and glances to 8deg (the spec's -20deg and -8deg turn the head down, through the table, in
+ * SVG's y-down frame); and when Yaoki falls off he lands on the tray's lid, at the stack's left (the only free ground:
+ * the mallet is at the right). */
 (function () {
   'use strict';
   var G = window.ykGames;
@@ -39,7 +40,7 @@
   var CX = 175;      /* the stack's middle */
   var MALLET = 'translateX(28px) rotate(20deg)';   /* at rest: drawn back, its head raised */
   var HIT = 'translateX(-4px) rotate(0deg)';       /* striking: its head on the bottom drum's side */
-  var GLANCE = 'translateX(12px) rotate(9deg)';    /* a swing that falls short */
+  var GLANCE = 'translateX(12px) rotate(8deg)';    /* a swing that falls short */
   var EASE_IN = 'cubic-bezier(.55,0,1,.45)';
   var FALL = { x: 84, y: 170 };   /* where Yaoki lands when he falls off: the tray's lid */
   var STAR = 'M0 -9l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L0 4.9-5.4 7.8l1.1-6.1-4.5-4.3 6.1-.8z';
