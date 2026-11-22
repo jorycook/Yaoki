@@ -2,7 +2,7 @@
 # The checks run before a release while content is still growing: each prints its verdict line.
 # Whole-level sweeps are run separately, a few units at a time: LEVEL=N4 bash sweep-chunks.sh <logdir> "1 2" "3 4" …
 cd "$(dirname "$0")"
-F='FAIL|PASS|PROBLEMS|problem\(s\)|CRASH|BUILD FAILED'
+F='FAIL|PASS|PROBLEMS|problem\(s\)|CRASH|BUILD FAILED|misread:'
 run() { local label="$1"; shift; echo "=== $label"; env "$@" 2>&1 | grep -E "$F" | cut -c1-300; }
 run "app: interruptions 1"   timeout 300 bash run-app.sh pause-test.js
 run "app: interruptions 2"   timeout 300 bash run-app.sh pause-test.js
@@ -38,5 +38,19 @@ run "app: every kana sound"      timeout 3000 bash run-app.sh kana-sound.js
 run "app: extras"                timeout 600 bash run-app.sh extras-test.js
 run "kana: content from its tables" node ../tools/make-kana.mjs --check
 run "kana: clips"                python3 ../tools/kana_clips.py --pack-only
+# the N1 games (あそぶ): Yaoki Typing's effects copied unchanged, the games' data files what their generators make from
+# this bank, and the cut points karuta plays the clips by what the clips measure now
+run "games: shared effects"       bash ../tools/sync-sfx.sh --check
+run "games: data from the bank"   node ../yaoki-n1/tools/make-games.mjs --check
+run "games: clip cuts"            node ../yaoki-n1/tools/clip-cuts.mjs --check
+# the N1 clips' texts read for a number the voice would misread (make-sound.py --check makes nothing). It needs the
+# voice's Python (misaki; see the README, The N1 app): YK_VOICE_PY names it, python3 by default; without misaki it is
+# not run, and says so
+VPY="${YK_VOICE_PY:-python3}"
+if "$VPY" -c 'import misaki' 2>/dev/null; then
+  run "N1 app: sound check"      bash -c 'cd ../yaoki-n1 && if "$0" make-sound.py --check; then echo "SOUND CHECK PASS"; else echo "SOUND CHECK FAIL"; fi' "$VPY"
+else
+  echo "=== N1 app: sound check: not run, $VPY has no misaki (YK_VOICE_PY=<the voice's python> bash release-checks.sh)"
+fi
 echo "=== preview"; NODE_PATH=/opt/npm-tools/node_modules node preview-test.js 2>&1 | tail -3
 echo "##### release checks done"

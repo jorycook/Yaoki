@@ -2,8 +2,9 @@
 // a plan made on the goal screen (a session and a pace), the week path, the first day's cards, and every part of that
 // day (teach, compare, drill, ★, exam-style, kanji and words with the two review questions of the earlier levels,
 // reading, listening) until the day is stamped; then the second day opened early for its longer reading and listening
-// (the bank's kinds), the week test opened early from the path with its 復習 section, the notebook, and a new plan from
-// the menu. The answers come from the content bank (window.ykN1), so the check follows the course as it is written.
+// (the bank's kinds), the week test opened early from the path with its 復習 section and the day's mistakes first, the
+// notebook, and a new plan from the menu; then, on a page of its own, a week test that fills its week, and the path it
+// closes to. The answers come from the content bank (window.ykN1), so the check follows the course as it is written.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -67,7 +68,9 @@ const TODAY = '2026-10-14';
   ok(await has('N5〜N2は別のアプリです'), 'goal: the note about the other app is missing');
   const sessions = await page.evaluate(() => window.ykN1.sessions());
   ok(sessions.length === 3 && sessions[0].date === '2026-12-06', 'goal: three sessions from December 2026 expected, got ' + JSON.stringify(sessions.map((s) => s.date)));
-  ok(await has('あと53日'), 'goal: the December session should be 53 days away');
+  /* a first goal starts on the first session that leaves time for the whole course (journey-14): July 2027, 263 days
+     away, not December 2026's 53 */
+  ok(await has('2027年7月4日') && await has('あと263日') && !(await has('あと53日')), 'goal: the July 2027 session, the first that covers the course, should be chosen at first, 263 days away');
   await click('button[aria-haspopup="dialog"]', 500);
   await at('02-goal-sessions');
   ok((await page.locator('[role=dialog] button[aria-pressed]').count()) === 3, 'goal: the sheet should offer three sessions');
@@ -380,9 +383,9 @@ const TODAY = '2026-10-14';
   const ltook = Date.now() - lt0;
   const clipSum = B.parts.reduce((a, c) => a + (clips[c.key] || 0), 0) + 400 * (B.parts.length - 1);
   const standSum = B.parts.reduce((a, c) => a + c.ms, 0) + 400 * (B.parts.length - 1);
-  /* a clip that plays, or one held back by the browser, runs for its own length; without the sound scripts, or with
-     clips that cannot be decoded, the stand-in times run */
-  const expect2 = SOUND || process.env.HELDBACK ? clipSum : standSum;
+  /* a clip that plays, one held back by the browser, or one that cannot be decoded (which no longer silences the
+     others: CONTRACTS 6, engine-9) runs for its own length; only without the sound scripts do the stand-in times run */
+  const expect2 = process.env.NOSOUND ? standSum : clipSum;
   console.log(`   bank listening (${B.parts.map((c) => c.key).join(', ')}) took ${ltook} ms (expected about ${expect2} ms)`);
   ok(B.parts.every((c) => clips[c.key] > 0), 'listening (bank): every part should have its clip: ' + JSON.stringify(B.parts.map((c) => [c.key, clips[c.key]])));
   if (SOUND) {
@@ -408,34 +411,56 @@ const TODAY = '2026-10-14';
   ok((await page.locator('[role=dialog][aria-label="Open day 7 early?"]').count()) === 1, 'main: the open-early sheet is missing');
   await click('[role=dialog] a:has-text("Open")', 800);
   await at('35-weektest-intro');
-  ok(await has('第1週 · 週テスト') && await has(day.week.length + '問'), 'week test: the intro should name the week and its ' + day.week.length + ' questions');
+  /* the test as the app builds it now, with the learner's mistakes (journey-6): what was missed of the week comes
+     first in its part (the kanji missed in the quiz, with the word missed; the drill and the exam-style question
+     missed), and the test is as long as without them, with the same 復習 section */
+  const week = await page.evaluate(() => {
+    const N = window.ykN1;
+    const s = window.ykShell.state();
+    const tidy = (q) => {
+      if (!q || !Array.isArray(q.options)) return null;
+      const keep = q.options.map((o, k) => ({ o, k: k + 1 })).filter((x) => x.o != null && x.o !== '');
+      const answer = keep.findIndex((x) => x.k === q.answer) + 1;
+      return answer > 0 && keep.length >= 2 ? { src: q.src, answer, n: keep.length, review: !!q.review, level: q.level || '', type: q.type, wrong: N.plain(keep[answer % keep.length].o) } : null;
+    };
+    return N.testFor(s.plan, 6, s.mistakes).map(tidy).filter(Boolean);
+  });
+  const srcs = (list) => list.map((q) => q.src).join(' ');
+  ok(week.length === day.week.length && srcs(week.slice(-4)) === srcs(day.week.slice(-4)), 'week test: the mistakes should change the order only, not the length or the 復習 section, got ' + srcs(week));
+  const g0 = week.findIndex((q) => /^g\./.test(q.src));
+  ok(week[0].src === day.quiz[0].src && g0 >= 0 && week[g0].src === 'g.' + day.id + '.d0' && week[g0 + 1].src === 'g.' + day.id + '.x1', `week test: the kanji missed in the quiz (${day.quiz[0].src}), then in the grammar part the drill and the exam-style question missed (d0, x1) should come first, got ` + srcs(week));
+  ok(await has('第1週 · 週テスト') && await has(week.length + '問'), 'week test: the intro should name the week and its ' + week.length + ' questions');
   /* its third section: the review of the earlier levels, four questions, counted by level */
   const byLevel = ['N2', 'N3', 'N4'].map((L) => [L, weekReview.filter((q) => q.level === L).length]).filter((x) => x[1]).map((x) => x[1] + ' from ' + x[0]).join(', ');
   ok(await has('復習') && await has(byLevel) && await has('then a few questions from N2 to N4'), 'week test: the intro should list the 復習 section (' + byLevel + ')');
+  ok(await has('Some come back, missed ones first.'), 'week test: the intro should say the missed questions come back first');
   await click('button:has-text("Start the test")', 600);
   await at('36-weektest-q1');
-  ok(await has('1 / ' + day.week.length), 'week test: the count should start at 1 / ' + day.week.length);
+  ok(await has('1 / ' + week.length), 'week test: the count should start at 1 / ' + week.length);
   /* every fifth question wrong, and the first review question */
-  const firstReview = day.week.findIndex((q) => q.review);
+  const firstReview = week.findIndex((q) => q.review);
   const slip = (n) => n % 5 === 1 || n === firstReview;
-  for (let n = 0; n < day.week.length; n++) {
-    const q = day.week[n];
+  for (let n = 0; n < week.length; n++) {
+    const q = week[n];
     if (q.review) {
       ok(await has('復習 ' + q.level), `week test: question ${n + 1} (${q.src}) should be marked 復習 ${q.level}`);
       if (n === firstReview) await at('36b-weektest-review');
     }
     await pick(slip(n) ? other(q.answer, q.n) : q.answer, 200);
-    await click(n === day.week.length - 1 ? 'button:has-text("Finish")' : 'button:has-text("Next")', 300);
+    await click(n === week.length - 1 ? 'button:has-text("Finish")' : 'button:has-text("Next")', 300);
   }
-  const slips = day.week.filter((q, n) => slip(n)).length;
+  const slips = week.filter((q, n) => slip(n)).length;
   await page.waitForTimeout(500);
   await at('37-weektest-result');
-  ok((await h1()) === String(day.week.length - slips), `week test: expected ${day.week.length - slips} right, got ${await h1()}`);
+  ok((await h1()) === String(week.length - slips), `week test: expected ${week.length - slips} right, got ${await h1()}`);
   ok(await has('Week 1: 2 of 7'), 'week test: the stamp card should show two days of week 1');
   ok(await has(slips + ' mistakes went into your notebook'), 'week test: the saved line is missing');
-  const revRight = day.week.filter((q, n) => q.review && !slip(n)).length;
+  const revRight = week.filter((q, n) => q.review && !slip(n)).length;
   ok((await page.locator(`[aria-label^="Review of the earlier levels: ${revRight} of 4"]`).count()) === 1, `week test: the result should score the 復習 section ${revRight} of 4`);
-  ok(await has((firstReview + 1) + ' · ' + day.week[firstReview].type + ' · ' + day.week[firstReview].level), 'week test: the missed review question should be listed with its level');
+  ok(await has((firstReview + 1) + ' · ' + week[firstReview].type + ' · ' + week[firstReview].level), 'week test: the missed review question should be listed with its level');
+  /* the week is not full (day 2 is part done): the result closes back to the path */
+  const closeBtn = ((await page.locator('a[href="Main.dc.html"][data-press]').last().textContent()) || '').replace(/\s+/g, ' ').trim();
+  ok(closeBtn === 'とじる Close', 'week test: with the week not full, the onward button should say とじる Close, got "' + closeBtn + '"');
   await click('a:has-text("Close")', 800);
   await at('38-main-after-test');
   ok((await page.locator('[aria-label="2 days stamped"]').count()) === 1, 'main: two days should be stamped');
@@ -449,7 +474,7 @@ const TODAY = '2026-10-14';
   ok(nb.includes('文の文法1'), 'notebook: the exam-style mistake is missing');
   ok(nb.includes('読解') && (!day.short || nb.includes(day.short)), 'notebook: the reading mistake is missing');
   ok(nb.includes(B.rtype) && (!B.rshort || nb.includes(B.rshort)), 'notebook: the bank reading mistake (' + B.rsrc + ') is missing');
-  const qr = day.quiz[day.quiz.length - 1], wr = day.week[firstReview];
+  const qr = day.quiz[day.quiz.length - 1], wr = week[firstReview];
   ok(nb.includes('復習 ' + qr.level) && nb.includes('復習 ' + wr.level), 'notebook: the review mistakes should be marked with their level');
   /* (a long answer is cut to fit its row: its start is kept) */
   ok(nb.includes(qr.wrong.slice(0, 6)) && nb.includes(wr.wrong.slice(0, 6)), 'notebook: the review mistakes should keep the wrong answers given (' + qr.wrong + ', ' + wr.wrong + ')');
@@ -462,7 +487,7 @@ const TODAY = '2026-10-14';
 
   // ---------- a new plan from the menu: December 2027, 30 minutes a day ----------
   await click('nav a:has-text("Path")', 700);
-  await click('button[aria-label="Level N1, change level"]', 500);
+  await click('button[aria-label="Level N1, open the menu"]', 500);
   await at('41-menu');
   await click('button:has-text("Change the plan")', 700);
   await at('42-replan', 'プランを変える');
@@ -482,16 +507,63 @@ const TODAY = '2026-10-14';
   ok((await page.locator('[aria-label="3 days stamped"]').count()) === 1, 'replan: the days done should keep their stamps, and day ' + B.dow + ' keep only its reading and listening');
   ok((await page.locator(`a[aria-label="Day ${B.dow} of week 1, done. Open it again"]`).count()) === 1, 'replan: day ' + B.dow + ' should be stamped with what was done on it');
   ok((await page.locator('a[aria-label="Day 1 of week 1, done. Open it again"]').count()) === 1, 'replan: day 1 should stay stamped');
-  await click('button[aria-label="Level N1, change level"]', 500);
+  await click('button[aria-label="Level N1, open the menu"]', 500);
   await click('button:has-text("Change the plan")', 700);
   ok(await has('Each week: 6 study days') && await has('2027年12月5日') && (await page.locator('button[aria-pressed="true"]:has-text("30分")').count()) === 1, 'replan: the goal screen should open on the plan as it now is');
   await click('button[aria-label^="Back to the week path"]', 700);
   await at('45-main-kept');
   ok(await has('Week 1 of ' + weeks2), 'replan: going back should keep the plan');
+  const clipsPlayed = await played();
 
-  const noisy = logs.filter((l) => !/Download the React DevTools/.test(l));
-  console.log('clips started (ms): ' + JSON.stringify(await played()));
-  if (!SOUND) ok((await played()).length === 0, 'no clip should start when sound is off');
+  // ---------- a week test that fills its week, on a page of its own: the six study days of week 1 done, every answer
+  // right. Main then opens on that full week for its celebration (M8), so the result's button says とじる Close, not
+  // "On to week 2" ----------
+  const full = await page.evaluate(([today, exam]) => {
+    const N = window.ykN1;
+    const plan = N.make({ start: today, exam, pace: 60 });
+    plan.days.slice(0, 6).forEach((x) => { x.p = { g: 3, k: 1, r: 1, l: 1 }; });
+    plan.open = 6;
+    const answers = N.testFor(plan, 6, []).map((q) => {
+      const keep = q.options.map((o, k) => ({ o, k: k + 1 })).filter((x) => x.o != null && x.o !== '');
+      return keep.findIndex((x) => x.k === q.answer) + 1;
+    });
+    return { plan, answers, six: plan.days.slice(0, 6).every((x) => N.done(x)), weeks: Math.ceil(plan.days.length / 7) };
+  }, [TODAY, EXAM]);
+  ok(full.six && full.answers.length >= 6 && full.answers.every((a) => a > 0), 'full week: the plan should have its six study days done and a week test to answer');
+  const enc = (o) => encodeURIComponent(JSON.stringify(o));
+  const { page: wp, logs: wlogs } = await openBoard(browser, 'TShell.dc.html?screen=WeekTest&ykdate=' + TODAY + '&plan=' + enc(full.plan), fontsCss, (pg) => pg.clock.install({ time: new Date(TODAY + 'T10:00:00') }));
+  const wtap = async (sel, wait = 300) => { await wp.locator(sel).first().click({ timeout: 5000 }); await wp.waitForTimeout(wait); };
+  const wtext = async () => ((await wp.locator('#yk-stage').textContent()) || '').replace(/\s+/g, ' ');
+  const wat = async (name) => {
+    /* once the stamps have been pressed in */
+    await wp.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity), null, { timeout: 4000 }).catch(() => {});
+    const info = await inspect(wp);
+    await wp.screenshot({ path: path.join(out, 'e2e-n1-' + name + '.png') });
+    const bad = info.errors.length || info.issues.length || info.unresolved;
+    console.log(`${name}: root=${info.rootH}` + (bad ? ' PROBLEMS ' + JSON.stringify({ e: info.errors, i: info.issues, u: info.unresolved }) : '') + (info.pad.length ? ' PAD WARNING ' + JSON.stringify(info.pad) : ''));
+    pads += info.pad.length;
+    ok(!bad, name + ': layout or runtime problems');
+  };
+  await wtap('button:has-text("Start the test")', 600);
+  for (let n = 0; n < full.answers.length; n++) {
+    await wtap(`button[aria-pressed] >> nth=${full.answers[n] - 1}`, 200);
+    await wtap(n === full.answers.length - 1 ? 'button:has-text("Finish")' : 'button:has-text("Next")', 300);
+  }
+  await wp.waitForTimeout(500);
+  await wat('46-weektest-full');
+  ok(((await wp.locator('h1').first().textContent()) || '').trim() === String(full.answers.length), 'full week: every answer should be right, ' + full.answers.length);
+  ok((await wtext()).includes('Week 1: 7 of 7'), 'full week: the stamp card should show all seven days of week 1');
+  const onward = ((await wp.locator('a[href="Main.dc.html"][data-press]').last().textContent()) || '').replace(/\s+/g, ' ').trim();
+  ok(onward === 'とじる Close' && !(await wtext()).includes('On to week'), 'full week: the onward button should say とじる Close (Main opens on the full week), got "' + onward + '"');
+  await wtap('a[href="Main.dc.html"][data-press] >> nth=-1', 900);
+  await wat('47-main-week-full');
+  ok((await wtext()).includes('Week 1 of ' + full.weeks) && (await wp.locator('[aria-label="7 days stamped"]').count()) === 1, 'full week: Main should open on week 1, its seven days stamped');
+  ok((await wtext()).includes('一週間 済！'), 'full week: Yaoki should say 一週間 済！ for the week filled');
+  await wp.close();
+
+  const noisy = logs.concat(wlogs).filter((l) => !/Download the React DevTools/.test(l));
+  console.log('clips started (ms): ' + JSON.stringify(clipsPlayed));
+  if (!SOUND) ok(clipsPlayed.length === 0, 'no clip should start when sound is off');
   console.log('console problems: ' + JSON.stringify(noisy.slice(0, 10)));
   if (pads) console.log(`PAD WARNINGS: ${pads} (content in the bottom 34 px)`);
   console.log((SOUND ? 'with sound: ' : 'silent fallback: ') + (fails === 0 && noisy.length === 0 ? 'E2E PASS' : `E2E FAIL (${fails} failed checks, ${noisy.length} console problems)`));

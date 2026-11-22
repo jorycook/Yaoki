@@ -88,7 +88,8 @@ const lineOf = (q) => {
   console.log('entries: ' + entries.length + ' ' + JSON.stringify(kinds));
 
   // ---------- the notebook, a page of entries at a time ----------
-  const PER = 60;
+  /* the notebook draws its first 50 rows until Show more (perf-5): a page of 50 entries shows each of them */
+  const PER = 50;
   for (let i = 0; i < entries.length; i += PER) {
     const group = entries.slice(i, i + PER);
     const m = group.map((e, j) => ({ src: e.src, wrong: e.wrong, at: AT - j * 1000 }));
