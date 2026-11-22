@@ -42,7 +42,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div ref="{{ padRef }}" data-yk-pad="1" style="position: relative; box-sizing: border-box; border-radius: 22px; background: #FFFFFF; border: 2px solid #1B2440; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; width: {{ padPx }}; height: {{ padPx }}; box-shadow: {{ padShadow }}; animation: {{ padAnim }}"></div>
 </div>
 
-<div aria-live="polite" style="min-height: 36px; padding: 0 4px; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; flex-shrink: 0; color: {{ msgColor }}">{{ msg }}</div>
+<div aria-live="polite" style="min-height: 36px; padding: 0 4px; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: center; flex-shrink: 0; color: {{ msgColor }}"><sc-for list="{{ msg }}" as="r" hint-placeholder-count="1"><span lang="{{ r.lang }}">{{ r.t }}</span></sc-for></div>
 
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-shrink: 0">
 <button onClick="{{ play }}" aria-pressed="{{ playing }}" aria-label="Play the stroke order" style="height: 44px; min-width: 0; padding: 0 6px; border-radius: 12px; border: 2px solid #1B2440; font-size: 13px; font-weight: 800; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 5px; background: {{ playBg }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="#1B2440" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span lang="ja">書き順</span></button>
@@ -84,6 +84,10 @@ const MODES = ['trace', 'faint', 'memory'];
 const REPS = [['なぞる', 'Trace'], ['うすく', 'Faint'], ['見ないで', 'From memory']];
 /* the line under the pad when a pass from memory falls back to the three times */
 const FELL = 'Not from memory this time: trace it, then faint, then from memory.';
+/* the line under the pad is read out (aria-live) in runs, each run of Japanese in it marked lang="ja", so a screen reader
+   says it with a Japanese voice (p-a11y-1) */
+const JA_RUN = /([\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+)/;
+const runs = (text) => String(text || '').split(JA_RUN).filter((t) => t).map((t) => ({ t, lang: JA_RUN.test(t) ? 'ja' : undefined }));
 class Component extends DCLogic {
 constructor(props) {
 super(props);
@@ -321,7 +325,7 @@ kanaPx: (cells.length <= 7 ? 26 : 22) + 'px',
 padPx: size + 'px',
 padShadow: s.flash ? '0 0 0 4px #E0F3EF, 0 4px 0 #1B2440' : '0 4px 0 #1B2440',
 padAnim: s.flash ? 'yk-pop 360ms ease-out' : 'none',
-msg,
+msg: runs(msg),
 msgColor: tone,
 playing: !!s.playing,
 playBg: s.playing ? '#F2B43A' : '#FFFFFF',

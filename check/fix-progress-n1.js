@@ -465,7 +465,9 @@ const byLast = {};
       await page.clock.runFor(1100);
       const clock = await text(page, '#yk-stage [role="timer"]');
       const label = await page.locator('#yk-stage [role="timer"]').first().getAttribute('aria-label');
-      ok(clock === Math.floor((sec - 1) / 60) + ':59' + factor && label.includes('with ' + words + ' the paper\'s time'), `a11y-10 (${time}): the clock runs from ${sec / 60}:00 with ${factor} beside it: ${clock} / ${label}`);
+      /* the factor sits in the band's sub line, after the section's place, so the section's title keeps its room (p-day-9) */
+      const bandSub = await page.evaluate(() => { const t = [...document.querySelectorAll('#yk-stage div[lang="ja"]')].find((d) => /言語知識/.test(d.textContent)); return t && t.nextElementSibling ? t.nextElementSibling.textContent.replace(/\s+/g, ' ').trim() : ''; });
+      ok(clock === Math.floor((sec - 1) / 60) + ':59' && bandSub === 'Section 1 of 2 · ' + factor && label.includes('with ' + words + ' the paper\'s time'), `a11y-10 (${time}): the clock runs from ${sec / 60}:00 with ${factor} beside it in the band: ${clock} / ${bandSub} / ${label}`);
       ok((await live(page))[0] === `Section 1, question 1 of 9. ${sec / 60} minutes on the clock.`, `a11y-4 (${time}): the start says the time: ` + (await live(page))[0]);
       if (time === 1.5) await shot(page, 'mr-t15-q1');
       await page.clock.runFor((sec - 2) * 1000);

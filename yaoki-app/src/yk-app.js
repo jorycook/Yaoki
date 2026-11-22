@@ -79,8 +79,9 @@
   function blank() {
     return { screen: 'Goal', started: false, g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [], games: null, prefs: { time: 1 } };
   }
-  /* what was saved on this device, or read from a backup, put into the state s part by part, each part checked */
-  function clean(from, s) {
+  /* what was saved on this device, or read from a backup, put into the state s part by part, each part checked; lost
+     (optional) counts what the plan held that this copy cannot read (planOk) */
+  function clean(from, s, lost) {
     s.started = !!from.started;
     s.g = whole(from.g, 3);
     s.k = whole(from.k, 1);
@@ -88,12 +89,60 @@
     s.mistakes = Array.isArray(from.mistakes) ? from.mistakes.filter(function (m) { return m && typeof m.src === 'string'; }) : [];
     s.rev = from.rev && typeof from.rev === 'object' ? from.rev : null;
     s.mock = from.mock && typeof from.mock === 'object' && from.mock.done ? from.mock : null;
-    s.plan = from.plan && typeof from.plan === 'object' && Array.isArray(from.plan.days) ? from.plan : null;
+    s.plan = planOk(from.plan, lost);
     s.wrote = wroteOk(from.wrote);
     s.wroteWords = wordsOk(from.wroteWords);
     s.games = gamesOk(from.games);
     s.prefs = prefsOk(from.prefs);
     return s;
+  }
+  /* the study plan, read against the bank of this copy (n1.js), so no screen meets a lesson, kanji or word this copy
+     does not have (p-day-1): a save or a backup made where the bank was larger can name one. A plan whose days cannot
+     be read at all (a day with no date, or of no known kind: 0 study, 1 week test, 2 review) is no plan (null: the
+     goal screen opens, the notebook and the rest kept, as settle() has it). A part of a day the bank does not have is
+     left out, as n1.js done() already does not ask for it; lost, when given, counts what was left out by kind
+     (g lessons, k kanji, w words, r readings, l listening items) and is told whether the plan was refused (plan) */
+  function planOk(p, lost) {
+    lost = lost || {};
+    if (!p || typeof p !== 'object' || Array.isArray(p) || !Array.isArray(p.days)) return null;
+    var N = window.ykN1;
+    var size = N && N.lessons ? { g: N.lessons.length, k: N.kanji.length, w: N.words.length, r: N.readings.length, l: N.listenings.length } : null;
+    var drop = function (key) { lost[key] = (lost[key] || 0) + 1; };
+    /* an index of the bank, or -1 for none: one out of range is left out */
+    var one = function (v, key) {
+      if (v === -1 || v == null) return -1;
+      if (typeof v === 'number' && Math.floor(v) === v && v >= 0 && (!size || v < size[key])) return v;
+      drop(key);
+      return -1;
+    };
+    var many = function (list, key) {
+      return (Array.isArray(list) ? list : []).filter(function (v) {
+        var ok = typeof v === 'number' && Math.floor(v) === v && v >= 0 && (!size || v < size[key]);
+        if (!ok) drop(key);
+        return ok;
+      });
+    };
+    var ok = true;
+    var days = p.days.map(function (x) {
+      if (!x || typeof x !== 'object' || Array.isArray(x) || !dateOk(x.d) || [0, 1, 2].indexOf(x.t) < 0) { ok = false; return x; }
+      var y = Object.assign({}, x);
+      y.p = x.p && typeof x.p === 'object' && !Array.isArray(x.p) ? x.p : {};
+      /* a study or review day has all five parts; a week test day only what it was given */
+      ['g', 'r', 'l'].forEach(function (key) { if (y.t !== 1 || key in x) y[key] = one(x[key], key); });
+      ['k', 'w'].forEach(function (key) { if (y.t !== 1 || key in x) y[key] = many(x[key], key); });
+      return y;
+    });
+    if (!ok) { lost.plan = true; return null; }
+    var out = Object.assign({}, p, { days: days });
+    var open = p.open;
+    if (open != null && !(typeof open === 'number' && Math.floor(open) === open && open >= 0 && open < days.length)) out.open = null;
+    ['tests', 'mocks'].forEach(function (key) { if (key in p && (!p[key] || typeof p[key] !== 'object' || Array.isArray(p[key]))) out[key] = {}; });
+    /* the credit an earlier calendar left (plan.past): bank indices, as a day's are */
+    if (p.past && typeof p.past === 'object' && !Array.isArray(p.past)) {
+      out.past = {};
+      ['g', 'k', 'w', 'r', 'l'].forEach(function (key) { if (key in p.past) out.past[key] = many(p.past[key], key); });
+    } else if ('past' in p) delete out.past;
+    return out;
   }
   /* a goal set but no plan to go with it (an older or damaged save): the goal screen again, as on a first visit, with the
      notebook, the writing and the mock result kept, rather than the canvas's sample plan shown as the learner's own.
@@ -123,9 +172,10 @@
     if (!window.YK.has(s.screen)) s.screen = s.started ? 'Main' : 'Goal';
     return s;
   }
-  /* a backup's state, read through the same checks as a save; it opens on the week path, or the goal screen */
-  function fromBackup(x) {
-    var s = settle(clean(x, blank()));
+  /* a backup's state, read through the same checks as a save; it opens on the week path, or the goal screen. lost: as
+     clean() has it */
+  function fromBackup(x, lost) {
+    var s = settle(clean(x, blank(), lost));
     s.screen = s.started ? 'Main' : 'Goal';
     return s;
   }
@@ -417,9 +467,18 @@
     if (!b || typeof b !== 'object' || b.yaoki !== 'backup' || !b.state || typeof b.state !== 'object' || Array.isArray(b.state)) return { ok: false, why: 'not-backup' };
     if (b.app !== KIND) return { ok: false, why: 'other-app' };
     var s = null;
-    try { s = fromBackup(b.state); } catch (e) { s = null; }
+    var lost = {};
+    try { s = fromBackup(b.state, lost); } catch (e) { s = null; }
     if (!s) return { ok: false, why: 'not-backup' };
-    return { ok: true, state: s, saved: typeof b.saved === 'string' && !isNaN(Date.parse(b.saved)) ? dayName(localDate(Date.parse(b.saved))) : '' };
+    /* a plan this copy cannot read at all is refused, not loaded without it: that would put no plan in place of the one
+       on this phone (p-day-1). What the plan names that this copy does not have is left out, and the backup says so */
+    if (lost.plan) return { ok: false, why: 'damaged' };
+    return { ok: true, state: s, saved: typeof b.saved === 'string' && !isNaN(Date.parse(b.saved)) ? dayName(localDate(Date.parse(b.saved))) : '', lost: lostLine(lost) };
+  }
+  /* what a backup's plan named that this copy does not have, left out, as a line of what it holds (none: no line) */
+  function lostLine(lost) {
+    var what = and([count(lost.g || 0, 'lesson', 'lessons'), count(lost.k || 0, 'kanji', 'kanji'), count(lost.w || 0, 'word', 'words'), count(lost.r || 0, 'reading', 'readings'), count(lost.l || 0, 'listening item', 'listening items')]);
+    return what ? ['left out: ' + what + ' that this version of the app does not have'] : [];
   }
   /* the file picker; done(readBackup's answer) once a file is read. Nothing happens when the learner picks none */
   function pickBackup(done) {

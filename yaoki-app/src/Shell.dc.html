@@ -108,7 +108,7 @@
 
 <button onClick="{{ askReset }}" style="height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #C7361E; color: #C7361E; font-weight: 800; font-size: 15px"><span lang="ja">最初からやり直す</span>　Start over</button>
 <button onClick="{{ closeMenu }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">とじる</span>　Close</button>
-<div style="font-size: 10px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.5">{{ version }}<br>Typefaces: M PLUS Rounded 1c and Klee One (SIL Open Font License). Voices: synthetic, made with Kokoro-82M; two of them were built from Koniwa recordings (CC BY 3.0). Stroke order: KanjiVG, by Ulrich Apel (CC BY-SA 3.0). %CREDITS%JLPT is a trademark of the Japan Foundation and Japan Educational Exchanges and Services; Yaoki is not connected with them. The lessons are original.</div>
+<div style="font-size: 11px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.45">{{ version }}<br>Typefaces: M PLUS Rounded 1c and Klee One (SIL Open Font License). Voices: synthetic, made with Kokoro-82M; two of them were built from Koniwa recordings (CC BY 3.0). Stroke order: KanjiVG, by Ulrich Apel (CC BY-SA 3.0). %CREDITS%JLPT is a trademark of the Japan Foundation and Japan Educational Exchanges and Services; Yaoki is not connected with them. The lessons are original.</div>
 </sc-if>
 
 <sc-if value="{{ confirming }}">
@@ -121,7 +121,7 @@
 <!-- #end -->
 <sc-for list="{{ erases }}" as="x" hint-placeholder-count="3"><div style="font-size: 13px; font-weight: 800; line-height: 1.45; padding-left: 12px; text-indent: -12px">· {{ x }}</div></sc-for>
 <!-- #if N1 -->
-<div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">To go over one day again, open it from the week path instead. Your time setting stays.</div>
+<div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">To go over one day again, open it from the week path instead. Your time and game settings stay.</div>
 <!-- #else -->
 <div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">To go over one day again, open it from the week path instead.</div>
 <!-- #end -->
@@ -169,17 +169,44 @@ this.h = window.ykCourse.handlers(() => this.state, (fn) => this.setState(fn));
 }
 componentDidMount() {
 window.ykApp.onScreen(this.state.screen);
+/* K4: a second tap never lands on what replaced the first. On a phone both taps of a quick double tap arrive as clicks,
+   and the second would open whatever took the place of the button the first one pressed. So for SHIELD_MS after a tap
+   that changes the screen, loads a backup or starts over, a click inside the stage at that tap's place (within NEAR px)
+   is stopped before any screen sees it. A tap elsewhere goes through: a quick tap on another control is never lost */
+this.screenWas = this.state.screen;
+this.stage = document.getElementById('yk-stage');
+this.onTap = (e) => {
+const now = Date.now();
+const x = e.clientX || 0;
+const y = e.clientY || 0;
+const sh = this.shield;
+if (sh && now < sh.until && Math.abs(x - sh.x) <= NEAR && Math.abs(y - sh.y) <= NEAR) {
+e.stopPropagation();
+e.preventDefault();
+return;
+}
+this.tap = { x, y, t: now };
+};
+if (this.stage) this.stage.addEventListener('click', this.onTap, true);
 }
 componentDidUpdate() {
 const s = this.state;
 window.ykApp.remember(s);
 window.ykApp.onScreen(s.screen);
+if (s.screen !== this.screenWas) { this.screenWas = s.screen; this.guard(); }
 }
 componentWillUnmount() {
 this.gone = true;
 clearTimeout(this.timer);
 clearTimeout(this.armTimer);
 clearInterval(this.soundTimer);
+if (this.stage && this.onTap) this.stage.removeEventListener('click', this.onTap, true);
+}
+/* the tap that just changed what the stage shows guards its place for a moment (K4, componentDidMount): only a tap of
+   the last moment, so a screen that changes by itself (a clock running out) guards nothing */
+guard() {
+const tap = this.tap;
+if (tap && Date.now() - tap.t < SHIELD_MS) this.shield = { x: tap.x, y: tap.y, until: tap.t + SHIELD_MS };
 }
 /* a move between two tab screens shows the new screen at once, so the tab bar it draws stays still (app.css, yk-tab on
    the stage); a move deeper, into a lesson or a mock, keeps the screen's entrance */
@@ -308,7 +335,8 @@ armOpacity: s.armed ? '1' : '0.45',
 armSay: s.armed ? '' : 'The button can be pressed in a moment.',
 saveBackup,
 loadBackup,
-loads: s.loadAsk ? window.ykApp.summary(s.loadAsk.state).concat(window.ykApp.summary(s.loadAsk.state).length ? [] : ['no progress yet (it opens on the goal screen)']) : [],
+/* what a backup holds, and what its plan named that this copy does not have, left out (p-day-1) */
+loads: s.loadAsk ? window.ykApp.summary(s.loadAsk.state).concat(s.loadAsk.lost || []).concat(window.ykApp.summary(s.loadAsk.state).length ? [] : ['no progress yet (it opens on the goal screen)']) : [],
 loadFrom: s.loadAsk && s.loadAsk.saved ? ' made on ' + s.loadAsk.saved : '',
 cancelLoad: () => { clearTimeout(this.armTimer); this.setState({ loadAsk: null, armed: false, note: '' }); },
 /* the backup takes the place of everything kept (the settings it holds too); the screen it opens on is its own */
@@ -318,6 +346,8 @@ if (!r || !r.ok) return;
 clearTimeout(this.timer);
 clearTimeout(this.armTimer);
 if (window.ykSound) window.ykSound.stop();
+/* what the stage shows is replaced under this tap: its place is guarded (K4), whichever screen the backup opens on */
+this.guard();
 /* #if N1 */
 this.setState({ ...r.state, fx: null, menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false });
 /* #else */
@@ -331,6 +361,7 @@ clearTimeout(this.timer);
 clearTimeout(this.armTimer);
 if (window.ykSound) window.ykSound.stop();
 window.ykApp.forget();
+this.guard();
 /* #if N1 */
 /* the records go; the settings stay (the time setting, the games') */
 this.setState({ screen: 'Goal', started: false, g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [], games: window.ykGames ? window.ykGames.fresh(s.games) : null, fx: null, prefs: s.prefs || { time: 1 }, menu: false, confirm: false, armed: false, note: '', testing: false });
@@ -361,7 +392,7 @@ const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', '
 const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Games'];
 /* the menu's time setting (app.prefs.time) */
 const TIMES = [{ v: 1, ja: 'ふつう', en: 'Normal', aria: 'Normal time' }, { v: 1.5, ja: '1.5倍', en: 'More', aria: 'More time: one and a half times' }, { v: 2, ja: '2倍', en: 'Double', aria: 'Double the time' }, { v: 0, ja: 'なし', en: 'No clock', aria: 'No clock' }];
-const WHY = { 'not-backup': 'That file is not a backup of Yaoki N1.', 'other-app': 'That backup is from Yaoki (N5 to N2), not from Yaoki N1.', unread: 'That file could not be read.' };
+const WHY = { 'not-backup': 'That file is not a backup of Yaoki N1.', 'other-app': 'That backup is from Yaoki (N5 to N2), not from Yaoki N1.', unread: 'That file could not be read.', damaged: 'That backup is damaged: its plan cannot be read, so nothing was loaded.' };
 /* #else */
 const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Kana', 'KanaWrite', 'KanaWords', 'Extras', 'MockFull'];
 /* the screens with the tab bar */
@@ -370,6 +401,9 @@ const WHY = { 'not-backup': 'That file is not a backup of Yaoki.', 'other-app': 
 /* #end */
 /* how long the erasing and replacing buttons stay asleep, in milliseconds */
 const ARM_MS = 1200;
+/* K4: how long a tap that changed the stage guards its place (ms), and how near a second tap must land to be stopped (px) */
+const SHIELD_MS = 350;
+const NEAR = 40;
 </script>
 </body>
 </html>

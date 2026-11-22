@@ -38,10 +38,10 @@ a:hover{color:#1B2440}
 </sc-if>
 <div style="flex-grow: 1; min-width: 0; height: 44px; display: flex; flex-direction: column; justify-content: center">
 <div lang="ja" style="font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ band.title }}</div>
-<div style="font-size: 11px; font-weight: 500; color: #C9D0E3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ band.sub }}</div>
+<div style="font-size: 11px; font-weight: 500; color: #C9D0E3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ band.sub }}<sc-if value="{{ band.x }}" hint-placeholder-val="{{ false }}"> · <span lang="ja">{{ band.x }}</span></sc-if></div>
 </div>
 <sc-if value="{{ band.clock }}" hint-placeholder-val="{{ false }}">
-<div role="timer" aria-label="{{ clockLabel }}" style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; background: {{ clockBg }}; color: {{ clockInk }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>{{ clock }}<sc-if value="{{ hasFactor }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="font-size: 12px; font-weight: 800">{{ factor }}</span></sc-if></div>
+<div role="timer" aria-label="{{ clockLabel }}" style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; flex-shrink: 0; background: {{ clockBg }}; color: {{ clockInk }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>{{ clock }}</div>
 </sc-if>
 <sc-if value="{{ band.sheet }}" hint-placeholder-val="{{ false }}">
 <button aria-label="Open the answer sheet" onClick="{{ openSheet }}" style="height: 44px; padding: 0 10px; border-radius: 12px; border: 2px solid #5A6382; background: none; color: #FFFFFF; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>{{ doneCount }}</button>
@@ -1095,11 +1095,11 @@ answers: ['解答と解説', 'Answers and reasons'],
 }[s.view];
 return {
 v,
-band: { quit: running, home: v.intro || v.result, back: v.answers, title: titles[0], sub: titles[1], clock: v.paper, sheet: v.paper },
+/* the time setting's mark (1.5倍, 2倍) in the band's sub line, after the section's place, so the section's title keeps
+   its room beside the clock (p-day-9) */
+band: { quit: running, home: v.intro || v.result, back: v.answers, title: titles[0], sub: titles[1], x: v.paper && !mk.untimed ? FACTOR[mk.time] || '' : '', clock: v.paper, sheet: v.paper },
 clock: fmt(s.t),
 clockLabel: mk.untimed ? 'Time so far in this section: ' + fmt(s.t) + ', no time limit' : 'Time left in this section: ' + fmt(s.t) + (FACTOR_EN[mk.time] ? ', with ' + FACTOR_EN[mk.time] + " the paper's time" : ''),
-hasFactor: !!FACTOR[mk.time],
-factor: FACTOR[mk.time] || '',
 say: s.say,
 clockBg: low ? '#E2452B' : '#FFFFFF',
 clockInk: low ? '#FFFFFF' : '#1B2440',

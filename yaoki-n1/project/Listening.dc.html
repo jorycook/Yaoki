@@ -68,6 +68,9 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ noClip }}" hint-placeholder-val="{{ false }}">
 <div style="padding: 6px 10px; border-radius: 10px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45"><span lang="ja">音声準備中</span>　{{ noClipLine }}</div>
 </sc-if>
+<sc-if value="{{ unheard }}" hint-placeholder-val="{{ false }}">
+<div data-yk-unheard="1" style="padding: 6px 10px; border-radius: 10px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45"><span lang="ja">音声が出ませんでした</span> · The recording did not play. Tap Replay to try again.</div>
+</sc-if>
 <sc-if value="{{ lost }}" hint-placeholder-val="{{ false }}">
 <div style="padding: 8px 8px 8px 12px; border-radius: 12px; background: #FFF4D6; display: flex; align-items: center; gap: 10px">
 <div style="flex-grow: 1; min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.45"><span lang="ja">音声を再生できません</span> · This recording is not on the phone yet. Connect to the internet to hear it.</div>
@@ -209,8 +212,8 @@ super(props);
 const day = this.dayOf();
 const at = this.where(day);
 this.state = props && props.go
-? { day, played: false, playing: false, progress: 0, part: -1, left: 0, pick: null, lost: false }
-: { day, played: true, playing: false, progress: 1, part: -1, left: 0, pick: at ? at.item.answer : 1, lost: false };
+? { day, played: false, playing: false, progress: 0, part: -1, left: 0, pick: null, lost: false, unheard: false }
+: { day, played: true, playing: false, progress: 1, part: -1, left: 0, pick: at ? at.item.answer : 1, lost: false, unheard: false };
 }
 componentWillUnmount() {
 clearInterval(this.timer);
@@ -291,6 +294,11 @@ const has = (c) => !!(out && c.key && snd.has(c.key));
 let mute = !clips.some(has);
 if (!mute) snd.ready(clips.filter(has).map((c) => c.key));
 else if (snd) snd.stop();
+/* p-ka-8: a recording that is there but does not play (it would not decode, or the sound was held back) is said under
+   the player until a play is heard; the stand-in timing stays as it was (CONTRACTS 6) */
+const recorded = (c) => !!(snd && c.key && snd.ms(c.key) > 0);
+const silent = () => { if (!this.state.unheard && clips.some(recorded)) this.setState({ unheard: true }); };
+const spoke = () => { if (this.state.unheard) this.setState({ unheard: false }); };
 /* each part's length, fixed for this play: its clip's, or its stand-in time */
 const lens = clips.map((c) => (has(c) && snd.ms(c.key)) || c.ms);
 const total = lens.reduce((a, l) => a + l, 0) + GAP * Math.max(0, clips.length - 1);
@@ -340,7 +348,7 @@ if (sound) {
 /* with sound it keeps time with the clip itself, which may start a moment after it is asked for */
 const on = snd.on();
 const atMs = snd.at ? snd.at() : gone;
-if (on && atMs > 0) heard = true;
+if (on && atMs > 0 && !heard) { heard = true; spoke(); }
 /* the sound stopped after it had started (a call, the app put aside): stop waiting, it can be played again */
 if (heard && (!on || atMs < 0)) { snd.stop(); finish(); return; }
 /* it never started: a browser can hold the audio back even after a tap. Stop waiting after a second, or after
@@ -351,6 +359,7 @@ mute = true;
 snd.stop();
 /* waited in vain: the next tap makes a new output (engine-9) */
 if (snd.retire) snd.retire();
+silent();
 }
 else done = Math.max(0, atMs) / snd.ms(c.key);
 /* the clip has come to its end by itself */
@@ -363,6 +372,7 @@ rest = Date.now() + GAP;
 this.setState({ progress: Math.min(1, (before + Math.min(1, done) * len) / total) });
 };
 this.setState({ playing: true, progress: 0, part: 0, left: 0, lost: false });
+if (mute) silent();
 begin(0);
 this.timer = setInterval(tick, 80);
 }
@@ -371,7 +381,7 @@ this.timer = setInterval(tick, 80);
 lose() {
 clearInterval(this.timer);
 if (window.ykSound) window.ykSound.stop();
-this.setState({ lost: true, playing: false, progress: 0, part: -1, left: 0 });
+this.setState({ lost: true, unheard: false, playing: false, progress: 0, part: -1, left: 0 });
 }
 renderVals() {
 const N = window.ykN1;
@@ -476,6 +486,7 @@ sayEn,
 /* an item served again on a review day (again: true) says so */
 again: !!e.again,
 lost: !!s.lost,
+unheard: !!s.unheard && !s.lost,
 /* Retry: the clips of the last play that could not be had get another try, and the play starts again */
 retry: () => {
 const snd2 = window.ykSound;

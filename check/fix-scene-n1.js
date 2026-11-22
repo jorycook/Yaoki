@@ -1,8 +1,9 @@
 // The review's fixes in the N1 kanji and words lesson (Scene.dc.html) and the writing panel (Write.dc.html, yk-write.js),
 // on day 17 of the sample plan (12 kanji, 11 words, seven of them written out), in the app build:
 //   design-1, journey-13  the place kept in the day's progress (p.ks, p.kq, p.kn) and the lesson opened there again: the
-//                         words being written, the quiz on its next question with the answers kept, the score; answers
-//                         kept for a quiz that is no longer the same dropped; a finished lesson from the start
+//                         words being written, the quiz on its next question with the answers kept; answers kept for a
+//                         quiz that is no longer the same dropped; the lesson done at its last answer (p-day-2), and a
+//                         finished lesson from the start
 //   journey-9             I know it: one clean pass from memory counts as the three; a miss, or the hint, falls back to
 //                         trace, faint and memory
 //   a11y-1                on without handwriting, from the kanji step and from writing the words: the words and the quiz
@@ -231,14 +232,13 @@ const enc = (x) => encodeURIComponent(typeof x === 'string' ? x : JSON.stringify
   ok(await A.locator(`[role=img][aria-label="${score} of ${Q} right first time"]`).count() === 1, `A: the score counts the answers kept: ${score} of ${Q}`);
   ok(await say(A) === `Quiz done: ${score} of ${Q} right first time.`, 'a11y-4: the score is said');
   await shot(A, 'a-score');
-  // closed on the score and opened again: the score again, then Done
-  await closeLesson(A);
-  ok(!((await prog(A)).k >= 1), 'A: closing on the score does not finish the lesson');
-  await openLesson(A);
-  ok(await has(A, 'Quiz done') && await A.locator(`[role=img][aria-label="${score} of ${Q} right first time"]`).count() === 1, 'A: opened again with every question answered, the score is up');
-  await click(A, 'a:has-text("Done")', 700);
+  // p-day-2: the last answer finished the lesson and let the kept quiz go, before Done; closing on the score keeps it
+  // done (the score is not opened again: a finished lesson opens from the start)
   p = await prog(A);
-  ok(p.k === 1 && p.kq === null, 'A: Done finishes the lesson and lets the kept quiz go: ' + JSON.stringify(p));
+  ok(p.k === 1 && p.kq === null, 'A: the last answer finishes the lesson and lets the kept quiz go (p-day-2): ' + JSON.stringify(p));
+  await closeLesson(A);
+  p = await prog(A);
+  ok(p.k === 1 && p.kq === null, 'A: closing on the score keeps the lesson done: ' + JSON.stringify(p));
   // a finished lesson opens from the start, every step open
   await openLesson(A);
   steps = await bar(A);

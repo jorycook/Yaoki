@@ -431,9 +431,25 @@ const hidden = quiz.scrollHeight - quiz.clientHeight;
 if (hidden > 1) this.setState({ whyMax: Math.max(WHY_MIN, Math.floor(why.offsetHeight - hidden)) });
 } catch (e) { /* nothing to fit */ }
 }
+componentDidMount() {
+/* a quiz that opens on its score (every question answered, kept by an earlier visit) is a lesson done (p-day-2) */
+if (this.state.finished) this.markDone();
+}
 componentWillUnmount() {
 clearTimeout(this.timer);
 if (window.ykSound) window.ykSound.stop();
+}
+/* the lesson is done once every question of its quiz is answered: k 1 is saved then, and the answers kept part-way are
+   let go (p-day-2), as Reading saves at Check; できた Done is the way back. On the app only, once */
+markDone() {
+const N = window.ykN1;
+const app = this.props.app || {};
+const save = this.props.save;
+if (!N || !save || !this.props.go || !app.plan || !Array.isArray(app.plan.days)) return;
+const i = N.openDay(app.plan);
+const x = app.plan.days[i];
+if (!x || (x.p && x.p.k >= 1)) return;
+save({ plan: N.mark(app.plan, i, { k: 1, kq: null }) });
 }
 /* the plan and the day shown: the day opened on the path, or else the day to work on */
 where(props) {
@@ -903,8 +919,9 @@ const marks = st.marks.slice();
 marks[n] = right;
 /* the verdict said (a11y-4) */
 this.setState({ checked: true, marks, sayJa: right ? 'せいかい' : 'ちがいます · 正解は ' + ANSWER + (answerLabel ? '. ' + answerLabel : ''), sayEn: right ? 'Correct' : '' });
-/* the answers so far kept, with the quiz they belong to */
-this.keep({ kq: { z, m: marks.slice(0, n + 1).map((b) => b === true) } });
+/* the answers so far kept, with the quiz they belong to; the last one answered, the lesson is done (p-day-2) */
+if (n >= total - 1) this.markDone();
+else this.keep({ kq: { z, m: marks.slice(0, n + 1).map((b) => b === true) } });
 },
 next: () => {
 if (n >= total - 1) {

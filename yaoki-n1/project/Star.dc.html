@@ -73,7 +73,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-for>
 </div>
 </div>
-<button disabled="{{ notFull }}" onClick="{{ check }}" data-press style="margin-top: 20px; height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
+<button disabled="{{ notFull }}" onClick="{{ check }}" data-press data-yk-check="1" style="margin-top: 20px; height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
 </sc-if>
 
 <sc-if value="{{ checked }}" hint-placeholder-val="{{ false }}">
@@ -101,7 +101,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 Saved to your mistake notebook. Back tomorrow.
 </div>
 </sc-if>
-<a href="Today.dc.html" onClick="{{ toDone }}" data-press style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">おわり</span>　Back to today</a>
+<a href="Today.dc.html" onClick="{{ toDone }}" data-press data-yk-done="1" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">おわり</span>　Back to today</a>
 </div>
 </sc-if>
 </sc-if>
@@ -153,7 +153,16 @@ this.state = { slots: canvas ? [0, 1, null, null] : [null, null, null, null], ch
 this.rootRef = (el) => { this.root = el; };
 this.anims = [];
 }
+/* focus to what has just taken the place of the control used (K7): the next tile in the bank, or Check once all four
+   are placed; the tile taken back; the way on once checked. Tried again a moment later while the screen is hidden */
+focusOn(sel, tries) {
+const left = tries == null ? 3 : tries;
+const el = this.root && this.root.querySelector ? this.root.querySelector(sel) : null;
+if (el && typeof el.focus === 'function') { try { el.focus({ preventScroll: true }); } catch (e) { /* not focusable */ } }
+if ((!el || document.activeElement !== el) && left > 0) setTimeout(() => { if (!this.gone) this.focusOn(sel, left - 1); }, 120);
+}
 componentWillUnmount() {
+this.gone = true;
 this.fly = null;
 this.anims.forEach((a) => { try { a.cancel(); } catch (e) { /* gone already */ } });
 this.anims = [];
@@ -240,8 +249,9 @@ bg: k === STAR ? '#FFE9B0' : '#E8ECFB',
 /* tap a placed tile to take it back to the bank: it glides back to its place there */
 remove: (e) => {
 if (this.state.checked || this.state.slots[k] === null) return;
-this.glide(rect(e), '[data-bank="' + this.state.slots[k] + '"]');
-this.setState({ slots: this.state.slots.map((x, j) => (j === k ? null : x)) });
+const back = this.state.slots[k];
+this.glide(rect(e), '[data-bank="' + back + '"]');
+this.setState({ slots: this.state.slots.map((x, j) => (j === k ? null : x)) }, () => this.focusOn('[data-bank="' + back + '"]'));
 },
 };
 });
@@ -260,7 +270,8 @@ const now = this.state.slots;
 const to = now.indexOf(null);
 if (to < 0 || now.includes(t) || this.state.checked) return;
 this.glide(rect(e), '[data-slot="' + to + '"]');
-this.setState({ slots: now.map((x, j) => (j === to ? t : x)) });
+const next = now.map((x, j) => (j === to ? t : x));
+this.setState({ slots: next }, () => this.focusOn(next.includes(null) ? '[data-bank]' : '[data-yk-check]'));
 },
 };
 });
@@ -320,7 +331,7 @@ const onStar = now[STAR];
 const ok = onStar === STAR;
 if (!ok && this.props.miss) this.props.miss({ src: 'g.' + lesson.id + '.s', wrong: N.plain(tiles[onStar]) });
 const say = ok ? 'せいかい · Correct.' + (now.every((t, k) => t === k) ? '' : ' ' + orderLine(now)) : 'おしい · Not quite. 正解 ★ ' + N.plain(tiles[STAR]) + '. Saved to your mistake notebook.';
-this.setState({ checked: true, fx: true, say });
+this.setState({ checked: true, fx: true, say }, () => this.focusOn('[data-yk-done]'));
 /* the ★ question is answered: the practice step is done */
 this.saveDone(at.day);
 },

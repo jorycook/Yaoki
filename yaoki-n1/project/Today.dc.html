@@ -302,7 +302,7 @@ const next = !!key ? nextKey === key : !!lead;
 rows.push(Object.assign({
 font: ROUND, size: '16px', weight: 800, spacing: 'normal', mainEn: '', sub: '',
 done, next, idle: !done && !next, rot: 'rotate(' + ROT[n % 4] + 'deg)', anim: key ? press(key) : 'none',
-}, edge(next), o, { aria: o.aria + (done ? '. Done' : next ? ', next' : '') }));
+}, edge(next), o, { aria: o.aria + (done ? (/[?？]$/.test(o.aria) ? ' Done' : '. Done') : next ? ', next' : '') }));
 };
 /* a study day's parts; a review day's reading and listening (journey-1) come as a study day's do */
 if (v.kind !== 'test') {
@@ -323,9 +323,9 @@ row({
 icon: '字', iconBg: '#FDEBE6', iconColor: '#C7361E',
 lj: '文字・語彙', le: 'Kanji and words',
 main: few, font: K ? KLEE : ROUND, size: K ? '18px' : '16px', weight: K ? 600 : 800, spacing: K ? '1px' : 'normal',
-/* the kanji are written by hand there, three times each */
-sub: counts.join(' · ') + (K ? ', written by hand' : ''),
-href: 'Scene.dc.html', tap: nav('Scene'), aria: 'Kanji and words: ' + counts.join(', ') + (K ? ', written by hand' : ''),
+/* the kanji are written by hand there, three times each; or the lesson went on without handwriting (p.kn, p-day-11) */
+sub: counts.join(' · ') + (K ? (p.kn >= 1 ? ', without handwriting' : ', written by hand') : ''),
+href: 'Scene.dc.html', tap: nav('Scene'), aria: 'Kanji and words: ' + counts.join(', ') + (K ? (p.kn >= 1 ? ', without handwriting' : ', written by hand') : ''),
 }, 'k', rows.length + 1);
 }
 if (v.reading) {
@@ -377,10 +377,10 @@ const left = parts.filter((x) => !x.done).length;
 /* a week with nothing new has a mixed review for its test (as in N.testFor) */
 const mixedTest = v.kind === 'test' && N.weekMixed(plan, v.wk);
 /* what else a review day holds, from earlier days (journey-1) */
-const again = v.kind !== 'review' ? '' : v.reading && v.listening ? ', a reading and a listening item from earlier days' : v.reading ? ', a reading from an earlier day' : v.listening ? ', a listening item from an earlier day' : '';
+const again = v.kind !== 'review' ? '' : v.reading && v.listening ? 'a reading and a listening item from earlier days' : v.reading ? 'a reading from an earlier day' : v.listening ? 'a listening item from an earlier day' : '';
 let hint = '';
 if (v.kind === 'test') hint = dayDone ? 'The week test is done. Open it to see how it went.' : mixedTest ? 'A mixed review of what you have learned, in one test.' : 'The kanji, words and grammar of this week, in one test.';
-else if (v.kind === 'review') hint = !dayDone ? 'No new lessons on this day: a mixed review with questions from N2 to N4' + again + ', then your notebook.' : due ? 'The review is done. Clear what is due in your notebook.' : 'The review is done, and nothing is due in your notebook.';
+else if (v.kind === 'review') hint = !dayDone ? 'No new lessons on this day: a mixed review of what you have learned, with a few questions from N2 to N4, then ' + (again ? again + ' and ' : '') + 'your notebook.' : due ? 'The review is done. Clear what is due in your notebook.' : 'The review is done, and nothing is due in your notebook.';
 else if (!n) hint = '';
 else if (dayDone) hint = 'Every part is done. Open a card to go over it again.';
 else if (n === 1) hint = 'One part on this day. Tap the card to begin.';
