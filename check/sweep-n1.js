@@ -238,7 +238,15 @@ DEMO.days.forEach((x, i) => {
         await t.click(n === qs.length - 1 ? 'button:has-text("Finish")' : 'button:has-text("Next")', 200);
       }
       await t.shot('result');
-      t.expect((await t.text()).includes(qs.length + ' mistakes went into your notebook'), 'every wrong answer should be listed');
+      /* every answer wrong, and every one listed; only those on what was taught go to the notebook, and none of this
+         plan's study days is done, so the kanji, words and grammar are not taught yet (N.unmet, p-day-3): the saved
+         line counts the review of the earlier levels and says the rest stay out */
+      const rows = await t.page.locator('#yk-stage svg[aria-label="Wrong"]').count();
+      const unmet = N.unmet(plan);
+      const filed = qs.filter((q) => !unmet(q.src)).length;
+      const out = qs.length - filed;
+      const saved = (filed === 0 ? 'Nothing went into your notebook.' : filed === 1 ? '1 mistake went into your notebook, with its explanation.' : filed + ' mistakes went into your notebook, each with its explanation.') + (out ? ' ' + (out === 1 ? 'The one on what is not taught yet stays out of it.' : 'The ' + out + ' on what is not taught yet stay out of it.') : '');
+      t.expect(rows === qs.length && (await t.text()).includes(saved), `every wrong answer should be listed (${qs.length}, got ${rows}), the saved line "${saved}"`);
     },
   });
 });
@@ -464,7 +472,16 @@ async function playRound(t, id, day) {
     const t = {
       page,
       text: async () => ((await page.locator('#yk-stage').textContent()) || '').replace(/\s+/g, ' '),
-      click: async (sel, wait = 300) => { await page.locator(sel).first().click({ timeout: 5000 }); await page.waitForTimeout(wait); },
+      /* a tap that changes the screen guards its place for 350 ms (the Shell's second-tap guard, C3 K4): a next tap near
+         it is stopped, as a double tap's second would be, so after such a tap the next step waits that long */
+      click: async (sel, wait = 300) => {
+        const screen = () => page.evaluate(() => (window.ykShell ? window.ykShell.state().screen : ''));
+        const was = await screen();
+        const at = Date.now();
+        await page.locator(sel).first().click({ timeout: 5000 });
+        await page.waitForTimeout(wait);
+        if ((await screen()) !== was) await page.waitForTimeout(Math.max(0, 400 - (Date.now() - at)));
+      },
       pick: async (n, wait = 200) => { await page.locator(`button[aria-pressed] >> nth=${n - 1}`).first().click({ timeout: 5000 }); await page.waitForTimeout(wait); },
       until: (text, ms) => page.waitForFunction((x) => document.body.textContent.includes(x), text, { timeout: ms }),
       tapText: async (text, sel) => {
@@ -527,7 +544,8 @@ async function playRound(t, id, day) {
       await job.run(t);
     } catch (e) {
       problems++;
-      lines.push('   STEP FAILED: ' + String(e).split('\n')[0]);
+      /* the step's error and, for a tap or a wait, what it waited for (the first line of Playwright's call log) */
+      lines.push('   STEP FAILED: ' + String(e).split('\n').filter((x) => x.trim() && !/^\s*Call log:/.test(x)).slice(0, 2).join(' ').replace(/\s+/g, ' ').slice(0, 300));
       await page.screenshot({ path: path.join(out, 'sw-n1-' + job.name + '-failed.png') }).catch(() => {});
     }
     const noisy = logs.filter((l) => !/Download the React DevTools/.test(l));
