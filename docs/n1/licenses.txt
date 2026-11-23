@@ -125,11 +125,14 @@ The spoken clips are synthetic placeholders made with Kokoro-82M (Apache-2.0).
 The narrator's and the man's voices (jf_gongitsune, jm_kumo) were built from Koniwa recordings (CC BY 3.0).
 Voice list and credits: https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md
 
-== Stroke order (KanjiVG, CC BY-SA 3.0) ==
+== Stroke order and look-alike kanji (KanjiVG, CC BY-SA 3.0) ==
 The strokes of the kanji in the writing practice come from KanjiVG (https://kanjivg.tagaini.net), Copyright (C) 2009-2024
 Ulrich Apel and the KanjiVG contributors, used under the Creative Commons Attribution-Share Alike 3.0 licence:
 https://creativecommons.org/licenses/by-sa/3.0/. The app keeps the strokes of the kanji it asks for (assets/strokes.js),
 with their numbers rounded; that data is available under the same licence.
+KanjiVG's component data (the part of a kanji that gives its sound) also gave the groups of look-alike kanji
+that some of the wrong readings in the kanji questions are made from; the kanji data in the app (assets/n1-content.js,
+the kanji and review kanji lists) is available under this licence as well.
 
 == Stroke matching (adapted from Hanzi Writer, MIT) ==
 How a drawn stroke is judged follows Hanzi Writer (https://github.com/chanind/hanzi-writer):
