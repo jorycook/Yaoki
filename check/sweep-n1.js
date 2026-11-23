@@ -238,7 +238,15 @@ DEMO.days.forEach((x, i) => {
         await t.click(n === qs.length - 1 ? 'button:has-text("Finish")' : 'button:has-text("Next")', 200);
       }
       await t.shot('result');
-      t.expect((await t.text()).includes(qs.length + ' mistakes went into your notebook'), 'every wrong answer should be listed');
+      /* every answer wrong, and every one listed; only those on what was taught go to the notebook, and none of this
+         plan's study days is done, so the kanji, words and grammar are not taught yet (N.unmet, p-day-3): the saved
+         line counts the review of the earlier levels and says the rest stay out */
+      const rows = await t.page.locator('#yk-stage svg[aria-label="Wrong"]').count();
+      const unmet = N.unmet(plan);
+      const filed = qs.filter((q) => !unmet(q.src)).length;
+      const out = qs.length - filed;
+      const saved = (filed === 0 ? 'Nothing went into your notebook.' : filed === 1 ? '1 mistake went into your notebook, with its explanation.' : filed + ' mistakes went into your notebook, each with its explanation.') + (out ? ' ' + (out === 1 ? 'The one on what is not taught yet stays out of it.' : 'The ' + out + ' on what is not taught yet stay out of it.') : '');
+      t.expect(rows === qs.length && (await t.text()).includes(saved), `every wrong answer should be listed (${qs.length}, got ${rows}), the saved line "${saved}"`);
     },
   });
 });
@@ -349,8 +357,8 @@ jobs.push({
    its first showing missed through to the feedback (a karuta お手つき and a first wrong 飛び石 crossing are slips, so the
    wrong taps go on until the feedback comes), わかった, the rest right, the comeback included. A 聞きかるた round opened by
    its address waits for a tap before it reads (the page has had no user activation): the board is tapped first, as on
-   a phone the tap on はじめる starts it, and きく if the read still waits. On day 1 a game with too little met yet
-   (karuta, 貝あわせ) may show its empty state instead (SPEC 4.4), and that state is looked at */
+   a phone the tap on はじめる starts it, and きく if the read still waits. On day 1 karuta and 貝あわせ have nothing met to
+   ask yet and show their empty state (SPEC 4.4), and that state is looked at */
 const GAME_IDS = ['daruma', 'hanko', 'ishi', 'karuta', 'kai'];
 async function playRound(t, id, day) {
   const page = t.page;
@@ -361,11 +369,14 @@ async function playRound(t, id, day) {
   };
   /* until an option can be tapped (a karuta card wakes once its read has been heard) */
   const live = () => page.waitForFunction(() => !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 40 });
+  /* until a tap on an option counts: Round takes none in an item's first 350 ms (17.5 ms here), after a slip, after
+     ヒント or つづける, nor as karuta's cards wake (C3 K4); state().ready says when it does */
+  const ready = () => page.waitForFunction(() => !!window.ykGame && window.ykGame.state().ready === true && !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 20 });
   const choice = (k) => page.locator('[data-k="choice"]').nth(k).click({ timeout: 4000 });
   /* a right answer (飛び石: the tiles laid in order, then わたる), or a wrong one (the first two tiles swapped; else the
      first option that can be tapped and is not right) */
   const act = async (right) => {
-    await live();
+    await ready();
     const s = await st();
     if (id === 'ishi') {
       for (const k of right ? s.right : [s.right[1], s.right[0]].concat(s.right.slice(2))) await choice(k);
@@ -378,9 +389,12 @@ async function playRound(t, id, day) {
     return s;
   };
   let s = await phase(['ask', 'empty', 'soon']);
-  if (s.phase !== 'ask') {
+  /* on day 1 nothing of the course has been met: 聞きかるた and 貝あわせ, which ask only what the lessons teach, show their
+     empty state; the other three deal (the earlier levels' review) */
+  const none = day === 1 && (id === 'karuta' || id === 'kai');
+  if (s.phase !== 'ask' || none) {
     await t.shot(s.phase);
-    t.expect(s.phase === 'empty' && day === 1 && (id === 'karuta' || id === 'kai'), `${id} on day ${day}: a round should be dealt, got ${s.phase}`);
+    t.expect(none ? s.phase === 'empty' : false, none ? `${id} on day 1: nothing met yet, so its empty state should show, got ${s.phase}` : `${id} on day ${day}: a round should be dealt, got ${s.phase}`);
     return;
   }
   if (id === 'karuta') {
@@ -458,7 +472,17 @@ async function playRound(t, id, day) {
     const t = {
       page,
       text: async () => ((await page.locator('#yk-stage').textContent()) || '').replace(/\s+/g, ' '),
-      click: async (sel, wait = 300) => { await page.locator(sel).first().click({ timeout: 5000 }); await page.waitForTimeout(wait); },
+      /* a tap that changes the screen guards its place for 350 ms (the Shell's second-tap guard, C3 K4): a next tap near
+         it is stopped, as a double tap's second would be, so after such a tap the next step waits that long, counted
+         from when the tap has landed (the click resolved), not from when it was asked for */
+      click: async (sel, wait = 300) => {
+        const screen = () => page.evaluate(() => (window.ykShell ? window.ykShell.state().screen : ''));
+        const was = await screen();
+        await page.locator(sel).first().click({ timeout: 5000 });
+        const at = Date.now();
+        await page.waitForTimeout(wait);
+        if ((await screen()) !== was) await page.waitForTimeout(Math.max(0, 400 - (Date.now() - at)));
+      },
       pick: async (n, wait = 200) => { await page.locator(`button[aria-pressed] >> nth=${n - 1}`).first().click({ timeout: 5000 }); await page.waitForTimeout(wait); },
       until: (text, ms) => page.waitForFunction((x) => document.body.textContent.includes(x), text, { timeout: ms }),
       tapText: async (text, sel) => {
@@ -521,7 +545,8 @@ async function playRound(t, id, day) {
       await job.run(t);
     } catch (e) {
       problems++;
-      lines.push('   STEP FAILED: ' + String(e).split('\n')[0]);
+      /* the step's error and, for a tap or a wait, what it waited for (the first line of Playwright's call log) */
+      lines.push('   STEP FAILED: ' + String(e).split('\n').filter((x) => x.trim() && !/^\s*Call log:/.test(x)).slice(0, 2).join(' ').replace(/\s+/g, ' ').slice(0, 300));
       await page.screenshot({ path: path.join(out, 'sw-n1-' + job.name + '-failed.png') }).catch(() => {});
     }
     const noisy = logs.filter((l) => !/Download the React DevTools/.test(l));

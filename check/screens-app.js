@@ -145,13 +145,16 @@ if (LEVEL === 'N1') {
   const step = (label, fn) => Object.assign(fn, { label });
   const phase = (want) => step('phase ' + want, (page) => page.waitForFunction((w) => !!window.ykGame && window.ykGame.state().phase === w, want, { timeout: 10000, polling: 40 }));
   const live = step('an option to tap', (page) => page.waitForFunction(() => !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 40 }));
+  /* until a tap on an option counts: Round takes none in an item's first 350 ms (17.5 ms here), after ヒント or つづける,
+     nor as karuta's cards wake (C3 K4); state().ready says when it does */
+  const ready = step('a tap that counts', (page) => page.waitForFunction(() => !!window.ykGame && window.ykGame.state().ready === true && !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 20 }));
   const tapIn = step('the karuta board tapped', async (page) => {
     await page.locator('[data-d="main"]').first().click({ timeout: 4000 });
     await page.waitForTimeout(300);
     if (await page.evaluate(() => { const b = document.querySelector('[data-k="play"]'); return !!b && !b.disabled && !document.querySelector('[data-k="choice"]:not([disabled])'); })) await page.locator('[data-k="play"]').first().click({ timeout: 4000 });
   });
   const wrongPick = step('a wrong option', async (page) => {
-    await live(page);
+    await ready(page);
     const s = await round(page);
     const k = await page.evaluate((r) => [...document.querySelectorAll('[data-k="choice"]')].findIndex((b, j) => !b.disabled && r.indexOf(j) < 0), s.right);
     await page.locator('[data-k="choice"]').nth(k).click({ timeout: 4000 });
@@ -161,7 +164,7 @@ if (LEVEL === 'N1') {
       const s = await round(page);
       if (s.phase === 'result') return;
       if (s.phase !== 'ask') { await page.waitForTimeout(60); continue; }
-      await live(page);
+      await ready(page);
       await page.locator('[data-k="choice"]').nth(s.right[0]).click({ timeout: 4000 });
       await page.waitForFunction((p) => { const x = window.ykGame.state(); return x.phase !== 'ask' || x.i !== p.i || x.shows !== p.shows; }, s, { timeout: 8000, polling: 40 });
     }
@@ -207,6 +210,9 @@ if (LEVEL === 'N1') {
     ['Goal', demo(17), 'replan-july', ['button[aria-haspopup="dialog"]', '[role=dialog] button[aria-pressed] >> nth=1', '[role=dialog] button:has-text("Confirm")']],
     ['Main', demo(17), 'demo'],
     ['Main', demo(17), 'open-early', ['button[aria-label="Next week"]', 'button[aria-label$="locked. Open early"] >> nth=0']],
+    /* the week test on its day (14 Oct) while days 4 to 6 of its week are not done: its node asks first, saying so, and
+       offers day 4 first (p-day-3) */
+    ['Main', demo(17), 'test-days-left', ['a[aria-label="Day 7 of week 3, week test, open. Days 4 to 6 not done yet"]']],
     ['Main', demo(17), 'menu', ['button[aria-label^="Level N1"]']],
     ['Main', demo(17), 'menu-start-over', ['button[aria-label^="Level N1"]', 'button:has-text("Start over")']],
     ['Main', at(TODAY) + plan(fresh45, 0), 'fresh'],
@@ -272,6 +278,7 @@ if (LEVEL === 'N1') {
     ['Listening', at(TODAY) + plan(fresh60, LD.task), 'task'],
     ['Listening', at(TODAY) + plan(fresh60, LD.point), 'point'],
     ['Listening', at(TODAY) + plan(fresh60, LD.gist), 'gist'],
+    /* days 4 to 6 not done: the intro's 未習 note (p-day-3) */
     ['WeekTest', demo(20), 'test'],
     ['WeekTest', at(TODAY) + plan(midDay, 13), 'test-again'],
     ['WeekTest', demo(56), 'review'],
@@ -288,6 +295,9 @@ if (LEVEL === 'N1') {
     /* every answer right: the はなまる round the stamp (M10) */
     ['WeekTest', at(TODAY) + plan(week3, 20), 'all-right', [runTest('')]],
     ['WeekTest', at(TODAY) + plan(week3, 20), 'filled-then-Main', [runTest('漢字読み'), 'a[href="Main.dc.html"][data-press] >> nth=-1', moment(900)]],
+    /* days 4 to 6 not done, the kanji readings all wrong: the misses on what is not taught yet marked 未習 and kept out
+       of the notebook, the saved line saying both (p-day-3) */
+    ['WeekTest', demo(20), 'days-left-result', [runTest('漢字読み')]],
     ['Notebook', demo(17), 'empty'],
     ['Notebook', demo(17) + '&m=' + enc(marks), 'entries'],
     ['Notebook', demo(17) + '&m=' + enc(marks), 'cleared-open', ['button[aria-expanded]:has-text("Cleared")']],
@@ -312,6 +322,10 @@ if (LEVEL === 'N1') {
     ['Games', at(TODAY) + plan(fresh45, 0), 'fresh'],
     ['Games', demo(17), 'start-sheet', ['[data-yk-tile="karuta"]', '[data-yk-chip="mode-set"]']],
     ['Games', demo(17), 'settings', ['[data-yk-open="settings"]']],
+    /* 飛び石 Unit 1 holds six sentences: its chips say 3, 5 and 6 "of 8" (p-hi-4); Unit 5 not open yet: closed, with its
+       need line after the lock and はじめる off (p-hi-3, p-hi-9) */
+    ['Games', demo(17), 'ishi-chips', ['[data-yk-tile="ishi"]', '[data-yk-chip="mode-set"]']],
+    ['Games', demo(17), 'ishi-closed-set', ['[data-yk-tile="ishi"]', '[data-yk-chip="mode-set"]', '[data-yk-step="next"]', '[data-yk-step="next"]', '[data-yk-step="next"]', '[data-yk-step="next"]']],
     /* a round of each game at its first question; Daruma at a miss's feedback and at its result; karuta's replies */
     ['Round', demo(17) + now('daruma'), 'daruma-ask', [phase('ask')]],
     ['Round', demo(17) + now('daruma', { len: 5 }), 'daruma-fb', [phase('ask'), wrongPick, phase('fb')]],
@@ -321,10 +335,14 @@ if (LEVEL === 'N1') {
     ['Round', demo(17) + now('karuta'), 'karuta-ask', [phase('ask'), tapIn, live]],
     ['Round', demo(17) + now('karuta', { stage: 'reply' }), 'karuta-reply', [phase('ask'), tapIn, live]],
     ['Round', demo(17) + now('kai'), 'kai-ask', [phase('ask')]],
+    /* ✕ mid-round: the quit sheet, modal (C3 K7) */
+    ['Round', demo(17) + now('daruma', { len: 5 }), 'quit-sheet', [phase('ask'), '[data-d="bar"] button[data-k="close"]']],
     /* the second eye, after the exam: asked; passed before (both eyes, the hanko); not this time (the fall) */
     ['Eyes', at(AFTER) + plan(DEMO), 'ask'],
     ['Eyes', at(AFTER) + plan(DEMO) + games(twoEyes), 'pass-done'],
     ['Eyes', at(AFTER) + plan(DEMO), 'fail', ['[data-yk-fail]']],
+    /* passed: both eyes painted, the 合格 hanko, and what comes next (次の目標 Next goal, もどる Back) */
+    ['Eyes', at(AFTER) + plan(DEMO), 'pass', ['[data-yk-pass]']],
   ];
 }
 
