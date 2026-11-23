@@ -122,7 +122,9 @@ async function inspect(page) {
       // a row that scrolls sideways in a box of its own (the stroke-order strip) may run past the frame inside it
       let scrollsX = false;
       // how far down it can be seen: a scrolling list or a box that hides what overflows it cuts it off at its own edge,
-      // the inside of its border (what a sheet's own foot, a border below its scrolling content, covers is not seen)
+      // the inside of its bottom border (what a sheet's own foot, a border below its scrolling content, covers is not
+      // seen). The border's computed width, not clientHeight, which is rounded to a whole pixel: a box with no bottom
+      // border is cut exactly where it was before
       let seen = r.bottom;
       let gone = false;
       for (let p = el.parentElement; p && p !== rootEl; p = p.parentElement) {
@@ -130,8 +132,7 @@ async function inspect(page) {
         if (cs.overflowY === 'auto' || cs.overflowY === 'scroll') scrolls = true;
         if (cs.overflowX === 'auto' || cs.overflowX === 'scroll') scrollsX = true;
         if (cs.overflowY !== 'visible') {
-          const b = p.getBoundingClientRect();
-          const edge = p.clientHeight > 0 ? b.top + p.clientTop + p.clientHeight : b.bottom;
+          const edge = p.getBoundingClientRect().bottom - (parseFloat(cs.borderBottomWidth) || 0);
           seen = Math.min(seen, edge);
           if (r.top >= edge - 0.5) gone = true;
         }

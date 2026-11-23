@@ -473,12 +473,13 @@ async function playRound(t, id, day) {
       page,
       text: async () => ((await page.locator('#yk-stage').textContent()) || '').replace(/\s+/g, ' '),
       /* a tap that changes the screen guards its place for 350 ms (the Shell's second-tap guard, C3 K4): a next tap near
-         it is stopped, as a double tap's second would be, so after such a tap the next step waits that long */
+         it is stopped, as a double tap's second would be, so after such a tap the next step waits that long, counted
+         from when the tap has landed (the click resolved), not from when it was asked for */
       click: async (sel, wait = 300) => {
         const screen = () => page.evaluate(() => (window.ykShell ? window.ykShell.state().screen : ''));
         const was = await screen();
-        const at = Date.now();
         await page.locator(sel).first().click({ timeout: 5000 });
+        const at = Date.now();
         await page.waitForTimeout(wait);
         if ((await screen()) !== was) await page.waitForTimeout(Math.max(0, 400 - (Date.now() - at)));
       },
