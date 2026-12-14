@@ -355,11 +355,12 @@ async function motion(browser) {
   const ms = (list) => list.split(',').map((x) => { x = x.trim(); return x.endsWith('ms') ? parseFloat(x) : parseFloat(x) * 1000; });
   for (const app of [APPS.n1, APPS.main]) {
     const q = app.kind === 'n1' ? 'screen=Main&plan=demo&day=17&ykdate=2026-11-18&motion=1' : 'screen=Main&motion=1';
-    // tab to tab: no entrance; deeper: yk-in
+    // tab to tab: no entrance; deeper: the screen's entrance, yk-in (the main app's screens slide in the way the
+    // learner goes, so deeper there is yk-fwd: course.js, C.enter)
     let ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     let page = await open(ctx, testUrl(app, q));
     const entrance = () => page.evaluate(() => {
-      const w = document.querySelector('#yk-stage > .sc-host > div > div[style*="yk-in"]');
+      const w = document.querySelector('#yk-stage > .sc-host > div > div[style*="animation"]');
       return { tab: document.getElementById('yk-stage').classList.contains('yk-tab'), anim: w ? getComputedStyle(w).animationName : '?', running: w ? w.getAnimations().length : -1 };
     });
     await click(page, 'nav a[href="Notebook.dc.html"]', 60);
@@ -372,7 +373,8 @@ async function motion(browser) {
     await page.waitForTimeout(300);
     await click(page, 'a:has-text("はじめる"), a:has-text("つづける")', 60);
     e = await entrance();
-    ok(!e.tab && e.anim === 'yk-in' && e.running === 1, `${app.key}: Main into a day (deeper) should keep its entrance, got ` + JSON.stringify(e));
+    const deeper = app.kind === 'n1' ? 'yk-in' : 'yk-fwd';
+    ok(!e.tab && e.anim === deeper && e.running === 1, `${app.key}: Main into a day (deeper) should keep its entrance (${deeper}), got ` + JSON.stringify(e));
     await ctx.close();
     // reduced motion: every CSS animation and transition that runs is cut to 1 ms, once; the control run shows real ones
     for (const reduce of [false, true]) {
