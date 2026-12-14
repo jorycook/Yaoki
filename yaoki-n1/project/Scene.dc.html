@@ -23,9 +23,15 @@ a:hover{color:#1B2440}
 rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes yk-fade{from{opacity:0}to{opacity:1}}
+@keyframes yk-m-good{0%{scale:1}40%{scale:1.05}100%{scale:1}}
+@keyframes yk-m-shake{0%,100%{translate:0}20%{translate:-6px}40%{translate:5px}60%{translate:-3px}80%{translate:2px}}
+.yk-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+[data-yk-frame="scene"] .yk-sr{text-overflow:ellipsis}
+[data-yk-frame="scene"] .yk-sr *{position:absolute;width:1px;height:1px}
 </style>
 </helmet>
 <div data-yk-frame="scene" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+<div class="yk-sr" role="status" aria-live="polite"><span lang="ja">{{ sayJa }}</span> {{ sayEn }}</div>
 
 <div style="display: flex; align-items: center; gap: 10px; height: 44px; flex-shrink: 0">
 <a href="Today.dc.html" onClick="{{ toToday }}" aria-label="Close lesson" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
@@ -41,7 +47,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="font-size: 13px; font-weight: 500; line-height: 1.45; color: #5A6382">{{ noneLine }}</div>
 </div>
 <div style="flex-grow: 1"></div>
-<a href="Today.dc.html" onClick="{{ toToday }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to today</a>
+<a href="Today.dc.html" onClick="{{ toToday }}" data-press="true" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">もどる</span>　Back to today</a>
 </sc-if>
 
 <sc-if value="{{ atK }}" hint-placeholder-val="{{ true }}">
@@ -51,11 +57,12 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 <div role="list" aria-label="{{ kTitle }}" style="margin-top: 12px; flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; box-sizing: border-box; padding: 10px 10px 12px; border-radius: 20px; background: #E9ECF4; border: 2px solid #1B2440; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-content: start; gap: 8px">
 <sc-for list="{{ grid }}" as="k" hint-placeholder-count="18">
-<div role="listitem" style="min-width: 0"><button onClick="{{ k.open }}" aria-label="{{ k.aria }}" style="position: relative; width: 100%; height: 60px; padding: 0; border-radius: 14px; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; background: {{ k.bg }}; box-shadow: {{ k.shadow }}"><span lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 32px; font-weight: 600; line-height: 1">{{ k.c }}</span><sc-if value="{{ k.done }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C7361E; background: #FFFFFF; color: #C7361E; font-size: 8px; font-weight: 800; display: flex; align-items: center; justify-content: center">済</span></sc-if></button></div>
+<div role="listitem" style="min-width: 0"><button onClick="{{ k.open }}" aria-label="{{ k.aria }}" aria-labelledby="{{ k.lab }}" data-press="{{ k.press }}" style="position: relative; width: 100%; height: 60px; padding: 0; border-radius: 14px; border: 2px solid #1B2440; display: flex; align-items: center; justify-content: center; background: {{ k.bg }}; box-shadow: {{ k.shadow }}"><span lang="ja" id="{{ k.idJa }}" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 32px; font-weight: 600; line-height: 1">{{ k.c }}<span class="yk-sr">{{ k.reading }}</span></span><span class="yk-sr" id="{{ k.idEn }}">{{ k.en }}</span><sc-if value="{{ k.done }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; right: 2px; top: 2px; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C7361E; background: #FFFFFF; color: #C7361E; font-size: 11px; font-weight: 800; line-height: 1; display: flex; align-items: center; justify-content: center">済</span></sc-if></button></div>
 </sc-for>
 </div>
 <div style="flex-grow: 1; min-height: 12px"></div>
-<button onClick="{{ fromK }}" aria-disabled="{{ kLocked }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; border: {{ kBtn.border }}; background: {{ kBtn.bg }}; color: {{ kBtn.color }}; box-shadow: {{ kBtn.shadow }}; cursor: {{ kBtn.cursor }}"><span lang="ja">{{ fromKJa }}</span>　{{ fromKLabel }}</button>
+<sc-if value="{{ kLocked }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goOn }}" style="height: 44px; flex-shrink: 0; margin-bottom: 8px; padding: 0 8px; border: 0; background: transparent; color: #2F4FD0; font-size: 14px; font-weight: 800; white-space: nowrap; display: flex; align-items: center; justify-content: center"><span lang="ja">手書きなしで進む</span>　Continue without handwriting</button></sc-if>
+<button onClick="{{ fromK }}" aria-disabled="{{ kLocked }}" data-press="{{ kBtn.press }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; border: {{ kBtn.border }}; background: {{ kBtn.bg }}; color: {{ kBtn.color }}; box-shadow: {{ kBtn.shadow }}; cursor: {{ kBtn.cursor }}"><span lang="ja">{{ fromKJa }}</span>　{{ fromKLabel }}</button>
 </sc-if>
 
 <sc-if value="{{ atW }}" hint-placeholder-val="{{ false }}">
@@ -71,11 +78,11 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
 <div style="display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px">
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; line-height: 1.2; font-size: {{ w.size }}">{{ w.w }}</div>
-<div lang="ja" style="font-size: 15px; font-weight: 800">{{ w.r }}</div>
+<sc-if value="{{ w.hasR }}" hint-placeholder-val="{{ true }}"><div lang="ja" style="font-size: 15px; font-weight: 800">{{ w.r }}</div></sc-if>
 </div>
 <div style="font-size: 13px; font-weight: 500; line-height: 1.35; color: #5A6382">{{ w.en }}</div>
 </div>
-<button aria-label="{{ w.aria }}" aria-pressed="{{ w.on }}" onClick="{{ w.play }}" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 150ms; background: {{ w.bg }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg></button>
+<button aria-pressed="{{ w.on }}" onClick="{{ w.play }}" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 150ms; background: {{ w.bg }}"><span class="yk-sr">Play <span lang="ja">{{ w.plain }}</span> and its example</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg></button>
 </div>
 <div style="padding: 8px 10px; border-radius: 12px; background: #F4F5F9; display: flex; flex-direction: column; gap: 3px">
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 16px; font-weight: 600; line-height: 1.65"><sc-for list="{{ w.ex }}" as="g" hint-placeholder-count="3"><span style="background: {{ g.bg }}; padding: {{ g.pad }}; border-radius: {{ g.rad }}; white-space: {{ g.ws }}"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></span></sc-for></div>
@@ -87,7 +94,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: linear-gradient(rgba(244, 245, 249, 0), #F4F5F9); pointer-events: none"></div>
 </div>
 <div style="flex-grow: 1; min-height: 12px"></div>
-<button onClick="{{ fromW }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">つぎへ</span>　{{ fromWLabel }}</button>
+<button onClick="{{ fromW }}" data-press="true" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">つぎへ</span>　{{ fromWLabel }}</button>
 </sc-if>
 
 <sc-if value="{{ atX }}" hint-placeholder-val="{{ false }}">
@@ -108,7 +115,8 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <dc-import name="Write" task="{{ xTask }}" tkey="{{ xKey }}" finished="{{ xFinished }}" size="{{ xSize }}" hint-size="358px,480px"></dc-import>
 </div>
 </div>
-<button onClick="{{ xNext }}" aria-disabled="{{ xLocked }}" style="flex-shrink: 0; margin-top: 10px; height: 54px; border-radius: 16px; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: {{ xBtn.border }}; background: {{ xBtn.bg }}; color: {{ xBtn.color }}; box-shadow: {{ xBtn.shadow }}; cursor: {{ xBtn.cursor }}"><span lang="ja">{{ xNextJa }}</span>　{{ xNextEn }}</button>
+<sc-if value="{{ xLocked }}" hint-placeholder-val="{{ false }}"><button onClick="{{ goOn }}" style="height: 44px; flex-shrink: 0; padding: 0 8px; border: 0; background: transparent; color: #2F4FD0; font-size: 14px; font-weight: 800; white-space: nowrap; display: flex; align-items: center; justify-content: center"><span lang="ja">手書きなしで進む</span>　Continue without handwriting</button></sc-if>
+<button onClick="{{ xNext }}" aria-disabled="{{ xLocked }}" data-press="{{ xBtn.press }}" style="flex-shrink: 0; margin-top: 6px; height: 54px; border-radius: 16px; font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: {{ xBtn.border }}; background: {{ xBtn.bg }}; color: {{ xBtn.color }}; box-shadow: {{ xBtn.shadow }}; cursor: {{ xBtn.cursor }}"><span lang="ja">{{ xNextJa }}</span>　{{ xNextEn }}</button>
 </sc-if>
 
 <sc-if value="{{ atQ }}" hint-placeholder-val="{{ false }}">
@@ -120,16 +128,17 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div role="img" aria-label="{{ countAria }}" style="padding: 2px 8px; border-radius: 8px; background: #E8ECFB; color: #2F4FD0; white-space: nowrap">{{ count }}</div>
 </div>
 <sc-if value="{{ qBig }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ qReadNote }}" hint-placeholder-val="{{ false }}"><div class="yk-sr">A kanji reading question: a screen reader will say the reading.</div></sc-if>
 <div style="padding: 22px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; justify-content: center; flex-shrink: 0">
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; line-height: 1.25; text-align: center; font-size: {{ qBigSize }}; border-bottom: {{ qBigLine }}">{{ qWord }}</div>
 </div>
 </sc-if>
 <sc-if value="{{ qLine }}" hint-placeholder-val="{{ false }}">
-<div lang="ja" style="padding: 8px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 1.9; flex-shrink: 0"><sc-for list="{{ sentence }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-bottom: {{ g.line }}; white-space: {{ g.ws }}"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if></span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
+<div lang="ja" style="padding: 8px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 18px; font-weight: 600; line-height: 1.9; flex-shrink: 0"><sc-for list="{{ sentence }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-bottom: {{ g.line }}; white-space: {{ g.ws }}; background: {{ g.bg }}; padding: {{ g.pad }}; border-radius: {{ g.rad }}"><sc-if value="{{ g.srA }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">下線部：</span></sc-if><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby>{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}">{{ g.t }}</sc-if><sc-if value="{{ g.srB }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">（下線ここまで）</span></sc-if></span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
 </sc-if>
 <div style="display: grid; gap: 8px; flex-shrink: 0; grid-template-columns: {{ optCols }}">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" style="min-height: 50px; min-width: 0; padding: 6px 10px; border-radius: 14px; display: flex; align-items: center; gap: 7px; text-align: left; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}"><span style="font-size: 12px; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span lang="ja" style="flex-grow: 1; min-width: 0; line-height: 1.4; white-space: {{ optWs }}; font-size: {{ optSize }}">{{ o.label }}</span><sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" role="img" aria-label="Correct answer" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Your answer, wrong" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" data-press="{{ o.press3d }}" style="min-height: 50px; min-width: 0; padding: 6px 10px; border-radius: 14px; display: flex; align-items: center; gap: 7px; text-align: left; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}; transform: {{ o.press }}; animation: {{ o.anim }}"><span style="font-size: 12px; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span lang="ja" style="flex-grow: 1; min-width: 0; line-height: 1.4; white-space: {{ optWs }}; font-size: {{ optSize }}">{{ o.label }}</span><sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" role="img" aria-label="Correct answer" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Your answer, wrong" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
 </sc-for>
 </div>
 </div>
@@ -137,7 +146,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 <div style="flex-grow: 1; min-height: 10px"></div>
 <sc-if value="{{ !checked }}" hint-placeholder-val="{{ true }}">
-<button disabled="{{ noPick }}" onClick="{{ check }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
+<button disabled="{{ noPick }}" onClick="{{ check }}" data-press="{{ ck.press }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}"><span lang="ja">こたえる</span>　Check</button>
 </sc-if>
 <sc-if value="{{ checked }}" hint-placeholder-val="{{ false }}">
 <div style="margin: 0 -16px -34px; min-height: 0; flex-shrink: 0; padding: 12px 16px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; display: flex; flex-direction: column; gap: 8px; animation: yk-up 240ms ease-out; background: {{ sheetBg }}">
@@ -159,7 +168,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="position: relative; flex-shrink: 0; display: flex; flex-direction: column">
 <div data-sc-why="1" style="box-sizing: border-box; max-height: {{ whyMax }}; overflow-y: auto; padding: 10px 14px 14px; border-radius: 16px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
 <div style="font-size: 12px; font-weight: 800; color: #5A6382; flex-shrink: 0"><span lang="ja">解説</span>　Why</div>
-<div style="font-size: 13px; font-weight: 500; line-height: 1.4">{{ why }}</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.4"><sc-for list="{{ whyRuns }}" as="y" hint-placeholder-count="1"><span lang="{{ y.lang }}">{{ y.t }}</span></sc-for></div>
 </div>
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 14px; border-radius: 0 0 16px 16px; background: linear-gradient(rgba(255, 255, 255, 0), #FFFFFF); pointer-events: none"></div>
 </div>
@@ -169,7 +178,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 Saved to your mistake notebook. Back tomorrow.
 </div>
 </sc-if>
-<button onClick="{{ next }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">つぎへ</span>　{{ nextLabel }}</button>
+<button onClick="{{ next }}" data-press="true" style="height: 54px; flex-shrink: 0; border-radius: 16px; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center; background: {{ tone }}"><span lang="ja">つぎへ</span>　{{ nextLabel }}</button>
 </div>
 </sc-if>
 </sc-if>
@@ -193,23 +202,23 @@ Saved to your mistake notebook. Back tomorrow.
 <div style="font-size: 12px; font-weight: 800; color: #5A6382; flex-shrink: 0"><span lang="ja">まちがえた問題</span>　To look at again</div>
 <sc-for list="{{ missed }}" as="m" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid #DDE1EC; flex-shrink: 0">
 <div lang="ja" style="width: 112px; flex-shrink: 0; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; line-height: 1.2; white-space: nowrap; font-size: {{ m.size }}">{{ m.w }}</div>
-<div style="min-width: 0; display: flex; flex-direction: column"><div lang="ja" style="font-size: 14px; font-weight: 800">{{ m.r }}</div><div style="font-size: 12.5px; font-weight: 500; color: #5A6382">{{ m.en }}</div></div>
+<div style="min-width: 0; display: flex; flex-direction: column"><sc-if value="{{ m.hasR }}" hint-placeholder-val="{{ true }}"><div lang="ja" style="font-size: 14px; font-weight: 800">{{ m.r }}</div></sc-if><div style="font-size: 12.5px; font-weight: 500; color: #5A6382">{{ m.en }}</div></div>
 </div></sc-for>
 </div>
 <div aria-hidden="true" style="position: absolute; left: 2px; right: 2px; bottom: 2px; height: 14px; border-radius: 0 0 14px 14px; background: linear-gradient(rgba(255, 255, 255, 0), #FFFFFF); pointer-events: none"></div>
 </div>
 </sc-if>
 <div style="flex-grow: 1; min-height: 12px"></div>
-<a href="Today.dc.html" onClick="{{ toDone }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">できた</span>　Done</a>
+<a href="Today.dc.html" onClick="{{ toDone }}" data-press="true" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">できた</span>　Done</a>
 </sc-if>
 </sc-if>
 
 <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-direction: column">
 <button aria-label="Close the kanji" onClick="{{ closeSheet }}" style="flex: 1 1 auto; min-height: 0; border: 0; padding: 0; background: rgba(27, 36, 64, 0.45); cursor: default; animation: yk-fade 200ms ease-out"></button>
-<div role="dialog" aria-label="{{ ks.aria }}" style="flex-shrink: 0; max-height: 790px; overflow: hidden; box-sizing: border-box; padding: 4px 16px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 8px; animation: yk-up 240ms ease-out">
+<div role="dialog" aria-label="{{ ks.aria }}" aria-labelledby="{{ ks.nameId }}" style="flex-shrink: 0; max-height: 790px; overflow: hidden; box-sizing: border-box; padding: 4px 16px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 8px; animation: yk-up 240ms ease-out">
 <div style="display: flex; align-items: center; gap: 8px; height: 44px; flex-shrink: 0">
-<div style="flex-grow: 1; min-width: 0; font-size: 12px; font-weight: 800; color: #5A6382"><span lang="ja">漢字</span>　{{ ks.pos }}</div>
+<div style="flex-grow: 1; min-width: 0; font-size: 12px; font-weight: 800; color: #5A6382"><span class="yk-sr" id="{{ ks.nameId }}">Kanji <span lang="ja">{{ ks.c }}</span></span><span lang="ja">漢字</span>　{{ ks.pos }}</div>
 <button aria-label="Close" onClick="{{ closeSheet }}" style="width: 44px; height: 44px; margin-right: -10px; border: 0; padding: 0; background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </div>
 <div style="position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column">
@@ -218,7 +227,10 @@ Saved to your mistake notebook. Back tomorrow.
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 44px; font-weight: 600; line-height: 1; flex-shrink: 0">{{ ks.c }}</div>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
 <div style="font-size: 15px; font-weight: 800; line-height: 1.3">{{ ks.en }}</div>
-<sc-if value="{{ ks.hasStrokes }}" hint-placeholder-val="{{ true }}"><div style="align-self: flex-start; padding: 2px 8px; border-radius: 8px; background: #E8ECFB; color: #2F4FD0; font-size: 12px; font-weight: 800; white-space: nowrap"><span lang="ja">{{ ks.strokesJa }}</span>　{{ ks.strokes }}</div></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px">
+<sc-if value="{{ ks.hasStrokes }}" hint-placeholder-val="{{ true }}"><div style="padding: 2px 8px; border-radius: 8px; background: #E8ECFB; color: #2F4FD0; font-size: 12px; font-weight: 800; white-space: nowrap"><span lang="ja">{{ ks.strokesJa }}</span>　{{ ks.strokes }}</div></sc-if>
+<sc-if value="{{ ks.canKnow }}" hint-placeholder-val="{{ false }}"><button onClick="{{ ks.know }}" style="height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; flex-shrink: 0"><span data-press="true" style="height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 16px; border: 2px solid #1B2440; background: #FFFFFF; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-size: 13px; font-weight: 800; white-space: nowrap; display: flex; align-items: center; gap: 6px"><span lang="ja">知ってる</span><span>I know it<span class="yk-sr">: write it from memory</span></span></span></button></sc-if>
+</div>
 </div>
 </div>
 <sc-if value="{{ ks.hasReadings }}" hint-placeholder-val="{{ true }}">
@@ -240,11 +252,11 @@ Saved to your mistake notebook. Back tomorrow.
 <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: linear-gradient(rgba(255, 255, 255, 0), #FFFFFF); pointer-events: none"></div>
 </div>
 <div style="flex-shrink: 0; padding-top: 2px">
-<dc-import name="Write" task="{{ ks.task }}" tkey="{{ ks.tkey }}" finished="{{ ks.finished }}" size="{{ ks.size }}" strip="{{ false }}" hint-size="358px,380px"></dc-import>
+<dc-import name="Write" task="{{ ks.task }}" tkey="{{ ks.tkey }}" finished="{{ ks.finished }}" fallback="{{ ks.fallback }}" size="{{ ks.size }}" strip="{{ false }}" hint-size="358px,380px"></dc-import>
 </div>
 <div style="display: flex; gap: 8px; flex-shrink: 0">
-<sc-if value="{{ ks.hasPrev }}" hint-placeholder-val="{{ true }}"><button onClick="{{ ks.prev }}" aria-label="{{ ks.prevLabel }}" style="width: 54px; height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></sc-if>
-<button onClick="{{ ks.next }}" aria-disabled="{{ ks.locked }}" style="flex: 1 1 0; min-width: 0; height: 54px; padding: 0 10px; border-radius: 16px; font-weight: 800; font-size: 17px; white-space: nowrap; display: flex; align-items: center; justify-content: center; border: {{ ks.btn.border }}; background: {{ ks.btn.bg }}; color: {{ ks.btn.color }}; box-shadow: {{ ks.btn.shadow }}; cursor: {{ ks.btn.cursor }}"><span lang="ja">{{ ks.nextJa }}</span>　{{ ks.nextEn }}</button>
+<sc-if value="{{ ks.hasPrev }}" hint-placeholder-val="{{ true }}"><button onClick="{{ ks.prev }}" data-press="true" style="width: 54px; height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><span class="yk-sr">Back to <span lang="ja">{{ ks.prevC }}</span></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></sc-if>
+<button onClick="{{ ks.next }}" aria-disabled="{{ ks.locked }}" data-press="{{ ks.btn.press }}" style="flex: 1 1 0; min-width: 0; height: 54px; padding: 0 10px; border-radius: 16px; font-weight: 800; font-size: 17px; white-space: nowrap; display: flex; align-items: center; justify-content: center; border: {{ ks.btn.border }}; background: {{ ks.btn.bg }}; color: {{ ks.btn.color }}; box-shadow: {{ ks.btn.shadow }}; cursor: {{ ks.btn.cursor }}"><span lang="ja">{{ ks.nextJa }}</span>　{{ ks.nextEn }}</button>
 </div>
 </div>
 </div>
@@ -259,8 +271,16 @@ const NO_END = /[（「『【〔〈《［｛]+$/;
 /* the explanation box once checked: at most WHY_MAX tall, and down to WHY_MIN when the question needs the room */
 const WHY_MAX = 192;
 const WHY_MIN = 112;
+/* the helmet's two [data-yk-frame="scene"] .yk-sr rules: a visually hidden box (.yk-sr, CONTRACTS 2) cuts its text on
+   purpose, and says so (text-overflow, as a clamped line does); and the runtime wraps each {{ }} in a span of its own,
+   which inside such a box is kept to a pixel as well, so a hidden name never reaches past the frame */
 /* a kanji, for the writing practice */
 const KANJI = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3005]/;
+/* a run of Japanese (kana, kanji, Japanese punctuation and full-width forms) in an English explanation */
+const JA_RUN = /[\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff01-\uff9f]+/g;
+/* the steps of the lesson in their order. The place is kept by rank: 1 kanji, 2 words, 3 the words written, 4 quiz */
+const ORDER = ['k', 'w', 'x', 'q'];
+const rank = (k) => ORDER.indexOf(k) + 1;
 class Component extends DCLogic {
 constructor(props) {
 super(props);
@@ -268,7 +288,10 @@ super(props);
    seen: the kanji opened (by place in the day); open: the kanji in the sheet, -1 when it is closed; openShow: that kanji
    was written before it was opened (it is shown written out); xi, xDone: the word being written, and whether it is;
    n, pick, checked: the quiz question shown, the option chosen, answered; marks: right or wrong, per question answered;
-   finished: the score is up; playing: the word clip whose button is lit.
+   finished: the score is up; playing: the word clip whose button is lit; noWrite: on without handwriting (a11y-1);
+   known: the kanji the learner said they know, to write once from memory (journey-9), fell: those whose pass from
+   memory fell back to the three times; sayJa, sayEn: the live region's line (a11y-4).
+   The lesson keeps its place in the day's progress (design-1, journey-13): see resume().
    On its own the artboard shows the designed moment: three kanji already seen; props.moment 'write' opens the first
    kanji instead, being written the second time */
 const canvas = !(props && props.go);
@@ -277,7 +300,92 @@ const canvas = !(props && props.go);
 const xq = this.toWrite(props);
 /* props.moment 'write': the first kanji open, being written the second time (SceneWrite.dc.html) */
 const moment = !!(props && props.moment === 'write');
-this.state = { step: '', reached: 0, seen: canvas ? [0, 1, 2] : [], open: moment ? 0 : -1, moment, openShow: false, n: 0, pick: null, checked: false, marks: [], finished: false, playing: '', mine: '', mineW: [], xq, xi: 0, xDone: false };
+/* each Scene on a page names its parts with ids of its own (the names read out, a11y-6) */
+window.__ykSceneN = (window.__ykSceneN || 0) + 1;
+this.uid = 'yk-sc' + window.__ykSceneN;
+this.state = { step: '', reached: 0, seen: canvas ? [0, 1, 2] : [], open: moment ? 0 : -1, moment, openShow: false, n: 0, pick: null, checked: false, marks: [], finished: false, playing: '', mine: '', mineW: [], xq, xi: 0, xDone: false, noWrite: false, known: '', fell: '', sayJa: '', sayEn: '', ...this.resume(props, xq) };
+}
+/* where the lesson opens. Its place is kept in the day's progress (plan.days[i].p, saved with N.mark):
+     ks  the furthest step reached, by rank (1 kanji, 2 words, 3 the words written, 4 quiz)
+     kq  the quiz part-way: { z, m }, z naming the quiz it belongs to (sig()), m right or wrong (true or false) for each
+         question answered, in order
+     kn  1: on without handwriting
+   A lesson part-way through opens on the furthest step reached (a step with nothing left to do, the words all written,
+   passes to the next), its quiz on the first question not answered with the answers kept; once every question is
+   answered, on the score. A finished lesson (k 1) opens from the start, every step open. Answers kept for a quiz that
+   is no longer the same (a new plan, another bank) are dropped */
+resume(props, xq) {
+const N = window.ykN1;
+const p = this.kept(props);
+if (!N || !p) return {};
+const noWrite = p.kn >= 1;
+const { plan, i, v } = this.where(props);
+const { K, W, qs } = this.parts(plan, i, v);
+const steps = this.stepsOf(K, W, xq.length, qs.length, noWrite);
+if (!steps.length) return { noWrite };
+if (p.k >= 1) return { noWrite, reached: rank('q') };
+const ks = p.ks >= 1 ? Math.min(rank('q'), Math.floor(p.ks)) : 0;
+const step = steps.find((k) => rank(k) >= ks) || steps[steps.length - 1];
+const out = { noWrite, step, reached: Math.max(ks, rank(step)) };
+const kq = p.kq;
+const m = kq && typeof kq === 'object' && kq.z === this.sig(qs) && Array.isArray(kq.m) && kq.m.every((b) => typeof b === 'boolean') ? kq.m.slice(0, qs.length) : [];
+if (step === 'q' && m.length) Object.assign(out, { marks: m, n: Math.min(m.length, qs.length - 1), finished: m.length >= qs.length });
+return out;
+}
+/* the open day's progress, where the place is kept: null on the canvas, or without a plan of the app's own */
+kept(props) {
+const N = window.ykN1;
+const app = (props && props.app) || {};
+if (!N || !props || !props.go || !app.plan || !Array.isArray(app.plan.days)) return null;
+const x = app.plan.days[N.openDay(app.plan)];
+return x ? x.p || {} : null;
+}
+/* the place saved (N.mark) while the lesson is not done, on the app only. A number is only ever raised, so nothing is
+   saved when none would rise */
+keep(patch) {
+const N = window.ykN1;
+const app = this.props.app || {};
+const save = this.props.save;
+if (!N || !save || !this.props.go || !app.plan || !Array.isArray(app.plan.days)) return;
+const i = N.openDay(app.plan);
+const x = app.plan.days[i];
+const p = (x && x.p) || {};
+if (!x || p.k >= 1) return;
+if (!Object.keys(patch).some((k) => typeof patch[k] !== 'number' || !(p[k] >= patch[k]))) return;
+save({ plan: N.mark(app.plan, i, patch) });
+}
+/* what the day holds: its kanji and words (those the bank still has), and its quiz */
+parts(plan, i, v) {
+const N = window.ykN1;
+const kanji = v ? v.kanji.filter(Boolean) : [];
+const wis = v ? v.wi.filter((wi) => N.word(wi)) : [];
+const qs = v ? this.quiz(plan, i, { kanji, wi: wis }) : [];
+return { kanji, wis, K: kanji.length, W: wis.length, qs };
+}
+/* the steps a day has, in order: the words written only when some are left to write, and not without handwriting */
+stepsOf(K, W, X, Q, noWrite) {
+return ORDER.filter((k) => (k === 'k' ? K : k === 'w' ? W : k === 'x' ? (noWrite ? 0 : X) : Q) > 0);
+}
+/* the quiz kept answers belong to: its length and a hash of its questions' names */
+sig(qs) {
+const t = qs.map((q) => q.src).join(',');
+let h = 2166136261;
+for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+return qs.length + '.' + h.toString(36);
+}
+/* an explanation in English with Japanese quoted in it, as runs each in its own language (a11y-6) */
+runs(text) {
+const t = String(text || '');
+const out = [];
+let at = 0;
+t.replace(JA_RUN, (m, k) => {
+if (k > at) out.push({ t: t.slice(at, k), lang: 'en' });
+out.push({ t: m, lang: 'ja' });
+at = k + m.length;
+return m;
+});
+if (at < t.length) out.push({ t: t.slice(at), lang: 'en' });
+return out;
 }
 /* the words of the day to write out: two kanji or more (that have strokes), not written before */
 toWrite(props) {
@@ -323,9 +431,25 @@ const hidden = quiz.scrollHeight - quiz.clientHeight;
 if (hidden > 1) this.setState({ whyMax: Math.max(WHY_MIN, Math.floor(why.offsetHeight - hidden)) });
 } catch (e) { /* nothing to fit */ }
 }
+componentDidMount() {
+/* a quiz that opens on its score (every question answered, kept by an earlier visit) is a lesson done (p-day-2) */
+if (this.state.finished) this.markDone();
+}
 componentWillUnmount() {
 clearTimeout(this.timer);
 if (window.ykSound) window.ykSound.stop();
+}
+/* the lesson is done once every question of its quiz is answered: k 1 is saved then, and the answers kept part-way are
+   let go (p-day-2), as Reading saves at Check; できた Done is the way back. On the app only, once */
+markDone() {
+const N = window.ykN1;
+const app = this.props.app || {};
+const save = this.props.save;
+if (!N || !save || !this.props.go || !app.plan || !Array.isArray(app.plan.days)) return;
+const i = N.openDay(app.plan);
+const x = app.plan.days[i];
+if (!x || (x.p && x.p.k >= 1)) return;
+save({ plan: N.mark(app.plan, i, { k: 1, kq: null }) });
 }
 /* the plan and the day shown: the day opened on the path, or else the day to work on */
 where(props) {
@@ -370,27 +494,35 @@ ws: g.mark ? 'nowrap' : 'normal',
 };
 });
 }
-/* a question sentence: the 【word】 underlined as on the exam, the blank kept on one line; a sentence-order
-   question as pre ＿ ＿ ★ ＿ post, a mark that cannot start a line (、) or a bracket that cannot end one kept
-   with the slots, which never break */
-sentence(q) {
+/* a question sentence: the 【word】 underlined as on the exam (and said to be, for a screen reader: a11y-2), the blank
+   kept on one line, and once checked filled with the answer, marked as the words' examples mark theirs (fill, design-3);
+   a sentence-order question as pre ＿ ＿ ★ ＿ post, a mark that cannot start a line (、) or a bracket that cannot end
+   one kept with the slots, which never break */
+sentence(q, fill) {
 const N = window.ykN1;
 const out = [];
+const LOOK = { bg: 'transparent', pad: '0', rad: '0', srA: false, srB: false };
 if (q.order) {
 const pre = N.plain(q.pre), post = N.plain(q.post);
 const lead = (pre.match(NO_END) || [''])[0];
 const tail = (post.match(NO_START) || [''])[0];
-const text = (t) => ({ t, r: '', ruby: false, plain: true, text: true, line: '0', ws: 'normal' });
+const text = (t) => ({ t, r: '', ruby: false, plain: true, text: true, line: '0', ws: 'normal', ...LOOK });
 if (pre.length > lead.length) out.push(text(pre.slice(0, pre.length - lead.length)));
 out.push({ text: false, slots: [0, 1, 2, 3].map((k) => ({ star: k === q.star })), lead, tail });
 if (post.length > tail.length) out.push(text(post.slice(tail.length)));
 return out;
 }
-N.segs(q.ja).forEach((g) => {
+const all = N.segs(q.ja);
+all.forEach((g, k) => {
 const line = g.mark ? '2.5px solid #1B2440' : '0';
-if (g.ruby) { out.push({ t: g.t, r: g.r, ruby: true, plain: false, text: true, line, ws: 'normal' }); return; }
-g.t.split(/(（　　）)/).forEach((t) => {
-if (t) out.push({ t, r: '', ruby: false, plain: true, text: true, line, ws: t === '（　　）' || (g.mark && t.length <= 14) ? 'nowrap' : 'normal' });
+/* the first and the last piece of an underlined run carry its hidden start and end */
+const srA = !!g.mark && !(all[k - 1] && all[k - 1].mark);
+const srB = !!g.mark && !(all[k + 1] && all[k + 1].mark);
+if (g.ruby) { out.push({ t: g.t, r: g.r, ruby: true, plain: false, text: true, line, ws: 'normal', ...LOOK, srA, srB }); return; }
+const bits = g.t.split(/(（　　）)/).filter((t) => t);
+bits.forEach((t, j) => {
+if (t === '（　　）' && fill) out.push({ t: fill, r: '', ruby: false, plain: true, text: true, line: '0', ws: fill.length <= 14 ? 'nowrap' : 'normal', bg: '#FFE9B0', pad: '0 3px', rad: '4px', srA: false, srB: false });
+else out.push({ t, r: '', ruby: false, plain: true, text: true, line, ws: t === '（　　）' || (g.mark && t.length <= 14) ? 'nowrap' : 'normal', ...LOOK, srA: srA && j === 0, srB: srB && j === bits.length - 1 });
 });
 });
 return out;
@@ -403,7 +535,8 @@ const x = s[0] === 'k' ? (N.kanji[+s[1]] && N.kanji[+s[1]].w[+s[2]]) : s[0] === 
 const right = N.plain(q.options[q.answer - 1]);
 /* a review question of the earlier levels: its word with its reading, or its level with the answer (a sentence
    answer wraps on the reading line), and where it came from */
-const out = x ? { w: x.w, r: x.r, en: x.en } : q.review ? { w: q.word || '復習 ' + q.level, r: right, en: q.level + ' review' + (q.en ? ': ' + q.en : '') } : { w: q.word || '', r: right, en: '' };
+const out = x ? { w: x.w, r: KANJI.test(N.plain(x.w)) ? x.r : '', en: x.en } : q.review ? { w: q.word || '復習 ' + q.level, r: right, en: q.level + ' review' + (q.en ? ': ' + q.en : '') } : { w: q.word || '', r: right, en: '' };
+out.hasR = !!out.r;
 /* the word column is 112px wide: as large as fits there with a little to spare (18px at most) */
 out.size = Math.max(13, Math.min(18, Math.floor(108 / Math.max(1, N.plain(out.w).length)))) + 'px';
 return out;
@@ -418,26 +551,33 @@ const N = window.ykN1;
 const s = this.state;
 const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
 /* without the course scripts there is nothing to show */
-if (!N) return { none: true, bar: [], barCols: '1fr', barLabel: 'Kanji and words', stepJa: '漢字・語彙', stepEn: '', noneLine: 'The course could not be loaded. Go back to today\'s plan and try again.', toToday: nav('Today') };
+if (!N) return { none: true, bar: [], barCols: '1fr', barLabel: 'Kanji and words', stepJa: '漢字・語彙', stepEn: '', noneLine: 'The course could not be loaded. Go back to today\'s plan and try again.', toToday: nav('Today'), sayJa: '', sayEn: '' };
 const { plan, i, v } = this.where();
-const kanji = v ? v.kanji.filter(Boolean) : [];
-const wis = v ? v.wi.filter((wi) => N.word(wi)) : [];
-const qs = v ? this.quiz(plan, i, { kanji, wi: wis }) : [];
-const K = kanji.length;
-const W = wis.length;
+const { kanji, wis, K, W, qs } = this.parts(plan, i, v);
 /* the steps this day has, in order */
-const steps = [];
-if (K) steps.push('k');
-if (W) steps.push('w');
-if (s.xq.length) steps.push('x');
-if (qs.length) steps.push('q');
+const steps = this.stepsOf(K, W, s.xq.length, qs.length, s.noWrite);
 const NAMES = { k: ['漢字', 'KANJI', 'Kanji'], w: ['語彙', 'WORDS', 'Words'], x: ['書く', 'WRITE', 'Writing the words'], q: ['確認', 'QUIZ', 'Quiz'] };
-const step = steps.indexOf(s.step) >= 0 ? s.step : steps[0];
+const step = steps.indexOf(s.step) >= 0 ? s.step : steps.find((k) => rank(k) >= rank(s.step)) || steps[0];
 const at = steps.indexOf(step);
-const reached = Math.max(at, s.reached);
+/* the furthest step opened, as a place in this day's steps (s.reached is a rank, so a step that drops out moves nothing) */
+const reached = steps.reduce((m, k, n) => (rank(k) <= s.reached ? Math.max(m, n) : m), at);
+const z = this.sig(qs);
+/* the quiz's place, said when it opens (a11y-4) */
+const quizSay = (to) => (to === 'q' && !this.state.finished ? { sayJa: '', sayEn: 'Question ' + (Math.min(this.state.n, qs.length - 1) + 1) + ' of ' + qs.length } : {});
 const goStep = (to) => {
 this.hush();
-this.setState({ step: steps[to], reached: Math.max(this.state.reached, to), open: -1, playing: '' });
+const r = rank(steps[to]);
+this.setState({ step: steps[to], reached: Math.max(this.state.reached, r), open: -1, playing: '', ...quizSay(steps[to]) });
+this.keep({ ks: r });
+};
+/* on without handwriting (a11y-1): the words and then the quiz open, the words are not written out, and no kanji or
+   word counts as written */
+const goOn = () => {
+const S = this.stepsOf(K, W, s.xq.length, qs.length, true);
+const to = S.find((k) => rank(k) > rank(step)) || S[S.length - 1];
+this.hush();
+this.setState({ noWrite: true, step: to, reached: Math.max(this.state.reached, rank(to)), open: -1, playing: '', ...quizSay(to) });
+this.keep({ kn: 1, ks: rank(to) });
 };
 const bar = steps.map((k, n) => ({
 bg: n <= at ? '#C7361E' : '#DDE1EC',
@@ -462,6 +602,9 @@ atQ: step === 'q',
 sheet: false,
 ks: {},
 toToday: nav('Today'),
+goOn,
+sayJa: s.sayJa,
+sayEn: s.sayEn,
 };
 if (!step) {
 const kind = v ? v.kind : '';
@@ -484,24 +627,37 @@ this.setState({ open: n, openShow: this.wrote(kanji[n].c), seen: this.state.seen
 const written = kanji.filter((k) => this.wrote(k.c)).length;
 base.kTitle = K === 1 ? '1 kanji' : K + ' kanji';
 base.seenLine = written + ' of ' + K + ' written.';
+/* a kanji's readings for its name: on and kun, two of each, in kana */
+const readings = (k) => (k.on || []).slice(0, 2).concat((k.kun || []).slice(0, 2).map((r) => String(r).replace(/\./g, ''))).map((r) => String(r).replace(/-/g, '〜')).join('・');
 base.grid = kanji.map((k, n) => {
 const on = seen.indexOf(n) >= 0;
 const done = this.wrote(k.c);
+const id = this.uid + '-k' + n;
+const r = readings(k);
 return {
 c: k.c,
 done,
 bg: done || on ? '#E8ECFB' : '#FFFFFF',
 shadow: done || on ? 'none' : '0 3px 0 #1B2440',
+/* data-press only where the tile has its 3D shadow: a false value would still leave the attribute */
+press: done || on ? null : true,
+/* the name read out is the kanji with its readings, in Japanese, then its meaning in English (aria-labelledby); the
+   aria-label, the same in one string, is kept for the checks that find a kanji by it */
 aria: k.c + ': ' + (k.en || []).slice(0, 2).join(', ') + (done ? ', written' : on ? ', seen' : ''),
+idJa: id + 'j',
+idEn: id + 'e',
+lab: id + 'j ' + id + 'e',
+reading: r ? '（' + r + '）' : '',
+en: (k.en || []).slice(0, 2).join(', ') + (done ? '. Written' : on ? '. Seen' : ''),
 open: () => open(n),
 };
 });
-/* on to the words once every kanji is written */
-const kLocked = written < K;
+/* on to the words once every kanji is written, or straight on without handwriting */
+const kLocked = written < K && !s.noWrite && reached <= at;
 base.kLocked = kLocked;
 base.kBtn = kLocked
-? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default' }
-: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer' };
+? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default', press: null }
+: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer', press: true };
 base.fromKJa = kLocked ? '書いてから' : 'つぎへ';
 base.fromK = () => { if (!kLocked) goStep(at + 1); };
 base.fromKLabel = kLocked ? (K === 1 ? 'Write it first' : 'Write all ' + K + ' first') : nextName(at);
@@ -517,11 +673,21 @@ return { stem: dot < 0 ? t : t.slice(0, dot), oku: dot < 0 ? '' : t.slice(dot + 
 });
 const words = (k.w || []).slice(0, 3).map((x) => ({ w: x.w, r: x.r, en: x.en, size: Math.max(14, Math.min(22, Math.floor(96 / Math.max(1, x.w.length)))) + 'px' }));
 const last = o >= K - 1;
-const locked = !this.wrote(k.c);
+/* without handwriting, the next kanji is open at once */
+const locked = !this.wrote(k.c) && !s.noWrite;
+/* I know it (journey-9): one clean pass from memory counts as the three; offered once, for a kanji not written yet,
+   and not for one whose reading the learner missed in a quiz (still in the notebook: k.<kanji>.<word>), which is
+   written the full three times */
+const known = s.known.indexOf(k.c) >= 0;
+const quick = known && s.fell.indexOf(k.c) < 0;
+const Wr = window.ykWrite;
+const kiOf = N.kanji.indexOf(k);
+const missed = kiOf >= 0 && ((this.props.app || {}).mistakes || []).some((m) => m && typeof m.src === 'string' && m.src.indexOf('k.' + kiOf + '.') === 0);
 base.sheet = true;
 base.ks = {
 c: k.c,
 aria: 'Kanji ' + k.c,
+nameId: this.uid + '-name',
 pos: (o + 1) + ' of ' + K,
 en: (k.en || []).join(', '),
 hasStrokes: !!k.s,
@@ -535,17 +701,21 @@ hasReadings: !!((k.on && k.on.length) || kun.length),
 hasWords: words.length > 0,
 words,
 hasPrev: o > 0,
-prevLabel: o > 0 ? 'Back to ' + kanji[o - 1].c : '',
+prevC: o > 0 ? kanji[o - 1].c : '',
 prev: () => open(o - 1),
 /* written three times before the next kanji; one written before is shown, its stroke order a tap away */
-task: s.openShow ? { kind: 'show', c: k.c } : { kind: 'kanji', c: k.c, moment: s.moment && o === 0 },
-tkey: 'k:' + o + ':' + k.c + (s.openShow ? ':show' : ''),
+task: s.openShow ? { kind: 'show', c: k.c } : { kind: 'kanji', c: k.c, moment: s.moment && o === 0, known: quick },
+/* the pass from memory has a name of its own; falling back keeps it, so the pad is not started again */
+tkey: 'k:' + o + ':' + k.c + (s.openShow ? ':show' : known ? ':known' : ''),
 size: 220,
 finished: () => this.keepKanji(k.c),
+canKnow: !s.openShow && !s.moment && !known && !missed && !this.wrote(k.c) && !!(Wr && Wr.has(k.c)),
+know: () => { if (this.state.known.indexOf(k.c) < 0) this.setState({ known: this.state.known + k.c }); },
+fallback: () => { if (this.state.fell.indexOf(k.c) < 0) this.setState({ fell: this.state.fell + k.c }); },
 locked,
 btn: locked
-? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default' }
-: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer' },
+? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default', press: null }
+: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer', press: true },
 nextJa: locked ? '書いてから' : last ? 'とじる' : 'つぎの漢字',
 nextEn: locked ? 'Write it 3 times' : last ? 'Close' : 'Next kanji',
 next: () => { if (locked) return; if (last) { this.hush(); this.setState({ open: -1 }); } else open(o + 1); },
@@ -567,7 +737,8 @@ if (snd) snd.stop();
 this.setState({ playing: '' });
 return;
 }
-const sound = !!(snd && snd.has(key) && snd.unlock() && snd.play(key));
+/* a tap's sound: tap() wakes or replaces a quiet output, and starts the clip a moment late after a silence */
+const sound = !!(snd && (typeof snd.tap === 'function' ? snd.tap(key) : snd.has(key) && snd.unlock() && snd.play(key)));
 if (!sound && snd) snd.stop();
 this.setState({ playing: key });
 this.timer = setTimeout(() => this.setState({ playing: '' }), sound ? snd.ms(key) : 150 * text.length + 600);
@@ -581,10 +752,12 @@ const len = N.plain(w.w).length;
 const ex = w.ex || {};
 return {
 w: w.w, r: w.r, en: w.en,
+/* a word written in kana alone is its own reading: none is printed beside it (journey-19) */
+hasR: KANJI.test(N.plain(w.w)) && !!w.r,
+plain: N.plain(w.w),
 size: (len <= 2 ? 30 : len === 3 ? 28 : len === 4 ? 26 : len === 5 ? 24 : len === 6 ? 22 : 20) + 'px',
 ex: this.segs(ex.ja || ''),
 exEn: ex.en || '',
-aria: 'Play ' + N.plain(w.w) + ' and its example',
 on: s.playing === key,
 bg: s.playing === key ? '#F2B43A' : '#E8ECFB',
 play: play(key, N.plain(w.w) + N.plain(ex.ja || '')),
@@ -614,12 +787,13 @@ base.xCountAria = 'Word ' + (xi + 1) + ' of ' + X;
 base.xw = { w: text, r: w.r, en: w.en, size: (text.length <= 2 ? 34 : text.length === 3 ? 30 : text.length === 4 ? 26 : 22) + 'px' };
 base.xTask = { kind: 'word', w: text, cells: Array.from(text).map((c) => ({ c, write: KANJI.test(c) && W.has(c), known: known(c) })) };
 base.xKey = 'w:' + xi + ':' + text;
-base.xSize = 250;
+/* 240 (250 before there was a way on without handwriting under it), so the stroke-order strip still shows whole */
+base.xSize = 240;
 base.xFinished = () => this.keepWord(text);
 base.xLocked = xLocked;
 base.xBtn = xLocked
-? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default' }
-: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer' };
+? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', cursor: 'default', press: null }
+: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer', press: true };
 base.xNextJa = xLocked ? '書いてから' : 'つぎへ';
 base.xNextEn = xLocked ? 'Write the word first' : lastX ? nextName(at) : 'Next word: ' + N.plain(s.xq[xi + 1].w);
 base.xNext = () => {
@@ -654,7 +828,8 @@ base.missed = missed;
 base.toDone = (e) => {
 const app = this.props.app || {};
 const save = this.props.save;
-if (save && app.plan && app.plan.days && app.plan.days[i]) save({ plan: N.mark(app.plan, i, { k: 1 }) });
+/* done: the quiz's answers kept part-way are let go */
+if (save && app.plan && app.plan.days && app.plan.days[i]) save({ plan: N.mark(app.plan, i, { k: 1, kq: null }) });
 nav('Today')(e);
 };
 return base;
@@ -671,12 +846,12 @@ const two = !q.usage && longest <= 6 && options.length === 4;
 const opts = options.map((label, k) => {
 const num = k + 1;
 const on = s.pick === num;
-let look = { border: '2px solid #1B2440', bg: '#FFFFFF', shadow: '0 3px 0 #1B2440', color: '#1B2440', weight: 800, numColor: '#5A6382' };
-if (!s.checked && on) look = { border: '2.5px solid #2F4FD0', bg: '#E8ECFB', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#2F4FD0' };
+let look = { border: '2px solid #1B2440', bg: '#FFFFFF', shadow: '0 3px 0 #1B2440', color: '#1B2440', weight: 800, numColor: '#5A6382', press3d: true };
+if (!s.checked && on) look = { border: '2.5px solid #2F4FD0', bg: '#E8ECFB', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#2F4FD0', press3d: null };
 if (s.checked) {
-if (num === ANSWER) look = { border: '2.5px solid #0B7A6B', bg: '#E0F3EF', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382' };
-else if (on) look = { border: '2.5px solid #C7361E', bg: '#FDEBE6', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382' };
-else look = { border: '2px solid #DDE1EC', bg: '#FFFFFF', shadow: 'none', color: '#5A6382', weight: 700, numColor: '#5A6382' };
+if (num === ANSWER) look = { border: '2.5px solid #0B7A6B', bg: '#E0F3EF', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382', press3d: null };
+else if (on) look = { border: '2.5px solid #C7361E', bg: '#FDEBE6', shadow: 'none', color: '#1B2440', weight: 800, numColor: '#5A6382', press3d: null };
+else look = { border: '2px solid #DDE1EC', bg: '#FFFFFF', shadow: 'none', color: '#5A6382', weight: 700, numColor: '#5A6382', press3d: null };
 }
 return {
 n: num,
@@ -686,6 +861,10 @@ off: s.checked,
 cursor: s.checked ? 'default' : 'pointer',
 right: s.checked && num === ANSWER,
 bad: s.checked && on && num !== ANSWER,
+/* the option chosen sits pressed in (design-16); once checked it pops when right and shakes when wrong, and the right
+   one is simply shown (design-3: CONTRACTS 3) */
+press: on ? 'translateY(3px)' : 'none',
+anim: s.checked && on ? (num === ANSWER ? 'yk-m-good 240ms ease-out both' : 'yk-m-shake 300ms ease-out both') : 'none',
 /* once checked the answer stands */
 pick: () => { if (!this.state.checked) this.setState({ pick: num }); },
 ...look,
@@ -694,6 +873,7 @@ pick: () => { if (!this.state.checked) this.setState({ pick: num }); },
 const correct = s.checked && s.pick === ANSWER;
 const wrong = s.checked && s.pick !== ANSWER;
 const wordLen = N.plain(q.word || '').length;
+const answerLabel = q.usage ? '' : optsPlain[ANSWER - 1] || '';
 Object.assign(base, {
 qType: q.type,
 qAsk: TYPES[q.type] || 'Choose the answer',
@@ -703,11 +883,13 @@ count: (n + 1) + ' / ' + total,
 countAria: 'Question ' + (n + 1) + ' of ' + total,
 qBig: big,
 qLine: !big,
+/* a kanji reading question shown as its word: a Japanese voice says the reading, which is the answer (a11y-2) */
+qReadNote: big && q.type === '漢字読み' && !!q.word,
 qWord: N.plain(q.word || ''),
 qBigSize: (wordLen <= 4 ? 34 : wordLen <= 6 ? 30 : 26) + 'px',
 /* a reading question underlines its word, as the exam does */
 qBigLine: q.type === '漢字読み' && q.word ? '2.5px solid #1B2440' : '0',
-sentence: big ? [] : this.sentence(q),
+sentence: big ? [] : this.sentence(q, s.checked ? N.plain(options[ANSWER - 1]) : ''),
 opts,
 optCols: two ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
 optWs: two ? 'nowrap' : 'normal',
@@ -718,12 +900,12 @@ wrong,
 noPick: s.pick === null,
 answerN: ANSWER,
 /* a sentence answer is marked above; a short one is named here too */
-answerLabel: q.usage ? '' : optsPlain[ANSWER - 1] || '',
-why: q.why || '',
+answerLabel,
+whyRuns: this.runs(q.why || ''),
 whyMax: (s.whyMax || WHY_MAX) + 'px',
 ck: s.pick === null
-? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none' }
-: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440' },
+? { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none', press: null }
+: { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', press: true },
 sheetBg: wrong ? '#FDEBE6' : '#E0F3EF',
 tone: wrong ? '#C7361E' : '#0B7A6B',
 nextLabel: n >= total - 1 ? 'See your score' : 'Next question',
@@ -735,11 +917,17 @@ const right = st.pick === ANSWER;
 if (!right && this.props.miss) this.props.miss({ src: q.src, wrong: N.plain(options[st.pick - 1]) });
 const marks = st.marks.slice();
 marks[n] = right;
-this.setState({ checked: true, marks });
+/* the verdict said (a11y-4) */
+this.setState({ checked: true, marks, sayJa: right ? 'せいかい' : 'ちがいます · 正解は ' + ANSWER + (answerLabel ? '. ' + answerLabel : ''), sayEn: right ? 'Correct' : '' });
+/* the answers so far kept, with the quiz they belong to; the last one answered, the lesson is done (p-day-2) */
+if (n >= total - 1) this.markDone();
+else this.keep({ kq: { z, m: marks.slice(0, n + 1).map((b) => b === true) } });
 },
 next: () => {
-if (n >= total - 1) this.setState({ finished: true, checked: false, pick: null });
-else this.setState({ n: n + 1, pick: null, checked: false });
+if (n >= total - 1) {
+const score = this.state.marks.filter((b) => b === true).length;
+this.setState({ finished: true, checked: false, pick: null, sayJa: '', sayEn: 'Quiz done: ' + score + ' of ' + total + ' right first time.' });
+} else this.setState({ n: n + 1, pick: null, checked: false, sayJa: '', sayEn: 'Question ' + (n + 2) + ' of ' + total });
 },
 });
 return base;

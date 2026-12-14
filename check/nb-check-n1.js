@@ -4,7 +4,8 @@
 // review question of the earlier levels (the N2 grammar, the N2 to N4 course items, the longest N2 kanji words),
 // each with its longest wrong answer, a page of entries at a time. Each row keeps its
 // one-line texts whole (the notebook cuts them itself, keeping the blank or the underlined word in view), and nothing
-// leaves the frame. Then a review of one entry of each kind, the hardest of each, through to the notebook again.
+// leaves the frame. Then a review of one entry of each kind, the hardest of each, each answer kept as it is checked,
+// through to the notebook again.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -88,7 +89,8 @@ const lineOf = (q) => {
   console.log('entries: ' + entries.length + ' ' + JSON.stringify(kinds));
 
   // ---------- the notebook, a page of entries at a time ----------
-  const PER = 60;
+  /* the notebook draws its first 50 rows until Show more (perf-5): a page of 50 entries shows each of them */
+  const PER = 50;
   for (let i = 0; i < entries.length; i += PER) {
     const group = entries.slice(i, i + PER);
     const m = group.map((e, j) => ({ src: e.src, wrong: e.wrong, at: AT - j * 1000 }));
@@ -247,6 +249,10 @@ const lineOf = (q) => {
       if (good) right++;
       await click(`button[aria-pressed] >> nth=${(good ? q.answer : (q.answer % q.options.length) + 1) - 1}`, 300);
       await click('button:has-text("Check")', 600);
+      /* each answer kept as it is checked (p-day-4), so a reload or a phone that puts the app away keeps it: the
+         review's count so far saved, and the first two, right a third time, cleared from the notebook at once */
+      const kept = await page.evaluate((src) => { const s = window.ykShell.state(); const m = (s.mistakes || []).find((x) => x && x.src === src); return { rev: s.rev ? { right: s.rev.right, of: s.rev.of } : null, cleared: !!(m && m.cleared) }; }, e.src);
+      ok(!!kept.rev && kept.rev.of === n + 1 && kept.rev.right === right && kept.cleared === (good && n < 2), `review ${e.src}: the answer should be kept as it is checked (${right} of ${n + 1} right${good && n < 2 ? ', cleared' : ''}), got ` + JSON.stringify(kept));
       await shot(name + '-checked');
       const t = await body();
       ok(t.includes(good ? 'せいかい' : 'おしい'), `review ${e.src}: the verdict is wrong`);

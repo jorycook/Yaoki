@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Games</title>
+<script src="./support.js"></script>
+<script src="./sound.js"></script>
+<script src="./n1-content.js"></script>
+<script src="./n1.js"></script>
+<script src="./audio/clips.js"></script>
+<script src="./sfx.js"></script>
+<script src="./yk-motion.js"></script>
+<script src="./yk-yaoki.js"></script>
+<script src="./yk-games.js"></script>
+<script src="./game-probe.js"></script>
+<script src="./game-daruma-data.js"></script>
+<script src="./game-daruma.js"></script>
+<script src="./game-hanko-data.js"></script>
+<script src="./game-hanko.js"></script>
+<script src="./game-ishi-data.js"></script>
+<script src="./game-ishi.js"></script>
+<script src="./game-karuta-data.js"></script>
+<script src="./game-karuta.js"></script>
+<script src="./game-kai-data.js"></script>
+<script src="./game-kai.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:#2F4FD0;text-decoration:none}
+a:hover{color:#1B2440}
+rt{font-size:9px;font-weight:400;color:#5A6382}
+@keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes yk-fade{from{opacity:0}to{opacity:1}}
+[data-yk-hub] button:disabled{cursor:default}
+[data-yk-hub] [data-yk-icon] svg{display:block}
+[data-yk-hub] button:focus-visible,[data-yk-hub] a:focus-visible{outline:3px solid #2F4FD0;outline-offset:2px}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" data-yk-hub="1" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
+
+<div data-d="head" inert="{{ under }}" style="display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 44px; flex-shrink: 0">
+<h1 style="margin: 0; flex-grow: 1; min-width: 0; font-size: 22px; font-weight: 800; white-space: nowrap"><span lang="ja">あそぶ</span> <span style="font-size: 14px; font-weight: 700; color: #5A6382">Games · N1</span></h1>
+<button aria-label="Settings" aria-haspopup="dialog" data-yk-open="settings" onClick="{{ openSettings }}" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; padding: 0; border-radius: 14px; border: 2px solid #DDE1EC; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M5.4 18.6l1.8-1.8M16.8 7.2l1.8-1.8"/></svg></button>
+</div>
+
+<div data-d="list" inert="{{ under }}" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+
+<sc-if value="{{ spread.on }}" hint-placeholder-val="{{ true }}"><a href="Today.dc.html" onClick="{{ spread.go }}" data-yk-spread="{{ spread.kind }}" aria-label="{{ spread.aria }}" style="height: 44px; flex-shrink: 0; box-sizing: border-box; padding: 0 14px; border-radius: 12px; background: #FFF4D6; color: #1B2440; display: flex; align-items: center; gap: 6px; white-space: nowrap"><span lang="ja" style="font-size: 13px; font-weight: 800">{{ spread.ja }}</span><span style="font-size: 12px; font-weight: 700; color: #5A6382">· {{ spread.en }}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; flex-shrink: 0"><path d="M9 5l7 7-7 7"/></svg></a></sc-if>
+
+<div data-d="card" data-yk-top="1" style="flex-shrink: 0; padding: 14px 16px; border-radius: 20px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<div ref="{{ ykRef }}" style="width: 64px; height: 64px; flex-shrink: 0; position: relative"></div>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; font-weight: 800; line-height: 16px; color: #2F4FD0"><span lang="ja">今日の一局</span> · TODAY'S ROUND</div>
+<div lang="ja" data-yk-title="1" style="font-size: 18px; font-weight: 800; line-height: 24px; overflow-wrap: anywhere">{{ top.game }}<sc-if value="{{ top.mode }}" hint-placeholder-val="{{ true }}"> · <span style="white-space: nowrap">{{ top.mode }}</span></sc-if></div>
+<div data-yk-why="1" style="font-size: 13px; font-weight: 500; line-height: 18px; color: #5A6382"><sc-for list="{{ top.why }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div>
+</div>
+</div>
+<sc-if value="{{ top.on }}" hint-placeholder-val="{{ true }}"><a href="Round.dc.html" onClick="{{ top.start }}" data-k="go" data-press="1" aria-label="{{ top.aria }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px"><span lang="ja" style="font-size: 17px; font-weight: 800">はじめる</span><span style="font-size: 14px; font-weight: 700">Start · {{ top.len }}</span></a></sc-if>
+</div>
+
+<div style="flex-shrink: 0; margin-top: 4px; font-size: 12px; font-weight: 800; line-height: 16px; color: #2F4FD0"><span lang="ja">ゲーム</span>　GAMES</div>
+
+<div data-d="tiles" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px">
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5">
+<button data-yk-tile="{{ t.id }}" disabled="{{ t.off }}" onClick="{{ t.tap }}" aria-label="{{ t.aria }}" aria-haspopup="{{ t.popup }}" data-press="{{ t.press }}" style="min-height: 112px; min-width: 0; box-sizing: border-box; padding: 10px 12px; border-radius: 16px; background: #FFFFFF; border: {{ t.border }}; box-shadow: {{ t.shadow }}; color: {{ t.ink }}; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left">
+<span style="display: flex; align-items: center; gap: 8px; min-width: 0">
+<span ref="{{ t.iconRef }}" data-yk-icon="{{ t.id }}" aria-hidden="true" style="width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center"></span>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
+<span lang="ja" style="font-size: 16px; font-weight: 800; line-height: 22px; overflow-wrap: anywhere">{{ t.ja }}</span>
+<span style="font-size: 12px; font-weight: 700; line-height: 16px; color: #5A6382">{{ t.en }}</span>
+</span>
+<sc-if value="{{ t.lock }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; align-self: flex-start"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></sc-if>
+</span>
+<span lang="ja" style="font-size: 12px; font-weight: 500; line-height: 16px; color: #5A6382">{{ t.skill }}</span>
+<span data-yk-status="{{ t.id }}" style="margin-top: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; font-size: 12px; font-weight: 800; line-height: 16px; color: {{ t.statusInk }}">
+<sc-if value="{{ t.dots }}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 2px; flex-shrink: 0"><sc-for list="{{ t.dots }}" as="d" hint-placeholder-count="3"><span style="width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C7361E; background: {{ d }}"></span></sc-for></span></sc-if>
+<sc-if value="{{ t.hana }}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="-13 -13 26 26" aria-hidden="true" style="flex-shrink: 0"><path d="M0 -9A3.08 3.08 0 0 1 5.79 -6.89A3.08 3.08 0 0 1 8.86 -1.56A3.08 3.08 0 0 1 7.79 4.5A3.08 3.08 0 0 1 3.08 8.46A3.08 3.08 0 0 1 -3.08 8.46A3.08 3.08 0 0 1 -7.79 4.5A3.08 3.08 0 0 1 -8.86 -1.56A3.08 3.08 0 0 1 -5.79 -6.89A3.08 3.08 0 0 1 0 -9Z" fill="#FFFFFF" stroke="#C7361E" stroke-width="2" stroke-linejoin="round"/><circle r="3.2" fill="none" stroke="#C7361E" stroke-width="2"/></svg></sc-if>
+<span lang="ja">{{ t.sja }}</span><sc-if value="{{ t.sen }}" hint-placeholder-val="{{ true }}"><span style="font-weight: 700">· {{ t.sen }}</span></sc-if>
+</span>
+</button>
+</sc-for>
+<button data-yk-tile="weak" onClick="{{ weakTile.tap }}" aria-label="{{ weakTile.aria }}" aria-haspopup="dialog" data-press="1" style="min-height: 112px; min-width: 0; box-sizing: border-box; padding: 10px 12px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left">
+<span style="display: flex; align-items: center; gap: 8px; min-width: 0">
+<svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink: 0; overflow: visible"><g transform="translate(50 54) rotate(-70) scale(.92) translate(-50 -50)"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B" stroke="#1B2440" stroke-width="6"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="61" cy="42" r="6" fill="#1B2440"/><path d="M38 74h24" stroke="#F2B43A" stroke-width="8" stroke-linecap="round"/></g></svg>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
+<span lang="ja" style="font-size: 16px; font-weight: 800; line-height: 22px">苦手</span>
+<span style="font-size: 12px; font-weight: 700; line-height: 16px; color: #5A6382">Weak spots</span>
+</span>
+</span>
+<span lang="ja" style="font-size: 12px; font-weight: 500; line-height: 16px; color: #5A6382">ゲームでの間違い</span>
+<span data-yk-status="weak" style="margin-top: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 5px; font-size: 12px; font-weight: 800; line-height: 16px; color: {{ weakTile.ink }}"><span lang="ja">{{ weakTile.ja }}</span><span style="font-weight: 700">· {{ weakTile.en }}</span></span>
+</button>
+</div>
+</div>
+
+<nav aria-label="Main" inert="{{ under }}" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC; flex-shrink: 0">
+<a href="Main.dc.html" onClick="{{ toMain }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19h9a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15.5"/><circle cx="18" cy="5" r="2.5"/></svg>Path</a>
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" aria-label="{{ nbTab.aria }}" style="position: relative; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook<sc-if value="{{ nbTab.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 50%; top: 1px; margin-left: 3px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; border: 2px solid #FFFFFF; background: #C7361E; color: #FFFFFF; font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; white-space: nowrap">{{ nbTab.n }}</span></sc-if></a>
+<a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Mock exam</a>
+<a href="Readiness.dc.html" onClick="{{ toReadiness }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Readiness</a>
+<a href="Games.dc.html" onClick="{{ toGames }}" aria-current="page" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2F4FD0; font-size: 11px; font-weight: 800"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 8 4 8 9 0 5-3.5 9-8 9s-8-4-8-9c0-5 3-9 8-9z"/><ellipse cx="12" cy="10.5" rx="5" ry="4"/></svg>Games</a>
+</nav>
+
+<sc-if value="{{ ss.on }}" hint-placeholder-val="{{ false }}">
+<div ref="{{ sheetRef }}" data-yk-over="start" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
+<button aria-label="Close" data-k="close" onClick="{{ closeSheet }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
+<div role="dialog" aria-modal="true" aria-label="{{ ss.aria }}" data-yk-sheet="start" style="padding: 10px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
+<div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 800; line-height: 24px"><span lang="ja">{{ ss.ja }}</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">{{ ss.en }}</span></h2>
+<div style="font-size: 12px; font-weight: 700; line-height: 17px; color: #5A6382"><span lang="ja">{{ ss.skillJa }}</span> · {{ ss.skillEn }}</div>
+</div>
+<sc-for list="{{ ss.top }}" as="row" hint-placeholder-count="1">
+<div role="group" aria-label="{{ row.en }}" style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; font-weight: 800; line-height: 16px; color: #5A6382"><span lang="ja">{{ row.ja }}</span> · {{ row.en }}</div>
+<div style="display: grid; grid-template-columns: {{ row.cols }}; gap: 8px">
+<sc-for list="{{ row.chips }}" as="c" hint-placeholder-count="3"><button data-yk-chip="{{ c.key }}" aria-pressed="{{ c.on }}" disabled="{{ c.off }}" aria-label="{{ c.aria }}" onClick="{{ c.tap }}" style="height: 44px; min-width: 0; box-sizing: border-box; padding: 0 4px; border-radius: 12px; border: {{ c.border }}; background: {{ c.bg }}; color: {{ c.color }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><span lang="{{ c.lang }}" style="font-size: {{ c.size }}; font-weight: 800; line-height: 18px; white-space: nowrap">{{ c.ja }}</span><sc-if value="{{ c.en }}" hint-placeholder-val="{{ true }}"><span style="font-size: 11px; font-weight: 700; line-height: 13px; white-space: nowrap">{{ c.en }}</span></sc-if></button></sc-for>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ ss.stepper }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px solid #F4F5F9; border-bottom: 2px solid #F4F5F9">
+<button aria-label="Previous set" data-yk-step="prev" disabled="{{ ss.cur.first }}" onClick="{{ ss.prev }}" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; padding: 0; border-radius: 14px; border: {{ ss.cur.prevBorder }}; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ ss.cur.prevInk }}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<div aria-live="polite" data-yk-set="{{ ss.cur.id }}" style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center">
+<div lang="ja" style="font-size: 15px; font-weight: 800; line-height: 20px; overflow-wrap: anywhere">{{ ss.cur.ja }}</div>
+<div style="font-size: 12px; font-weight: 700; line-height: 16px; color: #5A6382; overflow-wrap: anywhere">{{ ss.cur.en }} <span style="white-space: nowrap">· {{ ss.cur.pos }}</span></div>
+<sc-if value="{{ ss.cur.open }}" hint-placeholder-val="{{ true }}"><div role="img" aria-label="{{ ss.cur.aria }}" style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; line-height: 16px; color: #C7361E"><span style="display: flex; gap: 3px"><sc-for list="{{ ss.cur.dots }}" as="d" hint-placeholder-count="3"><span style="width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C7361E; background: {{ d }}"></span></sc-for></span><span lang="ja">{{ ss.cur.best }}</span></div></sc-if>
+<sc-if value="{{ !ss.cur.open }}" hint-placeholder-val="{{ false }}"><div data-yk-need="{{ ss.cur.id }}" style="display: flex; align-items: flex-start; justify-content: center; gap: 4px; font-size: 12px; font-weight: 800; line-height: 16px; color: #5A6382"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span style="min-width: 0"><span lang="ja">{{ ss.cur.needJa }}</span> <span style="font-weight: 700">· {{ ss.cur.needEn }}</span></span></div></sc-if>
+</div>
+<button aria-label="Next set" data-yk-step="next" disabled="{{ ss.cur.last }}" onClick="{{ ss.next }}" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; padding: 0; border-radius: 14px; border: {{ ss.cur.nextBorder }}; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ ss.cur.nextInk }}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+</sc-if>
+<sc-for list="{{ ss.bottom }}" as="row" hint-placeholder-count="1">
+<div role="group" aria-label="{{ row.en }}" style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; font-weight: 800; line-height: 16px; color: #5A6382"><span lang="ja">{{ row.ja }}</span> · {{ row.en }}</div>
+<div style="display: grid; grid-template-columns: {{ row.cols }}; gap: 8px">
+<sc-for list="{{ row.chips }}" as="c" hint-placeholder-count="3"><button data-yk-chip="{{ c.key }}" aria-pressed="{{ c.on }}" disabled="{{ c.off }}" aria-label="{{ c.aria }}" onClick="{{ c.tap }}" style="height: 44px; min-width: 0; box-sizing: border-box; padding: 0 4px; border-radius: 12px; border: {{ c.border }}; background: {{ c.bg }}; color: {{ c.color }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><span lang="{{ c.lang }}" style="font-size: {{ c.size }}; font-weight: 800; line-height: 18px; white-space: nowrap">{{ c.ja }}</span><sc-if value="{{ c.en }}" hint-placeholder-val="{{ true }}"><span style="font-size: 11px; font-weight: 700; line-height: 13px; white-space: nowrap">{{ c.en }}</span></sc-if></button></sc-for>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ ss.can }}" hint-placeholder-val="{{ true }}"><a href="Round.dc.html" onClick="{{ ss.start }}" data-k="go" data-press="1" aria-label="{{ ss.goAria }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px"><span lang="ja" style="font-size: 17px; font-weight: 800">はじめる</span><span style="font-size: 14px; font-weight: 700">Start</span></a></sc-if>
+<sc-if value="{{ !ss.can }}" hint-placeholder-val="{{ false }}"><button data-k="go" disabled aria-label="{{ ss.whyAria }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; padding: 0 12px; border-radius: 16px; background: #F4F5F9; border: 2px dashed #C9D0E3; color: #5A6382; display: flex; align-items: center; justify-content: center; gap: 10px"><span lang="ja" style="flex-shrink: 0; font-size: 17px; font-weight: 800">はじめる</span><span style="min-width: 0; font-size: 13px; font-weight: 700; line-height: 17px; text-align: left"><sc-for list="{{ ss.why }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></span></button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ st.on }}" hint-placeholder-val="{{ false }}">
+<div ref="{{ sheetRef }}" data-yk-over="settings" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
+<button aria-label="Close" data-k="close" onClick="{{ closeSheet }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
+<div role="dialog" aria-modal="true" aria-label="Game settings" data-yk-sheet="settings" style="padding: 10px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
+<div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 800; line-height: 24px"><span lang="ja">設定</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">Game settings</span></h2>
+<div style="font-size: 12px; font-weight: 500; line-height: 17px; color: #5A6382">For every game. Each change is kept at once.</div>
+</div>
+<sc-for list="{{ st.rows }}" as="row" hint-placeholder-count="4">
+<div role="group" aria-label="{{ row.en }}" style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 12px; font-weight: 800; line-height: 16px; color: #5A6382"><span lang="ja">{{ row.ja }}</span> · {{ row.en }}</div>
+<div style="display: grid; grid-template-columns: {{ row.cols }}; gap: 8px">
+<sc-for list="{{ row.chips }}" as="c" hint-placeholder-count="3"><button data-yk-chip="{{ c.key }}" aria-pressed="{{ c.on }}" disabled="{{ c.off }}" aria-label="{{ c.aria }}" onClick="{{ c.tap }}" style="height: 44px; min-width: 0; box-sizing: border-box; padding: 0 4px; border-radius: 12px; border: {{ c.border }}; background: {{ c.bg }}; color: {{ c.color }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><span lang="{{ c.lang }}" style="font-size: {{ c.size }}; font-weight: 800; line-height: 18px; white-space: nowrap">{{ c.ja }}</span><sc-if value="{{ c.en }}" hint-placeholder-val="{{ true }}"><span style="font-size: 11px; font-weight: 700; line-height: 13px; white-space: nowrap">{{ c.en }}</span></sc-if></button></sc-for>
+</div>
+<sc-if value="{{ row.note }}" hint-placeholder-val="{{ false }}"><div data-yk-note="{{ row.key }}" style="font-size: 12px; font-weight: 500; line-height: 16px; color: #5A6382"><sc-for list="{{ row.note }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div></sc-if>
+</div>
+</sc-for>
+<button data-k="close" data-press="1" onClick="{{ closeSheet }}" style="height: 54px; flex-shrink: 0; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 16px"><span lang="ja">とじる</span>　Close</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ ws.on }}" hint-placeholder-val="{{ false }}">
+<div ref="{{ sheetRef }}" data-yk-over="weak" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
+<button aria-label="Close" data-k="close" onClick="{{ closeSheet }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
+<div role="dialog" aria-modal="true" aria-label="Weak spots" data-yk-sheet="weak" style="padding: 10px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px; animation: yk-up 240ms ease-out">
+<div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 tabindex="-1" data-yk-focus="1" style="margin: 0; font-size: 18px; font-weight: 800; line-height: 24px; outline: none"><span lang="ja">苦手</span> <span style="font-size: 13px; font-weight: 700; color: #5A6382">Weak spots</span></h2>
+<div style="font-size: 12px; font-weight: 500; line-height: 17px; color: #5A6382">What you missed in your rounds. Get one right first time, three times in a row, and it leaves the list.</div>
+</div>
+<sc-for list="{{ ws.rows }}" as="w" hint-placeholder-count="3">
+<div data-yk-weak="{{ w.id }}" style="display: flex; align-items: center; gap: 10px; min-height: 56px; box-sizing: border-box; padding: 6px 6px 6px 12px; border-radius: 14px; background: #F4F5F9">
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column">
+<div style="line-height: 20px"><span lang="ja" style="font-size: 15px; font-weight: 800">{{ w.ja }}</span> <span style="font-size: 12px; font-weight: 700; color: #5A6382">{{ w.en }}</span></div>
+<div data-yk-count="{{ w.id }}" style="font-size: 12px; font-weight: 800; line-height: 16px; color: {{ w.ink }}"><sc-for list="{{ w.count }}" as="r" hint-placeholder-count="1"><span lang="{{ r.lang }}">{{ r.t }}</span></sc-for></div>
+</div>
+<button data-yk-practise="{{ w.id }}" disabled="{{ w.off }}" aria-label="{{ w.aria }}" onClick="{{ w.tap }}" style="height: 44px; flex-shrink: 0; box-sizing: border-box; padding: 0 12px; border-radius: 12px; border: {{ w.border }}; background: {{ w.bg }}; color: {{ w.color }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><span lang="ja" style="font-size: 13px; font-weight: 800; line-height: 17px; white-space: nowrap">苦手を練習</span><span style="font-size: 11px; font-weight: 700; line-height: 13px">Practise</span></button>
+</div>
+</sc-for>
+<sc-if value="{{ ws.none }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 12px; border-radius: 14px; background: #F4F5F9; font-size: 13px; font-weight: 700; line-height: 18px; color: #5A6382">{{ ws.none }}</div></sc-if>
+<a href="Notebook.dc.html" onClick="{{ ws.toNotebook }}" data-yk-notebook="1" style="min-height: 48px; box-sizing: border-box; padding: 6px 12px; border-radius: 14px; border: 2px solid #DDE1EC; color: #1B2440; display: flex; align-items: center; gap: 8px"><span style="flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 700; line-height: 18px"><span lang="ja" style="font-weight: 800">ノートは別です</span> · Your notebook keeps its own mistakes</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M9 5l7 7-7 7"/></svg></a>
+<button data-k="close" onClick="{{ closeSheet }}" style="height: 48px; flex-shrink: 0; border: 0; border-radius: 14px; background: transparent; color: #1B2440; font-weight: 800; font-size: 15px"><span lang="ja">とじる</span>　Close</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
+/* The games' hub, あそぶ (SPEC 4.2), behind the fifth tab. It knows no game's rules: it asks the engine
+   (window.ykGames, yk-games.js) what each registered game can deal for the learner today and shows it.
+   - The top card, 今日の一局: ykGames.pick() (the warm-up of the kanji met a day or so ago, else the game with the most
+     weak spots, else a spaced mix of the open games in turn), the same pick Today's ひと息 opens. はじめる calls
+     ykGames.play(props, pick, 'Games'), which keeps the request as games.now and opens Round.
+   - One tile per game in hub order (ykGames.list()): a game not built yet says 準備中 · Coming soon; one that can deal
+     no round at the length set shows the smallest need of its sets (あと4語で開きます · 4 more words to meet); an open
+     one the rings of the set played last, or the count of its sets with a はなまる and the best of its mix (never a
+     best of 0). An open tile opens the start sheet: the stage (karuta), the mode (おまかせ / セット / 苦手, 苦手 only
+     with 3 weak spots or more), the set (a stepper; a set the engine cannot deal at the length set shows its need line
+     instead of its rings), the length (each chip saying how many the round would hold, with "of" its length under a
+     smaller count, off where it would hold none) and はじめる. Open means dealt: the engine's sets() and deal() (C3 K2).
+   - ⚙ opens the settings sheet (effects, length, hints, wait for me, with a note under the two that need one), each
+     change written at once (ykGames.write); the 苦手 tile opens the weak sheet: each game's weak spots, each counted
+     once (ykGames.weakKeys), 苦手を練習, and the notebook, which keeps its own. Each sheet is modal for a keyboard:
+     focus goes into it (the weak sheet's on its heading), Tab stays in it, Escape closes it and focus goes back to
+     what opened it (K7).
+   - A note leads to Today while the plan's open day is not done, is not after today and the exam is still ahead (a
+     nudge, never a block); an earlier day than today is called so.
+   With no plan the games run on the earlier levels alone; on a canvas board alone the sample plan is shown, and the
+   settings are kept on the board (there is no save). Games read the plan and never write it: the hub writes only
+   app.games (settings, and games.now through play). In test mode (html.yk-test) window.ykHub.state() says what the
+   hub shows and what its start sheet would ask for. */
+const GAMES = ['daruma', 'hanko', 'ishi', 'karuta', 'kai'];
+const LENS = [5, 8, 12];
+const MIN_WEAK = 3;
+/* a game whose module gives no icon: the daruma outline of the tab */
+const ICON = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 8 4 8 9 0 5-3.5 9-8 9s-8-4-8-9c0-5 3-9 8-9z"/><ellipse cx="12" cy="10.5" rx="5" ry="4"/></svg>';
+/* a chip's look: chosen, off (disabled) or neither (the Shell menu's level chips) */
+const chipLook = (on, off) => ({ border: on ? '2px solid #1B2440' : off ? '2px dashed #DDE1EC' : '2px solid #DDE1EC', bg: on ? '#2F4FD0' : '#FFFFFF', color: on ? '#FFFFFF' : off ? '#9AA1B5' : '#1B2440' });
+const cols = (n) => 'repeat(' + n + ', minmax(0, 1fr))';
+const safe = (fn, dflt) => { try { const v = fn(); return v == null ? dflt : v; } catch (e) { console.error('[yaoki] Games', e); return dflt; } };
+const dots = (n) => [0, 1, 2].map((k) => (k < n ? '#C7361E' : '#FFFFFF'));
+/* a line with Japanese in English (or English in Japanese), in runs that carry their language (K3, a11y-6), as
+   WeekTest's runs() */
+const JA_RUN = /([\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+)/;
+const runs = (text) => String(text || '').split(JA_RUN).filter((t) => t).map((t) => ({ t, lang: JA_RUN.test(t) ? 'ja' : null }));
+/* what a sheet's keyboard focus may land on (K7) */
+const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+/* the control that opens each sheet, to give focus back to when it closes */
+const OPENER = { settings: '[data-yk-open="settings"]', weak: '[data-yk-tile="weak"]' };
+
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.gone = false;
+this.memo = null;
+this.deals = {};
+this.icons = {};
+this.iconRefs = {};
+GAMES.forEach((id) => {
+this.iconRefs[id] = (el) => { if (el) { this.icons[id] = el; this.paintIcon(id); } else delete this.icons[id]; };
+});
+/* Yaoki on the top card: a live drawing (yk-yaoki.js), 64 px, idle, looking down at はじめる */
+this.ykRef = (el) => {
+if (el === this.ykHost) return;
+if (this.yk) { this.yk.destroy(); this.yk = null; }
+this.ykHost = el || null;
+if (!el || !window.ykYaoki || this.gone) return;
+el.textContent = '';
+this.yk = window.ykYaoki.mount(el, { size: 64, look: 'flat', eyes: this.eyesN || 1, label: this.ykLabel() });
+this.yk.idle(true);
+this.yk.look(0.4, 0.9);
+};
+/* sheet: '' | start | settings | weak; game, stage, mode and set (an index into the stage's sets) are the start
+   sheet's; local: the games' records on a canvas board alone, where there is nothing to save to */
+this.state = { sheet: '', game: '', stage: '', mode: 'mix', set: 0, local: null };
+/* a sheet is modal for a keyboard (K7, p-a11y-3): while it is up the hub behind it is inert; as it opens its first
+   control takes focus (the weak sheet's heading, [data-yk-focus]: it is a list to read, and with nothing to practise
+   its first control is the notebook at its foot), Tab stays inside it, Escape closes it, and as it closes focus goes
+   back to what opened it */
+this.over = null;
+this.back = '';
+this.rootRef = (el) => { this.root = el || null; };
+this.sheetRef = (el) => {
+if (el) {
+if (this.over === el) return;
+this.over = el;
+const first = el.querySelector('[role="dialog"] [data-yk-focus]') || el.querySelector('[role="dialog"] ' + FOCUSABLE.split(', ').join(', [role="dialog"] '));
+if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
+return;
+}
+this.over = null;
+const sel = this.back;
+this.back = '';
+if (!sel || this.gone) return;
+/* the opener once the hub behind is live again (inert is lifted in the same render) */
+setTimeout(() => {
+if (this.gone || this.over) return;
+const root = this.root;
+const to = root && root.querySelector(sel);
+if (to && typeof to.focus === 'function') { try { to.focus({ preventScroll: true }); } catch (e) {} }
+}, 0);
+};
+this.onKey = (e) => {
+if (!this.over || this.gone) return;
+if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); this.closeSheet(); return; }
+if (e.key !== 'Tab') return;
+const list = Array.prototype.slice.call(this.over.querySelectorAll(FOCUSABLE)).filter((x) => x.offsetParent !== null || x === document.activeElement);
+if (!list.length) return;
+const at = list.indexOf(document.activeElement);
+/* from the heading (inside the sheet, out of the Tab order) Tab goes on in the page's order; from outside, in */
+if (at < 0) { if (this.over.contains(document.activeElement)) return; e.preventDefault(); list[0].focus(); return; }
+if (e.shiftKey && at === 0) { e.preventDefault(); list[list.length - 1].focus(); }
+else if (!e.shiftKey && at === list.length - 1) { e.preventDefault(); list[0].focus(); }
+};
+}
+componentDidMount() {
+document.addEventListener('keydown', this.onKey, true);
+if (document.documentElement.classList.contains('yk-test')) window.ykHub = { owner: this, state: () => this.testState() };
+}
+componentDidUpdate() {
+GAMES.forEach((id) => this.paintIcon(id));
+if (this.yk && this.yk.state().eyes !== this.eyesN) { this.yk.eyes(this.eyesN); this.yk.label(this.ykLabel()); }
+}
+componentWillUnmount() {
+this.gone = true;
+document.removeEventListener('keydown', this.onKey, true);
+if (this.yk) { this.yk.destroy(); this.yk = null; }
+if (window.ykHub && window.ykHub.owner === this) delete window.ykHub;
+}
+/* a sheet opens: remember what opened it (focus goes back there as it closes, sheetRef) */
+openSheet(sheet, patch, back) {
+this.back = back || OPENER[sheet] || '';
+this.setState(Object.assign({ sheet }, patch || {}));
+}
+closeSheet() { if (this.state.sheet) this.setState({ sheet: '' }); }
+/* a stepper arrow pressed to the first or last set is off now: focus goes to the other arrow, never to the page (K7) */
+keepFocus(was, other) {
+const root = this.root;
+if (!root || this.gone) return;
+const a = root.querySelector('[data-yk-step="' + was + '"]');
+if (a && !a.disabled) return;
+const b = root.querySelector('[data-yk-step="' + other + '"]');
+if (b && !b.disabled && (document.activeElement === a || document.activeElement === document.body || !document.activeElement)) { try { b.focus({ preventScroll: true }); } catch (e) {} }
+}
+ykLabel() { return this.eyesN === 2 ? 'Yaoki, a daruma with both eyes painted' : 'Yaoki, a daruma with one eye painted'; }
+/* a tile's icon: the game's own drawing (def.icon, inline SVG text), else the daruma outline */
+paintIcon(id) {
+const el = this.icons[id];
+const G = window.ykGames;
+if (!el || !G) return;
+const d = G.def(id);
+const svg = d && typeof d.icon === 'string' && /^\s*<svg[\s>]/.test(d.icon) ? d.icon : ICON;
+if (el.__ykIcon === svg) return;
+el.__ykIcon = svg;
+el.innerHTML = svg;
+}
+/* the app as the screens see it; on a canvas board alone, the sample plan. The settings changed on a board alone are
+   kept in this.state.local */
+app() {
+let a = this.props.app;
+if (!a) {
+if (!this.sample) this.sample = { plan: window.ykN1.demo(), mistakes: [], games: null };
+a = this.sample;
+}
+if (!this.state.local) return a;
+if (!this.localApp || this.localApp.base !== a || this.localApp.games !== this.state.local) this.localApp = { base: a, games: this.state.local, app: Object.assign({}, a, { games: this.state.local }) };
+return this.localApp.app;
+}
+/* every change to app.games goes through the engine's one writer (whole, sanitised) */
+write(fn) {
+const G = window.ykGames;
+if (!G) return;
+if (this.props.save) { G.write(this.props, fn); return; }
+const next = fn(JSON.parse(JSON.stringify(G.games(this.app()))));
+this.setState({ local: G.sanitize(next) || next });
+}
+/* what each game can deal today, worked out once for each plan, records, notebook and day (renderVals runs on every
+   tap, and a game's items can be thousands) */
+model(app, t) {
+const key = [app.plan, app.games, app.mistakes, t];
+if (this.memo && this.memo.key.every((k, i) => k === key[i])) return this.memo.val;
+const G = window.ykGames;
+const per = {};
+G.list().forEach((d) => {
+if (!d.ready) { per[d.id] = { def: d, ready: false }; return; }
+const stages = d.stages && d.stages.length ? d.stages : null;
+const ids = stages ? stages.map((s) => s.id) : [''];
+const st = {};
+/* every weak spot the game's weak rounds can take, by key, once: 聞きかるた's ことば and 文 ask the same words, so a
+   missed word is one weak spot, not one in each stage (p-hub-3) */
+const keys = new Set();
+ids.forEach((s) => {
+const sets = safe(() => G.sets(d.id, app, t, s), []);
+const mix = safe(() => G.open(d.id, app, t, s), false);
+const wk = safe(() => G.weakKeys(d.id, app, t, s), []);
+wk.forEach((k) => keys.add(k));
+const weak = wk.length;
+st[s] = { sets, mix, weak, keys: wk, open: mix || sets.some((x) => x.open) };
+});
+per[d.id] = { def: d, ready: true, stages, ids, st, open: ids.some((s) => st[s].open), weak: keys.size };
+});
+const val = { games: G.games(app), per, pick: safe(() => G.pick(app, t), null) };
+this.memo = { key, val };
+this.deals = {};
+return val;
+}
+/* how many items Round would deal for this request now, 0 for none (the engine's own deal, kept until the records
+   change): whether it can start, and what a length chip says (p-hi-4) */
+dealLen(req, app, t) {
+const k = JSON.stringify(req);
+if (!(k in this.deals)) { const d = safe(() => window.ykGames.deal(req.g, req, app, t), null); this.deals[k] = d && d.items ? d.items.length : 0; }
+return this.deals[k];
+}
+canDeal(req, app, t) { return this.dealLen(req, app, t) > 0; }
+/* the sets of a stage at a length other than the settings' (the model holds those at the settings' length) */
+setsAt(p, stage, L, app, t) {
+const G = window.ykGames;
+if (L === G.settings(app).len) return p.st[stage].sets;
+const k = 'sets:' + p.def.id + ':' + stage + ':' + L;
+if (!(k in this.deals)) this.deals[k] = safe(() => G.sets(p.def.id, app, t, stage, L), []);
+return this.deals[k];
+}
+/* the set a start sheet opens on: the one asked for last, else the first open set without its はなまる yet, else the
+   first open one, else the first */
+firstSet(sets, prefer) {
+let i = prefer ? sets.findIndex((s) => s.id === prefer) : -1;
+if (i < 0) i = sets.findIndex((s) => s.open && !s.hana);
+if (i < 0) i = sets.findIndex((s) => s.open);
+return Math.max(0, i);
+}
+/* the mode asked for, if the stage allows it; else the first it allows */
+modeFor(S, want) {
+if (want === 'mix' && S.mix) return 'mix';
+if (want === 'set' && S.sets.length) return 'set';
+if (want === 'weak' && S.weak >= MIN_WEAK) return 'weak';
+return S.mix ? 'mix' : S.sets.some((x) => x.open) ? 'set' : S.weak >= MIN_WEAK ? 'weak' : 'mix';
+}
+openStart(id) {
+const m = this.memo && this.memo.val;
+const p = m && m.per[id];
+if (!p || !p.ready) return;
+const now = m.games.now && m.games.now.g === id ? m.games.now : null;
+let stage = p.ids[0];
+if (p.stages) stage = now && p.ids.indexOf(now.stage) >= 0 ? now.stage : p.ids.find((s) => p.st[s].open) || p.ids[0];
+const S = p.st[stage];
+const same = now && now.stage === (p.stages ? stage : '');
+const set = this.firstSet(S.sets, same && now.mode === 'set' ? now.set : '');
+/* it opens as this game was asked for last (a set, or the mix), so a learner working through the sets lands on theirs */
+this.openSheet('start', { game: id, stage, mode: this.modeFor(S, same && now.mode === 'set' ? 'set' : 'mix'), set }, '[data-yk-tile="' + id + '"]');
+}
+/* the start sheet's request, as はじめる sends it (s: the sheet's stage, mode and set as shown) */
+request(p, s, len) {
+const S = p.st[s.stage] || p.st[p.ids[0]];
+const set = S.sets[Math.min(s.set, S.sets.length - 1)];
+return { g: p.def.id, mode: s.mode, set: s.mode === 'set' && set ? set.id : '', day: '', stage: p.stages ? s.stage : '', len };
+}
+testState() {
+const s = this.state;
+const m = this.memo && this.memo.val;
+return { sheet: s.sheet, game: s.game, req: s.sheet === 'start' ? this.lastReq || null : null, can: s.sheet === 'start' ? !!this.lastCan : false, size: s.sheet === 'start' ? this.lastSize || 0 : 0, chips: s.sheet === 'start' ? this.lastChips || [] : [], pick: m ? m.pick : null, tiles: this.lastTiles || [], weak: this.lastWeak || null, eyes: this.eyesN || 1 };
+}
+renderVals() {
+const G = window.ykGames;
+const N = window.ykN1;
+const app = this.app();
+const s = this.state;
+const t = G ? G.today() : N.today();
+const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
+const close = () => this.closeSheet();
+const m = G ? this.model(app, t) : { games: { settings: { sfx: 'quiet', len: 8, hints: 'stuck', wait: false }, rings: {}, bests: {}, now: null, eyes: null }, per: {}, pick: null };
+const games = m.games;
+const settings = games.settings;
+const plan = app.plan;
+this.eyesN = games.eyes && plan && games.eyes.exam === plan.exam ? 2 : 1;
+
+/* the note: the open day first, while it is not done, is not after today and the exam is still ahead (p-hub-4: on the
+   exam day and after it, a review day weeks back is no one's "today"); an earlier day is called so */
+let spread = { on: false, kind: '', ja: '', en: '', aria: '' };
+if (plan && Array.isArray(plan.days) && plan.days.length) {
+const x = plan.days[N.openDay(plan)];
+const ahead = !plan.exam || N.diff(t, plan.exam) > 0;
+if (x && !N.done(x) && x.d <= t && ahead) {
+spread = x.d < t
+? { on: true, kind: 'past', ja: '前の見開きがまだです', en: 'An earlier day first', aria: "An earlier day's spread is not done yet: open it first" }
+: { on: true, kind: 'today', ja: '今日の見開きがまだです', en: "Today's spread first", aria: "Today's spread is not done yet: open it first" };
+}
+}
+spread.go = nav('Today');
+
+/* the top card: the engine's pick */
+const ready = G ? G.list().filter((d) => d.ready) : [];
+const pk = m.pick;
+const pd = pk && G ? G.def(pk.g) : null;
+const len = settings.len;
+let top;
+if (pk && pd) {
+const name = pk.mode === 'day' && G.dayName ? G.dayName(app, pk.day) : null;
+const what = pk.mode === 'day' ? (name && name.en ? 't' + name.en.slice(1) : 'the warm-up') : pk.mode === 'weak' ? 'your weak spots' : pk.mode === 'set' ? 'a set' : pk.early ? 'the earlier levels' : 'a spaced mix';
+top = {
+on: true, game: pd.ja, mode: (pk.why && pk.why.ja) || 'おまかせ', why: runs((pk.why && pk.why.en) || ''),
+len: len >= 12 ? 'about two minutes' : 'about a minute',
+aria: 'Start ' + pd.en + ', ' + what,
+start: (e) => { if (this.props.go && G.play(this.props, pk, 'Games') && e) e.preventDefault(); },
+};
+} else if (!ready.length) {
+top = { on: false, game: 'ゲームは準備中です', mode: '', why: runs('The games are on their way. Each one trains a part of the exam on what you have met in your lessons.') };
+} else {
+top = { on: false, game: 'まだ遊べません', mode: '', why: runs('Not enough met yet. The games open as you meet their kanji, words and grammar in your lessons.') };
+}
+
+/* a need's place among a closed game's sets: a count first, the smallest first; a reason with no count after */
+const needRank = (x) => (x.need && x.need.n > 0 ? x.need.n : 1e6);
+/* the tiles */
+const tiles = (G ? G.list() : []).map((d) => {
+const p = m.per[d.id];
+const skillEn = d.skill ? d.skill.en : '';
+const base = { id: d.id, ja: d.ja, en: d.en, skill: d.skill ? d.skill.ja : '', iconRef: this.iconRefs[d.id] || null, dots: null, hana: false, lock: false, sen: '', tap: null };
+if (!p || !p.ready) {
+return Object.assign(base, { off: true, popup: null, press: null, border: '2px dashed #C9D0E3', shadow: 'none', ink: '#5A6382', statusInk: '#5A6382', sja: '準備中', sen: 'Coming soon', aria: d.en + ', ' + skillEn + ': coming soon', state: 'soon' });
+}
+if (!p.open) {
+const need = p.st[p.ids[0]].sets.filter((x) => x.need).sort((a, b) => needRank(a) - needRank(b))[0];
+const ne = need ? need.need.en : 'Not open yet';
+return Object.assign(base, { off: true, popup: null, press: null, lock: true, border: '2px dashed #C9D0E3', shadow: 'none', ink: '#1B2440', statusInk: '#5A6382', sja: need ? need.need.ja : 'まだ', sen: ne, aria: d.en + ', ' + skillEn + ': not open yet, ' + ne, state: 'need', need: need ? need.need.n : 0 });
+}
+/* open: the set played last with its rings, else the sets with a はなまる and the best of the mix */
+let last = null;
+const now = games.now && games.now.g === d.id && games.now.mode === 'set' ? games.now : null;
+if (now) {
+const sid = p.stages && p.ids.indexOf(now.stage) >= 0 ? now.stage : p.ids[0];
+const x = p.st[sid].sets.find((y) => y.id === now.set);
+if (x && x.rings) last = x;
+}
+if (!last) {
+let newest = '';
+p.ids.forEach((sid) => p.st[sid].sets.forEach((x) => {
+if (!x.rings) return;
+const ds = (games.rings[G.key(d.id, sid, x.id)] || []).slice().sort();
+const at = ds[ds.length - 1] || '';
+if (!last || at > newest) { last = x; newest = at; }
+}));
+}
+const hanaN = p.ids.reduce((n, sid) => n + p.st[sid].sets.filter((x) => x.hana).length, 0);
+/* a best of 0 right first time is no best to show (p-hub-8) */
+const bs = (p.stages && games.now && games.now.g === d.id ? [games.now.stage] : []).concat(p.ids).map((sid) => games.bests[G.key(d.id, sid, 'mix')]).filter((b) => b && b[0] > 0)[0];
+let sja = '';
+let aria = '';
+let dotsOf = null;
+let hana = false;
+if (last) {
+dotsOf = dots(last.rings);
+sja = last.ja;
+aria = last.en + ', ' + last.rings + ' of 3 rings';
+} else if (hanaN || bs) {
+hana = hanaN > 0;
+sja = [hanaN ? String(hanaN) : '', bs ? 'ベスト ' + bs[0] + '/' + bs[1] : ''].filter(Boolean).join(' · ');
+aria = [hanaN ? hanaN + (hanaN === 1 ? ' set' : ' sets') + ' with a hanamaru' : '', bs ? 'best ' + bs[0] + ' of ' + bs[1] : ''].filter(Boolean).join(', ');
+}
+return Object.assign(base, { off: false, popup: 'dialog', press: '1', border: '2px solid #1B2440', shadow: '0 3px 0 #1B2440', ink: '#1B2440', statusInk: '#C7361E', dots: dotsOf, hana, sja, aria: d.en + ', ' + skillEn + (aria ? ': ' + aria : '') + '. Opens its start sheet', state: 'open', tap: () => this.openStart(d.id) });
+});
+this.lastTiles = tiles.map((x) => ({ id: x.id, state: x.state, off: x.off, status: [x.sja, x.sen].filter(Boolean).join(' · '), need: x.need || 0 }));
+
+/* the 苦手 tile and its sheet: each ready game's weak spots, each counted once however many stages ask it (p-hub-3);
+   練習する only when some game can deal a weak round, three in one stage (p-dk-12) */
+const readyPer = ready.map((d) => m.per[d.id]).filter((p) => p && p.ready);
+const weakAll = readyPer.reduce((n, p) => n + p.weak, 0);
+const canPractise = readyPer.some((p) => p.ids.some((sid) => p.st[sid].weak >= MIN_WEAK));
+const weakTile = {
+ja: weakAll ? weakAll + (canPractise ? ' · 練習する' : '') : 'まだなし', en: weakAll ? (canPractise ? 'Practise' : 'practise from 3') : 'None yet', ink: weakAll && canPractise ? '#2F4FD0' : '#5A6382',
+aria: 'Weak spots: ' + (weakAll ? weakAll + ' from your rounds' + (canPractise ? '' : '; you can practise them once one game has 3') : 'none yet') + '. Opens the list',
+tap: () => this.openSheet('weak'),
+};
+const wsRows = readyPer.map((p) => {
+const best = p.ids.slice().sort((a, b) => p.st[b].weak - p.st[a].weak)[0];
+const bestN = p.st[best].weak;
+const off = bestN < MIN_WEAK;
+const look = chipLook(false, off);
+const stageOf = (sid) => (p.stages || []).find((x) => x.id === sid) || { ja: '', en: '' };
+/* a game with stages: which stage 苦手を練習 deals; while none can, each stage's count, stages that ask the same
+   items (ことば and 文) counted together, so the parts add up to the whole */
+let parts = '';
+if (p.stages && p.weak) {
+if (!off) parts = ' · Practise deals ' + stageOf(best).ja;
+else {
+const groups = [];
+p.ids.filter((sid) => p.st[sid].weak).forEach((sid) => {
+const sig = p.st[sid].keys.slice().sort().join(',');
+const g = groups.find((x) => x.sig === sig);
+if (g) g.names.push(stageOf(sid).ja); else groups.push({ sig, names: [stageOf(sid).ja], n: p.st[sid].weak });
+});
+if (groups.length > 1) parts = ' (' + groups.map((g) => g.names.join('・') + ' ' + g.n).join(' · ') + ')';
+}
+}
+const text = p.weak ? p.weak + (p.weak === 1 ? ' weak spot' : ' weak spots') + parts + (off ? ' · practise from 3' : '') : 'None yet';
+return {
+id: p.def.id, ja: p.def.ja, en: p.def.en, off, border: off ? look.border : '2px solid #1B2440', bg: look.bg, color: look.color, ink: p.weak ? '#C7361E' : '#5A6382',
+count: runs(text), text,
+aria: off ? 'Practise ' + p.def.en + ': 3 weak spots ' + (p.stages ? 'of one stage ' : '') + 'are needed' : 'Practise ' + bestN + ' weak spots of ' + p.def.en + (p.stages ? ', ' + stageOf(best).en.toLowerCase() : ''),
+tap: () => { if (!off && this.props.go) G.play(this.props, { g: p.def.id, mode: 'weak', stage: p.stages ? best : '' }, 'Games'); },
+};
+});
+this.lastWeak = { tile: [weakTile.ja, weakTile.en].join(' · '), can: canPractise, rows: wsRows.map((w) => ({ id: w.id, count: w.text, off: w.off })) };
+const ws = { on: s.sheet === 'weak', rows: wsRows, none: readyPer.length ? '' : 'No game is ready yet, so there is nothing to practise.', toNotebook: nav('Notebook') };
+
+/* the start sheet */
+let ss = { on: false };
+this.lastReq = null;
+this.lastCan = false;
+this.lastSize = 0;
+this.lastChips = [];
+const p = s.sheet === 'start' && m.per[s.game] && m.per[s.game].ready ? m.per[s.game] : null;
+if (p) {
+const d = p.def;
+const stage = p.stages && p.ids.indexOf(s.stage) >= 0 ? s.stage : p.ids[0];
+const S = p.st[stage];
+const mode = this.modeFor(S, s.mode);
+const req = this.request(p, Object.assign({}, s, { stage, mode }), len);
+const k = Math.min(s.set, S.sets.length - 1);
+const set = S.sets[k] || null;
+/* the round はじめる would start, and its length: a set shown open, a weak round of 3 or more, the mix, each only when
+   the engine deals it (C3 K2: a set, a tile or a chip shown open can be played) */
+const sizeAt = (L) => {
+if (mode === 'weak' && S.weak < MIN_WEAK) return 0;
+if (mode === 'set') {
+if (!set) return 0;
+/* the set as the engine has it at the length set; at another, a set closed for want of items (its count, its
+   gate) is closed at every length, else the deal says (as sets() would at that length) */
+if (L === len) return set.open ? set.size : 0;
+if (set.need && (set.need.kind === 'more' || set.need.kind === 'gate')) return 0;
+}
+return this.dealLen(Object.assign({}, req, { len: L }), app, t);
+};
+const size = sizeAt(len);
+const can = size > 0;
+const chip = (key, ja, en, on, off, tap, extra) => Object.assign({ key, ja, en, on, off, tap: off ? null : tap, lang: 'ja', size: '14px', aria: null }, chipLook(on, off), extra || {});
+const rowsTop = [];
+if (p.stages) {
+rowsTop.push({ ja: 'ステージ', en: 'Stage', cols: cols(p.stages.length), chips: p.stages.map((x) => chip('stage-' + x.id, x.ja, x.en, x.id === stage, false, () => {
+const S2 = p.st[x.id];
+this.setState({ stage: x.id, mode: this.modeFor(S2, mode), set: this.firstSet(S2.sets, '') });
+})) });
+}
+rowsTop.push({ ja: 'モード', en: 'Mode', cols: cols(3), chips: [
+chip('mode-mix', 'おまかせ', 'Mix', mode === 'mix', !S.mix, () => this.setState({ mode: 'mix' }), { aria: 'Mix: a spaced mix of what you have met' }),
+chip('mode-set', 'セット', 'Set', mode === 'set', !S.sets.length, () => this.setState({ mode: 'set' }), { aria: 'Set: one set, in turn' }),
+chip('mode-weak', '苦手 ' + S.weak, 'Weak', mode === 'weak', S.weak < MIN_WEAK, () => this.setState({ mode: 'weak' }), { aria: 'Weak spots: ' + S.weak + (S.weak < MIN_WEAK ? ', 3 are needed' : '') }),
+] });
+const scale = (L) => Math.max(1, Math.round(d.lenScale ? d.lenScale(L) : L));
+/* why nothing is dealt at a length: the set's own need there, else the mode's */
+const offWhy = (L) => {
+if (mode === 'weak') return '3 weak spots are needed';
+if (mode === 'set') { const x = L === len ? set : this.setsAt(p, stage, L, app, t)[k]; return x && x.need ? x.need.en : 'not open yet'; }
+return 'not enough met yet';
+};
+/* each length chip says how many the round holds at that length for what is chosen (6 where a unit holds six
+   sentences, not 8, and its name says both: "6 a round (8 where there are enough)"; a 飛び石 unit never holds more);
+   a length that would deal nothing, where another would, is off, with why in its name (p-hi-4).
+   What deals at no length at all (a set still to open: its need line says why) leaves the chips as they are, the
+   length for every game */
+const sizes = LENS.map((L) => sizeAt(L));
+const any = sizes.some((n) => n > 0);
+const lenChips = LENS.map((L, i) => {
+const n = sizes[i];
+const full = scale(L);
+const aria = !any ? full + ' a round' : n ? n + ' a round' + (n < full ? ' (' + full + ' where there are enough)' : '') : full + ' a round: ' + offWhy(L);
+/* a count under its length says so in a second line ("4" over "of 8"), so chips that all hold 4 are still 5, 8 and 12 */
+return chip('len-' + L, String(n || full), n && n < full ? 'of ' + full : '', len === L, any && !n, () => this.write((g) => { g.settings.len = L; return g; }), { lang: null, size: '17px', aria });
+});
+const rowsBottom = [{ ja: '長さ', en: 'Length', cols: cols(3), chips: lenChips }];
+let cur = null;
+if (mode === 'set' && set) {
+const first = k <= 0;
+const lastSet = k >= S.sets.length - 1;
+const sb = set.best && set.best.c > 0 ? set.best : null;
+cur = {
+id: set.id, ja: set.ja, en: set.en, open: set.open, pos: (k + 1) + ' of ' + S.sets.length, first, last: lastSet,
+prevBorder: first ? '2px dashed #DDE1EC' : '2px solid #1B2440', prevInk: first ? '#9AA1B5' : '#1B2440',
+nextBorder: lastSet ? '2px dashed #DDE1EC' : '2px solid #1B2440', nextInk: lastSet ? '#9AA1B5' : '#1B2440',
+dots: dots(set.rings),
+best: (set.hana ? 'はなまる！' : 'はなまるまで あと' + (3 - set.rings)) + (sb ? ' · ベスト ' + sb.c + '/' + sb.n : ''),
+aria: set.rings + ' of 3 rings' + (set.hana ? ', a hanamaru' : '') + (sb ? ', best ' + sb.c + ' of ' + sb.n : ''),
+needJa: set.need ? set.need.ja : '', needEn: set.need ? set.need.en : '',
+};
+}
+const why = mode === 'weak' ? 'Needs 3 weak spots' : mode === 'set' && set && !set.open ? 'Not open yet' : 'Not enough met yet';
+const whyAria = 'Start: ' + (mode === 'set' && set && !set.open && set.need ? 'not open yet, ' + set.need.en : why.toLowerCase());
+const modeEn = mode === 'weak' ? 'your weak spots' : mode === 'set' && set ? 'the set ' + set.en : 'a spaced mix';
+ss = {
+on: true, ja: d.ja, en: d.en, skillJa: d.skill ? d.skill.ja : '', skillEn: d.skill ? d.skill.en : '', aria: d.en + ': start a round',
+top: rowsTop, bottom: rowsBottom, stepper: !!cur, cur: cur || {},
+prev: () => this.setState({ set: Math.max(0, k - 1) }, () => this.keepFocus('prev', 'next')),
+next: () => this.setState({ set: Math.min(S.sets.length - 1, k + 1) }, () => this.keepFocus('next', 'prev')),
+can, why: runs(why), whyAria,
+goAria: 'Start ' + d.en + ', ' + modeEn + ', ' + size + ' a round',
+start: (e) => { if (can && this.props.go && G.play(this.props, req, 'Games') && e) e.preventDefault(); },
+};
+this.lastReq = req;
+this.lastCan = !!can;
+this.lastSize = size;
+this.lastChips = lenChips.map((c) => ({ key: c.key, label: c.ja, sub: c.en || '', on: !!c.on, off: !!c.off, aria: c.aria }));
+}
+
+/* the settings sheet: o = [value, ja, en, a number chip, its name for a screen reader]; note: what a row does where
+   its name alone does not say (p-ka-13) */
+const setRow = (key, ja, en, opts, note) => ({ key, ja, en, note: note ? runs(note) : null, cols: cols(opts.length), chips: opts.map((o) => Object.assign({ key: key + '-' + String(o[0]), ja: o[1], en: o[2], on: settings[key] === o[0], off: false, lang: o[3] ? null : 'ja', size: o[3] ? '17px' : '14px', aria: o[4] || null, tap: () => {
+this.write((g) => { g.settings[key] = o[0]; return g; });
+if (key === 'sfx' && G) G.sound.use(o[0]);
+} }, chipLook(settings[key] === o[0], false))) });
+const st = { on: s.sheet === 'settings', rows: [
+setRow('sfx', '効果音', 'Effects', [['quiet', 'しずか', 'Quiet'], ['all', 'ぜんぶ', 'All'], ['off', 'なし', 'Off']], 'しずか Quiet plays every effect but the key clicks and swishes.'),
+setRow('len', '長さ', 'Length', LENS.map((L) => [L, String(L), '', true, L + ' a round'])),
+setRow('hints', 'ヒント', 'Hints', [['stuck', '困ったら', 'When stuck'], ['never', 'なし', 'Never']]),
+setRow('wait', '読み上げを待つ', 'Wait for me (karuta)', [[false, 'オフ', 'Off'], [true, 'オン', 'On']], 'On: each read waits until you tap play, so VoiceOver never talks over it.'),
+] };
+
+/* the Notebook tab's badge: the mistakes due today, counted as the Notebook screen counts them */
+const due = (Array.isArray(app.mistakes) ? app.mistakes : []).filter((x) => {
+if (!x || typeof x.src !== 'string' || x.cleared || !N.item(x.src)) return false;
+try { return N.due(x); } catch (e) { return true; }
+}).length;
+return {
+under: !!s.sheet,
+spread,
+top,
+ykRef: this.ykRef,
+rootRef: this.rootRef,
+sheetRef: this.sheetRef,
+tiles,
+weakTile,
+openSettings: () => this.openSheet('settings'),
+closeSheet: close,
+ss, st, ws,
+nbTab: { on: due > 0, n: due > 99 ? '99+' : String(due), aria: due ? 'Notebook, ' + due + ' due' : 'Notebook' },
+toMain: nav('Main'),
+toNotebook: nav('Notebook'),
+toMock: nav('Mock'),
+toReadiness: nav('Readiness'),
+toGames: nav('Games'),
+};
+}
+}
+</script>
+</body>
+</html>

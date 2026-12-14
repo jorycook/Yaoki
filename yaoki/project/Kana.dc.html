@@ -18,7 +18,7 @@ body{margin:0}
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:#2F4FD0;text-decoration:none}a:hover{color:#1B2440}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-@keyframes yk-pop{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes yk-kana-pop{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
@@ -253,7 +253,7 @@ rSize: many === 1 ? '26px' : many <= 3 ? '18px' : '15px',
 w: many === 1 ? 'auto' : 'calc((100% - ' + 8 * (Math.min(many, 5) - 1) + 'px) / ' + Math.min(many, 5) + ')',
 border: lit ? '2.5px solid #F2B43A' : '2px solid transparent',
 bg: lit ? '#FFF4D6' : many === 1 ? 'transparent' : '#F4F5F9',
-anim: lit ? 'yk-pop 360ms ease-out' : 'none',
+anim: lit ? 'yk-kana-pop 360ms ease-out' : 'none',
 /* a kana with no sound of its own (a small っ, the long mark ー) plays the card's first word, where it is heard */
 play: () => { if (k[2]) this.say(k[2], who); else if (card.words[0]) this.say(card.words[0].clip, 'w' + ci + ':0'); },
 };

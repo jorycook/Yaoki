@@ -16,7 +16,8 @@ const TESTNAME = process.env.YK_TESTDIR || 'dist-test';
 const TESTDIR = path.join(APPDIR, TESTNAME);
 // saved progress is kept under the folder the app is served from
 const KEY = 'yaoki.v1:/';
-const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening'];
+// the N1 app also has the games' hub, a round and the second eye
+const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening'].concat(LV.LEVEL === 'N1' ? ['Games', 'Round', 'Eyes'] : []);
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) { fails += 1; console.log('  FAIL: ' + msg); } };
 const note = (msg) => console.log(msg);
@@ -111,6 +112,40 @@ const placed = (page) => page.evaluate(() => {
     await click(page, 'nav a:has-text("Notebook")', 600);
     ok((await text(page)).includes(LV.drillLine) && (await text(page)).includes(LV.drillWrong), 'the saved mistake should be in the notebook after reopening');
     await page.screenshot({ path: path.join(out, 'app-notebook-restored.png') });
+
+    // ---------- 1b. the N1 app's games' records (app.games, SPEC 2.2): written whole at a settings change, back after
+    // reopening, and read back through the games' own checks (ykGames.sanitize) ----------
+    if (LV.LEVEL === 'N1') {
+      const pressed = (key) => page.locator('[data-yk-chip="' + key + '"]').first().getAttribute('aria-pressed');
+      await click(page, 'nav a:has-text("Games")', 700);
+      await click(page, '[data-yk-open="settings"]', 400);
+      await click(page, '[data-yk-chip="len-12"]', 300);
+      await click(page, '[data-yk-chip="hints-never"]', 300);
+      const g1 = (await saved(page)).games;
+      ok(g1 && g1.v === 1 && g1.settings && g1.settings.len === 12 && g1.settings.hints === 'never' && g1.settings.sfx === 'quiet' && g1.settings.wait === false, 'games: a settings change should be saved at once, got ' + JSON.stringify(g1));
+      await page.reload();
+      await ready(page);
+      await click(page, 'nav a:has-text("Games")', 700);
+      await click(page, '[data-yk-open="settings"]', 400);
+      ok((await pressed('len-12')) === 'true' && (await pressed('hints-never')) === 'true' && (await pressed('len-8')) === 'false', 'games: after reopening, the settings should be as they were saved');
+      ok(JSON.stringify((await saved(page)).games) === JSON.stringify(g1), 'games: reopening should keep the record as it was saved, got ' + JSON.stringify((await saved(page)).games));
+      /* a save with a key the app does not know, values outside their sets, a request for a game there is not, a bad date,
+         a cursor of no game and a second eye with no date: each is dropped or set back to its default on load, the rest kept */
+      await page.evaluate((k) => {
+        const s = JSON.parse(localStorage.getItem(k));
+        s.games = { v: 1, settings: { sfx: 'loud', len: 7, hints: 'never', wait: true }, now: { g: 'chess', mode: 'mix', set: '', day: '', stage: '', len: 8, from: 'Games' }, plays: 12, last: 'yesterday', cur: { 'daruma.k3': 37, 'chess.k1': 2 }, junk: { a: 1 }, eyes: { two: 'soon', exam: '2027-07-04' } };
+        localStorage.setItem(k, JSON.stringify(s));
+      }, KEY);
+      await page.reload();
+      await ready(page);
+      await click(page, 'nav a:has-text("Games")', 700);
+      const g2 = (await saved(page)).games;
+      ok(g2 && !('junk' in g2) && g2.settings.sfx === 'quiet' && g2.settings.len === 8 && g2.settings.hints === 'never' && g2.settings.wait === true && g2.now === null && g2.plays === 12 && g2.last === '' && JSON.stringify(g2.cur) === '{"daruma.k3":37}' && g2.eyes === null, 'games: a save should be read back through the games\' checks, got ' + JSON.stringify(g2));
+      await click(page, '[data-yk-open="settings"]', 400);
+      ok((await pressed('sfx-quiet')) === 'true' && (await pressed('len-8')) === 'true' && (await pressed('hints-never')) === 'true' && (await pressed('wait-true')) === 'true', 'games: the hub should show the settings as checked on load');
+      await page.screenshot({ path: path.join(out, 'app-games-settings-restored.png') });
+      await click(page, '[data-yk-sheet="settings"] button[data-k="close"]', 300);
+    }
 
     // ---------- 2. the menu ----------
     await click(page, 'nav a:has-text("Path")', 600);

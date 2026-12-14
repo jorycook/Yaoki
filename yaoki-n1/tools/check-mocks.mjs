@@ -17,6 +17,11 @@ const BLANK = '（　　）';
 const visible = (s) => String(s).replace(/《[^》]*》/g, '').replace(/[【】]/g, '').split(BLANK).join('').replace(/[＿★]{4}/g, '');
 const len = (s) => [...visible(s)].length;
 const count = (s, sub) => String(s).split(sub).length - 1;
+/* furigana that read only part of their kanji (check-content.mjs): the reading in 《》 stands for the whole run of kanji
+   before it, so it has at least as many kana as the run has kanji, and more when the run is three kanji or longer */
+const shortFurigana = (s) => [...String(s).matchAll(/([一-鿿々〆ヶ]+)《([^》]*)》/g)]
+  .filter((f) => { const k = [...f[1]].length, r = [...f[2]].length; return r < k || (k >= 3 && r <= k); })
+  .map((f) => f[0]);
 
 /* the real paper, by section: each question type's kind, area, 問題 number and rubric (MOCKS.md, "The shape of a mock") */
 const R_READ = '文章を読み、質問にいちばん合う答えを一つ選んでください。';
@@ -87,6 +92,7 @@ function check(file) {
     if (/[《》]/.test(v)) {
       if (!o.furi) bad(`${label}: no furigana 《》 here: only in a listening script line`);
       else if (/[《》]/.test(v.replace(/[一-鿿々〆ヶ]《[ぁ-ゖァ-ヺー]+》/g, ''))) bad(`${label}: 《》 must hold a reading in kana, straight after kanji`);
+      else for (const f of shortFurigana(v)) bad(`${label}: ${f}: the reading must cover the whole run of kanji before 《》`);
     }
     if (o.ja && (v.match(/[（(][ 　]*[）)]/g) || []).some((b) => b !== BLANK)) bad(`${label}: write the blank as （　　）, two full-width spaces in full-width brackets`);
     if (o.ja && /[,.!?()]/.test(visible(v).replace(/[0-9]+[.,][0-9]+/g, ''))) bad(`${label}: use Japanese punctuation (、。！？（）)`);

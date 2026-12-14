@@ -11,6 +11,7 @@
  *   match(points, c, i, o)  whether a drawn stroke (a list of {x, y} in the box) is stroke i of c: { ok, backwards }.
  *                           The pad uses it; it is exposed for the checks.
  *   tap(point, c, i)        whether a touch that hardly moved counts as stroke i of c (only a dot can be touched in)
+ *   still()                 whether the phone asks for less motion (see below)
  *
  * A drawn stroke counts as stroke i when it runs close to it, starts and ends near its two ends, goes the same way, has
  * its shape and roughly its length, and does not fit a later stroke better. This follows the stroke matching of Hanzi
@@ -18,7 +19,11 @@
  * are in the 109-unit box and measured against the whole stroke rather than a few points on it.
  *
  * Two switches exist for the automatic checks only, never set by the app: window.__ykWriteFast makes every animation
- * twenty times quicker, and window.__ykWriteAuto has a pad write itself out at once, so a sweep can pass the writing. */
+ * twenty times quicker, and window.__ykWriteAuto has a pad write itself out at once, so a sweep can pass the writing.
+ *
+ * Less motion (the phone's prefers-reduced-motion setting, a11y-12): the stroke order does not play by itself when a
+ * kanji opens (it still plays when asked, from the panel's 書き順 button), and a stroke that goes in, or a hint, is drawn
+ * at once instead of drawing itself from its start. */
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -329,6 +334,10 @@
     return s;
   }
   function speed() { return window.__ykWriteFast ? 0.05 : 1; }
+  /* the phone asks for less motion */
+  function still() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
   /* a value moving from a to b over ms, eased; step(v) each frame, then done() */
   function tween(ms, step, done) {
     ms *= speed();
@@ -348,10 +357,12 @@
     id = raf(frame);
     return function () { stopped = true; if (id !== null) caf(id); };
   }
-  /* a path drawn from its start to its end. Stopped part-way, it is left drawn in full */
+  /* a path drawn from its start to its end. Stopped part-way, it is left drawn in full; in no time (ms 0), it is there
+     at once */
   function drawIn(el, len, ms, done) {
     var L = len * 1.08 + 2;
     var whole = function () { el.removeAttribute('stroke-dasharray'); el.removeAttribute('stroke-dashoffset'); };
+    if (!(ms > 0)) { whole(); if (done) done(); return function () {}; }
     el.setAttribute('stroke-dasharray', L + ' ' + L);
     el.setAttribute('stroke-dashoffset', L);
     var stop = tween(ms, function (v) { el.setAttribute('stroke-dashoffset', (L * (1 - v)).toFixed(2)); }, function () {
@@ -512,7 +523,8 @@
       this.later(30, function () { self.autoWrite(); });
       return this;
     }
-    if (o.played && o.mode !== 'show' && pre === 0) this.play();
+    /* with less motion asked for, the stroke order waits for the learner to play it */
+    if (o.played && o.mode !== 'show' && pre === 0 && !still()) this.play();
     return this;
   };
   Pad.prototype.label = function () {
@@ -584,7 +596,7 @@
     if (!s) return;
     clear(this.gHint);
     var el = inkPath(s.d, INK, WIDTH, this.gDone);
-    this.stops.push(drawIn(el, s.len, helped ? 420 : 180));
+    this.stops.push(drawIn(el, s.len, still() ? 0 : helped ? 420 : 180));
     if (helped) this.helped++;
     this.i = i + 1;
     this.strokeMisses = 0;
@@ -611,7 +623,7 @@
     var el = inkPath(s.d, HINT, WIDTH + 1.4, this.gHint);
     var p = s.pts[0];
     make('circle', { cx: p.x, cy: p.y, r: 2.8, fill: DOT }, this.gHint);
-    this.stops.push(drawIn(el, s.len, 520 + s.len * 6));
+    this.stops.push(drawIn(el, s.len, still() ? 0 : 520 + s.len * 6));
   };
   /* the stroke order: every stroke drawn in turn with its number, then back to where the writing was */
   Pad.prototype.play = function () {
@@ -726,6 +738,8 @@
     strip: strip,
     match: match,
     tap: tapFits,
+    /* whether the phone asks for less motion (the panel words its first line by it) */
+    still: still,
     /* the points of stroke i of c, every 1.2 box units (the checks draw along them) */
     points: function (c, i) { var s = info(c).strokes[i]; return s ? s.pts.map(function (p) { return { x: p.x, y: p.y }; }) : []; },
     BOX: BOX

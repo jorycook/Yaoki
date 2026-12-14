@@ -22,6 +22,10 @@ a:hover{color:#1B2440}
 rt{font-size:9px;font-weight:400;color:#5A6382}
 @keyframes yk-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes yk-stamp{0%{opacity:0;transform:scale(1.8) rotate(-20deg)}55%{opacity:1;transform:scale(.92) rotate(-9deg)}100%{opacity:1;transform:scale(1) rotate(-9deg)}}
+@keyframes yk-m-pip{0%{scale:.4}60%{scale:1.4}100%{scale:1}}
+@keyframes yk-m-good{0%{scale:1}40%{scale:1.05}100%{scale:1}}
+@keyframes yk-m-shake{0%,100%{translate:0}20%{translate:-6px}40%{translate:5px}60%{translate:-3px}80%{translate:2px}}
+.yk-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
@@ -37,8 +41,11 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="padding: 3px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0; background: {{ it.tagBg }}; color: {{ it.tagInk }}">{{ it.type }}</div>
 <sc-if value="{{ it.review }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="padding: 3px 8px; border-radius: 8px; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0; background: #FFF4D6; color: #1B2440">{{ it.level }}</div></sc-if>
 <div style="flex-grow: 1; min-width: 0; font-size: 12px; font-weight: 700; color: #5A6382; white-space: nowrap">{{ pos }}</div>
-<div role="img" aria-label="{{ pipLabel }}" style="display: flex; gap: 4px; flex-shrink: 0"><sc-for list="{{ pips }}" as="p" hint-placeholder-count="3"><div style="width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: {{ p.border }}; background: {{ p.bg }}"></div></sc-for></div>
+<div role="img" aria-label="{{ pipLabel }}" style="display: flex; gap: 4px; flex-shrink: 0"><sc-for list="{{ pips }}" as="p" hint-placeholder-count="3"><div style="width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: {{ p.border }}; background: {{ p.bg }}; animation: {{ p.anim }}"></div></sc-for></div>
+<sc-if value="{{ !grad }}" hint-placeholder-val="{{ true }}">
 <div style="font-size: 11px; font-weight: 700; color: #5A6382; white-space: nowrap; flex-shrink: 0">in a row</div>
+</sc-if>
+<sc-if value="{{ grad }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="padding: 2px 8px; border-radius: 8px; border: 2px solid #C7361E; color: #C7361E; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0; transform: rotate(-6deg); animation: yk-stamp 450ms ease-out 200ms both">卒業</div></sc-if>
 </div>
 
 <div style="position: relative; margin-top: 10px; flex-grow: 1; min-height: 0; display: flex; flex-direction: column">
@@ -50,6 +57,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <sc-if value="{{ it.isWord }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 10px; padding: 18px 14px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0">
+<div class="yk-sr">A kanji reading question: a screen reader will say the reading.</div>
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 40px; font-weight: 600; line-height: 1.25; border-bottom: 2px solid #1B2440">{{ it.word }}</div>
 <sc-if value="{{ checked }}" hint-placeholder-val="{{ true }}">
 <div style="font-size: 13px; font-weight: 700; color: #5A6382; text-align: center; line-height: 1.45"><span lang="ja" style="color: #1B2440; font-weight: 800">{{ it.reading }}</span>　{{ it.en }}</div>
@@ -64,7 +72,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-if>
 
 <sc-if value="{{ it.isText }}" hint-placeholder-val="{{ true }}">
-<div lang="ja" style="margin-top: 10px; padding: 12px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 19px; font-weight: 600; line-height: 2; flex-shrink: 0"><sc-for list="{{ it.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-radius: 4px; border-bottom: {{ g.line }}; background: {{ g.bg }}; padding: {{ g.pad }}; white-space: {{ g.ws }}">{{ g.t }}</span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" style="white-space: nowrap">（　　）</span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
+<div lang="ja" style="margin-top: 10px; padding: 12px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 19px; font-weight: 600; line-height: 2; flex-shrink: 0"><sc-for list="{{ it.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-radius: 4px; border-bottom: {{ g.line }}; background: {{ g.bg }}; padding: {{ g.pad }}; white-space: {{ g.ws }}"><sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">下線部：</span></sc-if>{{ g.t }}<sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">（下線ここまで）</span></sc-if></span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" lang="en" style="white-space: nowrap">（　　）</span></sc-if><sc-if value="{{ g.slots }}" hint-placeholder-val="{{ false }}"><span style="white-space: nowrap">{{ g.lead }}<sc-for list="{{ g.slots }}" as="b" hint-placeholder-count="4"><sc-if value="{{ b.star }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Star blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if><sc-if value="{{ !b.star }}" hint-placeholder-val="{{ true }}"><span role="img" aria-label="Blank" lang="en" style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if></sc-for>{{ g.tail }}</span></sc-if></sc-for></div>
 </sc-if>
 
 <sc-if value="{{ it.isReading }}" hint-placeholder-val="{{ false }}">
@@ -76,7 +84,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #5A6382; line-height: 1.5; flex-shrink: 0">{{ it.lead }}</div>
 </sc-if>
 <div lang="ja" style="margin-top: 8px; padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.75; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0">
-<sc-for list="{{ it.paras }}" as="p" hint-placeholder-count="2"><div><sc-for list="{{ p.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-radius: 4px; border-bottom: {{ g.line }}; background: {{ g.bg }}; padding: {{ g.pad }}; white-space: {{ g.ws }}">{{ g.t }}</span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" style="white-space: nowrap">（　　）</span></sc-if></sc-for></div></sc-for>
+<sc-for list="{{ it.paras }}" as="p" hint-placeholder-count="2"><div><sc-for list="{{ p.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-radius: 4px; border-bottom: {{ g.line }}; background: {{ g.bg }}; padding: {{ g.pad }}; white-space: {{ g.ws }}"><sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">下線部：</span></sc-if>{{ g.t }}<sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">（下線ここまで）</span></sc-if></span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" lang="en" style="white-space: nowrap">（　　）</span></sc-if></sc-for></div></sc-for>
 </div>
 </sc-if>
 
@@ -84,8 +92,8 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div lang="ja" style="margin-top: 8px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0">
 <sc-for list="{{ it.pair }}" as="x" hint-placeholder-count="2">
 <div style="padding: 9px 14px 10px 12px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; align-items: flex-start; gap: 10px">
-<div role="img" aria-label="{{ x.aria }}" style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B2440; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px">{{ x.tag }}</div>
-<div style="min-width: 0; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 14px; font-weight: 600; line-height: 1.65"><sc-for list="{{ x.segs }}" as="g" hint-placeholder-count="1"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-radius: 4px; border-bottom: {{ g.line }}; background: {{ g.bg }}; padding: {{ g.pad }}; white-space: {{ g.ws }}">{{ g.t }}</span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" style="white-space: nowrap">（　　）</span></sc-if></sc-for></div>
+<div role="img" aria-label="{{ x.aria }}" lang="en" style="width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B2440; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px">{{ x.tag }}</div>
+<div style="min-width: 0; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 14px; font-weight: 600; line-height: 1.65"><sc-for list="{{ x.segs }}" as="g" hint-placeholder-count="1"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="border-radius: 4px; border-bottom: {{ g.line }}; background: {{ g.bg }}; padding: {{ g.pad }}; white-space: {{ g.ws }}"><sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">下線部：</span></sc-if>{{ g.t }}<sc-if value="{{ g.under }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">（下線ここまで）</span></sc-if></span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span role="img" aria-label="Blank" lang="en" style="white-space: nowrap">（　　）</span></sc-if></sc-for></div>
 </div>
 </sc-for>
 </div>
@@ -97,7 +105,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <sc-if value="{{ it.isListen }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 10px; padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; display: flex; align-items: center; gap: 14px; flex-shrink: 0">
-<button aria-label="{{ playLabel }}" onClick="{{ play }}" style="width: 54px; height: 54px; border-radius: 50%; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 150ms; background: {{ playBg }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{ playInk }}" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
+<button aria-label="{{ playLabel }}" onClick="{{ play }}" data-press="1" style="width: 54px; height: 54px; border-radius: 50%; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 150ms; background: {{ playBg }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="{{ playInk }}" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
 <div aria-hidden="true" style="height: 40px; display: flex; align-items: center; justify-content: space-between">
 <sc-for list="{{ bars }}" as="b" hint-placeholder-count="20">
@@ -116,12 +124,21 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ noClip }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45; flex-shrink: 0"><span lang="ja">音声準備中</span>　{{ noClipLine }}</div>
 </sc-if>
+<sc-if value="{{ unheard }}" hint-placeholder-val="{{ false }}">
+<div data-yk-unheard="1" style="margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: #FFF4D6; font-size: 12px; font-weight: 700; line-height: 1.45; flex-shrink: 0"><span lang="ja">音声が出ませんでした</span> · The recording did not play. Tap the play button to try again.</div>
+</sc-if>
+<sc-if value="{{ lost }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 8px; padding: 6px 6px 6px 10px; border-radius: 10px; background: #FDEBE6; display: flex; align-items: center; gap: 8px; flex-shrink: 0">
+<div style="flex-grow: 1; min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.45"><span lang="ja">音声を再生できません</span> · This recording is not on the phone yet. Connect to the internet to hear it.</div>
+<button onClick="{{ retry }}" data-press="1" style="height: 44px; flex-shrink: 0; padding: 0 12px; border-radius: 12px; border: 2px solid #1B2440; background: #FFFFFF; box-shadow: 0 3px 0 #1B2440; font-size: 13px; font-weight: 800; white-space: nowrap"><span lang="ja">再試行</span> Retry</button>
+</div>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ it.isNumbers }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 12px; display: grid; gap: 10px; flex-shrink: 0; grid-template-columns: {{ it.numCols }}">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="3">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" aria-label="{{ o.aria }}" style="height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 21px; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}">{{ o.n }}<sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" aria-label="{{ o.aria }}" data-press="1" style="height: 54px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 21px; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}; transform: {{ o.press }}; animation: {{ o.anim }}">{{ o.n }}<sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
 </sc-for>
 </div>
 </sc-if>
@@ -129,7 +146,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ it.isChoice }}" hint-placeholder-val="{{ true }}">
 <div lang="ja" style="margin-top: 12px; display: grid; flex-shrink: 0; gap: {{ it.optGap }}; grid-template-columns: {{ it.cols }}">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" style="min-width: 0; min-height: {{ it.optH }}; padding: 6px 12px; border-radius: 14px; display: flex; align-items: center; gap: 8px; text-align: left; line-height: 1.4; font-size: {{ it.optSize }}; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}"><span style="font-size: 12px; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span style="flex-grow: 1; min-width: 0">{{ o.label }}</span><sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" role="img" aria-label="Correct answer" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Your answer, wrong" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" aria-disabled="{{ o.off }}" data-press="1" style="min-width: 0; min-height: {{ it.optH }}; padding: 6px 12px; border-radius: 14px; display: flex; align-items: center; gap: 8px; text-align: left; line-height: 1.4; font-size: {{ it.optSize }}; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; color: {{ o.color }}; font-weight: {{ o.weight }}; cursor: {{ o.cursor }}; transform: {{ o.press }}; animation: {{ o.anim }}"><span style="font-size: 12px; flex-shrink: 0; color: {{ o.numColor }}">{{ o.n }}</span><span style="flex-grow: 1; min-width: 0">{{ o.label }}</span><sc-if value="{{ o.right }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B7A6B" stroke-width="3.5" role="img" aria-label="Correct answer" lang="en" style="flex-shrink: 0"><circle cx="12" cy="12" r="8.5"/></svg></sc-if><sc-if value="{{ o.bad }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Your answer, wrong" lang="en" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if></button>
 </sc-for>
 </div>
 </sc-if>
@@ -154,16 +171,16 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ !x.ok }}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C7361E" stroke-width="3.5" stroke-linecap="round" role="img" aria-label="Wrong" style="flex-shrink: 0; margin-top: 3px"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if>
 <div style="min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; line-height: 1.5">
 <div style="font-weight: 800"><span lang="ja">{{ x.n }} {{ x.text }}</span><sc-if value="{{ x.mine }}" hint-placeholder-val="{{ false }}"> <span style="padding: 1px 6px; border-radius: 6px; background: #FDEBE6; font-size: 11px; white-space: nowrap">your pick</span></sc-if></div>
-<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ true }}"><div style="font-weight: 500">{{ x.note }}</div></sc-if>
+<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ true }}"><div style="font-weight: 500"><sc-for list="{{ x.note }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div></sc-if>
 </div>
 </div>
 </sc-for>
 </sc-if>
 <sc-if value="{{ hasWhy }}" hint-placeholder-val="{{ true }}">
-<div style="font-size: 13px; font-weight: 500; line-height: 1.5">{{ why }}</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.5"><sc-for list="{{ why }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div>
 </sc-if>
 <sc-if value="{{ hasWhyNot }}" hint-placeholder-val="{{ false }}">
-<div style="padding: 6px 10px; border-radius: 10px; background: #FDEBE6; font-size: 13px; font-weight: 500; line-height: 1.5"><sc-if value="{{ hasPickLabel }}" hint-placeholder-val="{{ true }}"><strong lang="ja" style="font-weight: 800; margin-right: 8px">{{ pickLabel }}</strong></sc-if>{{ whyNot }}</div>
+<div style="padding: 6px 10px; border-radius: 10px; background: #FDEBE6; font-size: 13px; font-weight: 500; line-height: 1.5"><sc-if value="{{ hasPickLabel }}" hint-placeholder-val="{{ true }}"><strong lang="ja" style="font-weight: 800; margin-right: 8px">{{ pickLabel }}</strong></sc-if><sc-for list="{{ whyNot }}" as="w" hint-placeholder-count="1"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div>
 </sc-if>
 <sc-if value="{{ hasScript }}" hint-placeholder-val="{{ false }}">
 <button onClick="{{ toggleScript }}" aria-expanded="{{ scriptOpen }}" style="align-self: flex-start; height: 44px; margin: -6px 0 -6px; padding: 0; border: 0; background: none; color: #2F4FD0; font-size: 13px; font-weight: 800; white-space: nowrap"><span lang="ja">{{ scriptJa }}</span>　{{ scriptEn }}</button>
@@ -190,7 +207,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 <div style="min-height: 34px; line-height: 17px; font-size: {{ noteSize }}; font-weight: {{ noteWeight }}; color: {{ noteColor }}">{{ trackNote }}</div>
 </div>
-<button disabled="{{ mainOff }}" onClick="{{ main }}" style="margin-top: 8px; height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; background: {{ mk.bg }}; border: {{ mk.border }}; box-shadow: {{ mk.shadow }}; color: {{ mk.color }}; cursor: {{ mk.cursor }}"><span lang="ja">{{ mainJa }}</span>　{{ mainEn }}</button>
+<button disabled="{{ mainOff }}" onClick="{{ main }}" data-press="1" style="margin-top: 8px; height: 54px; flex-shrink: 0; border-radius: 16px; font-weight: 800; font-size: 17px; background: {{ mk.bg }}; border: {{ mk.border }}; box-shadow: {{ mk.shadow }}; color: {{ mk.color }}; cursor: {{ mk.cursor }}"><span lang="ja">{{ mainJa }}</span>　{{ mainEn }}</button>
 </sc-if>
 
 <sc-if value="{{ summary }}" hint-placeholder-val="{{ false }}">
@@ -212,7 +229,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </sc-for>
 </div>
 <div style="flex-grow: 2"></div>
-<a href="Notebook.dc.html" onClick="{{ toNotebook }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">ノートへ</span>　Back to the notebook</a>
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" data-press="1" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">ノートへ</span>　Back to the notebook</a>
 </sc-if>
 
 <sc-if value="{{ none }}" hint-placeholder-val="{{ false }}">
@@ -223,9 +240,10 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="font-size: 14px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ noneLine }}</div>
 </div>
 <div style="flex-grow: 2"></div>
-<a href="Notebook.dc.html" onClick="{{ toNotebook }}" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">ノートへ</span>　Back to the notebook</a>
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" data-press="1" style="height: 54px; flex-shrink: 0; box-sizing: border-box; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">ノートへ</span>　Back to the notebook</a>
 </sc-if>
 
+<div class="yk-sr" role="status" aria-live="polite"><sc-for list="{{ say }}" as="w" hint-placeholder-count="0"><span lang="{{ w.lang }}">{{ w.t }}</span></sc-for></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["answered","question","done"],"default":"answered"},"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"menu":{"editor":null},"$preview":{"width":390,"height":844}}'>
@@ -280,10 +298,20 @@ const ON = { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shado
 /* a saved time (ms) as an ISO date; null when it is not a time */
 const iso = (t) => (Number.isFinite(+t) && +t > 0 ? new Date(+t).toISOString().slice(0, 10) : null);
 const isDate = (d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
-/* the pieces of a question's text: plain, underlined (the word asked about), marked (the answer), a blank */
-const plainSeg = (t) => ({ text: true, t, line: 'none', bg: 'transparent', pad: '0', ws: 'normal' });
-const underSeg = (t) => ({ text: true, t, line: '2px solid #1B2440', bg: 'transparent', pad: '0', ws: t.length > 14 ? 'normal' : 'nowrap' });
-const markSeg = (t) => ({ text: true, t, line: 'none', bg: '#FFE9B0', pad: '0 3px', ws: t.length > 14 ? 'normal' : 'nowrap' });
+/* the pieces of a question's text: plain, underlined (the word asked about: a screen reader is told where the
+   underline starts and ends, a11y-2), marked (the answer), a blank; a ★ question's tiles, once checked, are lined
+   apart without being an underline to read out */
+const plainSeg = (t) => ({ text: true, t, under: false, line: 'none', bg: 'transparent', pad: '0', ws: 'normal' });
+const underSeg = (t) => ({ text: true, t, under: true, line: '2px solid #1B2440', bg: 'transparent', pad: '0', ws: t.length > 14 ? 'normal' : 'nowrap' });
+const tileSeg = (t) => ({ ...underSeg(t), under: false });
+const markSeg = (t) => ({ text: true, t, under: false, line: 'none', bg: '#FFE9B0', pad: '0 3px', ws: t.length > 14 ? 'normal' : 'nowrap' });
+/* an English explanation with Japanese quoted in it, in runs that carry their language (a11y-6) */
+const JA_RUN = /([\u3000-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]+)/;
+const runs = (text) => String(text || '').split(JA_RUN).filter((t) => t).map((t) => ({ t, lang: JA_RUN.test(t) ? 'ja' : undefined }));
+/* the answer's feedback (design-3, the same in every question screen): the chosen option pops when right, shakes
+   when wrong (the right one is shown at once); neither delays a tap */
+const GOOD = 'yk-m-good 240ms ease-out both';
+const SHAKE = 'yk-m-shake 300ms ease-out both';
 const BLANK = { blank: true, text: false };
 const noRuby = (t) => String(t || '').replace(/《[^》]*》/g, '');
 /* marks that cannot start a line, and brackets that cannot end one: they stay with the blanks beside them */
@@ -328,7 +356,7 @@ this.items = this.session();
 this.state = props && props.go ? this.fresh() : this.designed(props && props.view);
 }
 fresh() {
-return { i: 0, pick: null, checked: false, results: [], played: false, playing: false, progress: 0, part: -1, script: false, done: false };
+return { i: 0, pick: null, checked: false, results: [], played: false, playing: false, progress: 0, part: -1, script: false, done: false, lost: false, unheard: false, say: '' };
 }
 /* the designed moments: the first item answered right, a fresh question, or the outcome */
 designed(view) {
@@ -418,8 +446,9 @@ return b && b.item && Array.isArray(b.item.audio) ? b.item.audio : [];
 clipsOf(e) {
 const N = window.ykN1;
 const q = e.q;
-if (Array.isArray(q.clips) && q.clips.length) {
-const said = this.audioOf(e);
+/* the parts of the audio, where the item has them (a lesson's quick item has one clip and no parts: p-ka-9) */
+const said = Array.isArray(q.clips) && q.clips.length ? this.audioOf(e) : [];
+if (said.length) {
 return q.clips.map((key, k) => {
 const a = said[k] || { lines: [] };
 const chars = (a.lines || []).reduce((n, l) => n + N.plain(l[1]).length, 0);
@@ -428,7 +457,7 @@ return { key, part: a.part || '', ms: 600 + 150 * chars };
 }
 const replies = (q.replies || []).slice(0, 3);
 const chars = N.plain(q.ja).length + replies.reduce((a, x) => a + N.plain(x).length + 3, 0);
-return [{ key: q.clip || '', part: '', ms: 150 * chars + 600 + 1000 * replies.length }];
+return [{ key: q.clip || (Array.isArray(q.clips) && q.clips[0]) || '', part: '', ms: 150 * chars + 600 + 1000 * replies.length }];
 }
 /* the due mistakes in the notebook's order: the longest waiting first, then the most recent */
 session() {
@@ -480,7 +509,7 @@ const pre = N.plain(q.pre);
 const post = N.plain(q.post);
 if (!checked) return [pre ? plain(pre) : null, { text: false, slots: [0, 1, 2, 3].map((k) => ({ star: k === q.star })), lead: '', tail: '' }, post ? plain(post) : null].filter(Boolean);
 const tiles = (q.tiles || []).map((t) => N.plain(t));
-return [pre ? plain(pre) : null].concat(tiles.map((t, k) => (k === q.star ? mark(t) : under(t))), [post ? plain(post) : null]).filter(Boolean);
+return [pre ? plain(pre) : null].concat(tiles.map((t, k) => (k === q.star ? mark(t) : tileSeg(t))), [post ? plain(post) : null]).filter(Boolean);
 }
 if (q.type === '読解') {
 return N.segs(q.passage).filter((g) => g.t).map((g) => (g.ruby ? { ruby: true, text: false, t: g.t, r: g.r } : checked && g.mark ? mark(g.t) : plain(g.t)));
@@ -509,7 +538,9 @@ const panel = body.querySelector('[data-rv-panel]');
 if (!panel) return;
 const want = Math.min(panel.offsetTop - 8, panel.offsetTop + panel.offsetHeight + 16 - body.clientHeight);
 if (want > body.scrollTop) {
-if (body.scrollTo) body.scrollTo({ top: want, behavior: 'smooth' });
+/* a glide down to the explanation; a jump under reduced motion (design-14) */
+const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+if (body.scrollTo) body.scrollTo({ top: want, behavior: still ? 'auto' : 'smooth' });
 else body.scrollTop = want;
 }
 } catch (e) { /* nothing to scroll */ }
@@ -522,12 +553,18 @@ const by = {};
 this.state.results.forEach((r, n) => { if (r && this.items[n]) by[this.items[n].m.src] = r.m; });
 return list.map((m) => (m && by[m.src] ? by[m.src] : m));
 }
-/* saved once: at the end, or when the learner leaves part way with some answers given */
+/* saved as each answer is checked (p-day-4: a reload or a phone that puts the app away keeps them), and so again at the
+   end or when the learner leaves part way: each time more answers are given than at the last save */
 store() {
 const res = this.state.results.filter(Boolean);
-if (this.stored || !res.length || !this.props.save || !this.props.app) return;
-this.stored = true;
-this.props.save({ mistakes: this.kept(), rev: { at: Date.now(), right: res.filter((r) => r.right).length, of: res.length } });
+if (!res.length || res.length === this.stored || !this.props.save || !this.props.app) return;
+this.stored = res.length;
+/* dated today as the course has it: with a test's ykdate in force, at noon of that day (engine-13) */
+const N = window.ykN1;
+const now = Date.now();
+const t = N.today();
+const at = N.localDay(now) === t ? now : Date.parse(t + 'T12:00:00');
+this.props.save({ mistakes: this.kept(), rev: { at, right: res.filter((r) => r.right).length, of: res.length } });
 }
 renderVals() {
 const N = window.ykN1;
@@ -542,7 +579,8 @@ if (window.ykSound) window.ykSound.stop();
 this.store();
 toNotebook(e);
 };
-const base = { quit, toNotebook, session: false, summary: false, none: false };
+/* the one polite live region (a11y-4): the verdict, the next question, the replies opening, the outcome */
+const base = { quit, toNotebook, session: false, summary: false, none: false, say: Array.isArray(s.say) ? s.say : runs(s.say) };
 if (!n) {
 return { ...base, none: true, barW: '0%', barLabel: 'Nothing to review', noneLine: 'Nothing in the notebook is due today. Mistakes come back after 1, 3 and 7 days.' };
 }
@@ -611,6 +649,9 @@ return {
 n: num,
 label,
 on,
+/* a chosen option sits pressed down until it is checked, as on the other question screens (design-16) */
+press: !checked && !locked && on ? 'translateY(3px)' : 'none',
+anim: checked && on ? (num === q.answer ? GOOD : SHAKE) : 'none',
 /* not disabled buttons: the marked answers must stay clear */
 off: locked || checked,
 cursor: locked || checked ? 'default' : 'pointer',
@@ -647,13 +688,28 @@ const snd = window.ykSound;
 const clips = isListen ? this.clipsOf(e) : [];
 /* a recording exists for a clip: the sound files name it */
 const recorded = (c) => !!(snd && c.key && snd.ms(c.key) > 0);
+/* a clip that could not be had while the phone is offline (CONTRACTS 6): no silent stand-in, but a notice with
+   Retry; the replies stay locked and the attempt does not count. Online, the stand-in timing stays as it was */
+const lostClip = (c) => !!(snd && c && c.key && typeof snd.failed === 'function' && snd.failed(c.key)) && typeof navigator !== 'undefined' && navigator.onLine === false;
+const lose = () => {
+clearInterval(this.timer);
+if (snd) snd.stop();
+this.setState({ playing: false, played: false, progress: 0, part: -1, lost: true, unheard: false, say: [{ t: '音声を再生できません', lang: 'ja' }, { t: ' · Retry', lang: undefined }] });
+};
 const play = () => {
 clearInterval(this.timer);
+if (clips.some(lostClip)) { lose(); return; }
 const has = (c) => !!(snd && c.key && snd.has(c.key));
-/* sound for this play: a clip to play, and an output opened inside this tap */
-let mute = !(snd && clips.some(has) && snd.unlock());
+/* sound for this play: a clip to play, and an output opened inside this tap. unlock() comes first: it replaces an
+   output that could not decode a clip, which has() refuses until then, so one bad clip no longer leaves the screen
+   silent (engine-9) */
+let mute = !(snd && clips.some(recorded) && snd.unlock() && clips.some(has));
 if (!mute) snd.ready(clips.filter(has).map((c) => c.key));
 else if (snd) snd.stop();
+/* p-ka-8: a recording that is there but does not play (it would not decode, or the sound was held back) is said under
+   the player until a play is heard; the stand-in timing stays as it was (CONTRACTS 6) */
+const silent = () => { if (!this.state.unheard && clips.some(recorded)) this.setState({ unheard: true }); };
+const spoke = () => { if (this.state.unheard) this.setState({ unheard: false }); };
 /* each part's length, fixed for this play: its clip's, or its stand-in time */
 const lens = clips.map((c) => (has(c) && snd.ms(c.key)) || c.ms);
 const total = lens.reduce((a, l) => a + l, 0) + GAP * Math.max(0, clips.length - 1);
@@ -665,7 +721,7 @@ let heard = false;
 let rest = 0;
 const finish = () => {
 clearInterval(this.timer);
-this.setState({ playing: false, played: true, progress: 1, part: -1 });
+this.setState({ playing: false, played: true, progress: 1, part: -1, lost: false, say: isGist ? 'Choose 1 to 4 now' : isNumbers ? 'Choose 1, 2 or 3 now' : 'Choose an answer now' });
 };
 const begin = (j) => {
 k = j;
@@ -692,12 +748,14 @@ if (sound) {
 /* with sound it keeps time with the clip itself, which may start a moment after it is asked for */
 const on = snd.on();
 const atMs = snd.at ? snd.at() : gone;
-if (on && atMs > 0) heard = true;
+if (on && atMs > 0 && !heard) { heard = true; spoke(); }
 /* the sound stopped after it had started (a call, the app put aside): stop waiting, it can be played again */
 if (heard && (!on || atMs < 0)) { snd.stop(); finish(); return; }
+/* its file could not be had, and the phone is offline: say so rather than go on in silence */
+if (!heard && lostClip(c)) { lose(); return; }
 /* it never started: a browser can hold the audio back even after a tap. Stop waiting after a second, or after
-   a few seconds where sound has come out before, and go on without sound */
-if (!heard && (!snd.has(c.key) || gone > (snd.worked && snd.worked() ? 4000 : 1200))) { sound = false; mute = true; snd.stop(); }
+   a few seconds where sound has come out before, and go on without sound, saying so (p-ka-8) */
+if (!heard && (!snd.has(c.key) || gone > (snd.worked && snd.worked() ? 4000 : 1200))) { sound = false; mute = true; snd.stop(); silent(); }
 else done = Math.max(0, atMs) / snd.ms(c.key);
 /* the clip has come to its end by itself */
 if (sound && snd.over && snd.over() >= 0) done = 1;
@@ -708,17 +766,23 @@ rest = Date.now() + GAP;
 }
 this.setState({ progress: Math.min(1, (before + Math.min(1, done) * len) / total) });
 };
-this.setState({ playing: true, progress: 0, part: 0 });
+this.setState({ playing: true, progress: 0, part: 0, lost: false });
+if (mute) silent();
 begin(0);
 this.timer = setInterval(tick, 80);
 };
+/* Retry: the clips that failed are tried afresh, inside the tap */
+const retry = () => {
+if (snd && typeof snd.retry === 'function') clips.forEach((c) => { if (c.key && typeof snd.failed === 'function' && snd.failed(c.key)) snd.retry(c.key); });
+play();
+};
 /* said once the play button is tapped: the sound files load in the background, so before then a clip may not be named yet */
-const noClip = isListen && (s.playing || s.played) && clips.some((c) => !recorded(c));
+const noClip = isListen && !s.lost && (s.playing || s.played) && clips.some((c) => !recorded(c));
 /* the script of a mock question's talk, shown once checked (a line and its replies show on their own) */
 const script = isListen && layout && layout !== 'quick' ? this.audioOf(e).reduce((all, a) => all.concat(a.lines || []), []).map((l) => ({ who: l[0], segs: N.segs(l[1]).map((g) => ({ t: g.t, r: g.r, ruby: g.ruby, plain: g.plain })) })) : [];
 /* the explanations: why the answer is right, and why the pick was not, where the bank has a note per option */
 const was = (k) => (q.was ? q.was[k - 1] : k);
-/* a kanji word's meaning can end cut short with …; no full stop after it */
+/* a kanji word's meaning can end cut short with …; no full stop after it. Shown in runs of their language (runs) */
 let why = String(q.why || '').replace(/…\.$/, '…');
 let whyNot = '';
 if (ex.whys && pick) {
@@ -739,17 +803,24 @@ const kept = N.reviewed(m, ok);
 if (!ok) kept.wrong = (q.short && q.short[now.pick - 1]) || labels[now.pick - 1] || kept.wrong;
 results[now.i] = { right: ok, pick: now.pick, m: kept };
 this.want = 'panel';
-this.setState({ checked: true, results, playing: false });
+/* the verdict, read out: the right answer's number and the start of its text (a reply by number: its text); the
+   explanation follows in the panel */
+const full = N.plain((isNumbers ? (q.replies || q.options || [])[q.answer - 1] : q.options[q.answer - 1]) || '');
+const rightText = [...full].length > 10 ? [...full].slice(0, 9).join('') + '…' : full;
+this.setState({ checked: true, results, playing: false, say: ok ? [{ t: 'せいかい', lang: 'ja' }, { t: ' Correct', lang: undefined }] : [{ t: 'ちがいます · 正解は ' + q.answer + (rightText ? '. ' + rightText : ''), lang: 'ja' }] });
+/* kept at once (p-day-4) */
+this.store();
 };
 const next = () => {
 clearInterval(this.timer);
 if (window.ykSound) window.ykSound.stop();
 if (isLast) {
 this.store();
-this.setState({ done: true });
+const all = this.state.results.filter(Boolean);
+this.setState({ done: true, say: 'Review done: ' + all.filter((r) => r.right).length + ' of ' + all.length + ' right.' });
 } else {
 this.want = 'top';
-this.setState({ i: this.state.i + 1, pick: null, checked: false, played: false, playing: false, progress: 0, part: -1, script: false });
+this.setState({ i: this.state.i + 1, pick: null, checked: false, played: false, playing: false, progress: 0, part: -1, script: false, lost: false, unheard: false, say: 'Question ' + (this.state.i + 2) + ' of ' + n });
 }
 };
 return {
@@ -801,8 +872,10 @@ last: N.plain(String(m.wrong || '')) || '—',
 pos: (s.i + 1) + ' / ' + n,
 barW: Math.round(((s.i + (checked ? 1 : 0)) / n) * 100) + '%',
 barLabel: 'Item ' + (s.i + 1) + ' of ' + n,
-pips: [0, 1, 2].map((k) => (k < after ? FILL : HOLLOW)),
-pipLabel: Math.min(after, 3) + ' of 3 right in a row',
+/* M12: the pip just filled pops; at the third, 卒業 lands in place of "in a row" */
+pips: [0, 1, 2].map((k) => ({ ...(k < after ? FILL : HOLLOW), anim: checked && correct && k === after - 1 ? 'yk-m-pip 240ms cubic-bezier(.34,1.56,.64,1) both' : 'none' })),
+pipLabel: Math.min(after, 3) + ' of 3 right in a row' + (checked && correct && after === 3 ? ': cleared' : ''),
+grad: checked && correct && after === 3,
 opts,
 checked,
 correct,
@@ -814,16 +887,16 @@ verdictEn: wrong ? 'Not quite' : 'Correct',
 panelEdge: wrong ? '#C7361E' : '#0B7A6B',
 rightN: String(q.answer),
 hasWhy: !!why,
-why,
+why: runs(why),
 hasWhyNot: !!whyNot,
-whyNot,
+whyNot: runs(whyNot),
 /* a reading's note names the option itself */
 hasPickLabel: !isReading && !(bank && (isPassage || isPair)) && !!pick,
 pickLabel: pick ? labels[pick - 1] || '' : '',
 /* the replies, said after the line: a lesson's with a note on each, a mock's as its choices */
 replies: (isNumbers ? (q.replies || q.options || []).slice(0, isGist ? 4 : 3) : []).map((text, k) => {
 const note = (q.notes || [])[k] || '';
-return { n: k + 1, text: N.plain(text), note, hasNote: !!note, ok: k + 1 === q.answer, mine: wrong && pick === k + 1 };
+return { n: k + 1, text: N.plain(text), note: runs(note), hasNote: !!note, ok: k + 1 === q.answer, mine: wrong && pick === k + 1 };
 }),
 hasScript: script.length > 0,
 script,
@@ -837,14 +910,17 @@ hasParts: clips.length > 1,
 parts: clips.map((c, k) => ({ ja: (PART[c.part] || { ja: '音声' }).ja, bg: s.playing && k === s.part ? '#2F4FD0' : '#EEF0F6', ink: s.playing && k === s.part ? '#FFFFFF' : '#5A6382' })),
 partsLabel: 'In turn: ' + clips.map((c) => (PART[c.part] || { en: 'a part' }).en).join(', '),
 noClip,
+unheard: isListen && !!s.unheard && !s.lost,
 noClipLine: clips.every((c) => !recorded(c)) ? 'No recording of this yet: the bar runs for about as long as it would take.' : 'Part of this has no recording yet: the bar runs for about as long as it would take.',
 playBg: s.playing ? '#F2B43A' : '#2F4FD0',
 playInk: s.playing ? '#1B2440' : '#FFFFFF',
 play,
+lost: isListen && !!s.lost,
+retry,
 track,
 trackNote,
 trackLabel: 'Review spacing: 1 day, 3 days, 7 days, cleared. ' + trackNote,
-noteSize: checked ? '13px' : '12px',
+noteSize: '13px',
 noteWeight: checked ? 800 : 700,
 noteColor: checked ? '#1B2440' : '#5A6382',
 mainOff: !checked && (pick === null || locked),

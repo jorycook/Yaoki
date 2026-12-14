@@ -3,12 +3,14 @@
 //        YK_LEVEL=N1 node build.mjs              (the N1 app, from ../yaoki-n1/project, into dist-n1/)
 //
 // What it does:
-//   1. takes the screens the prototype plays (20 for the main app, 18 for N1: see LEVELS), plus the app's own shell and install page (src/*.dc.html),
+//   1. takes the screens the prototype plays (20 for the main app, 21 for N1: see LEVELS), plus the app's own shell and install page (src/*.dc.html),
 //      and turns each into one YK.define(...) call in assets/screens.js (template text + logic class);
-//   2. gathers the small style rules the screens declare into assets/screens.css;
+//   2. gathers the small style rules the screens declare into assets/screens.css (and warns when two screens declare a
+//      @keyframes of the same name that moves differently: they would override each other there);
 //   3. cuts the two typefaces down to the characters used (fonts.py) and draws the icons;
 //   4. copies the runtime, the sound files, the page and the manifest;
-//   5. writes sw.js with the exact list of files, so the whole app is stored on the phone for offline use.
+//   5. writes sw.js with the exact list of files and a hash of each one's content, so the whole app is stored on the
+//      phone for offline use and a new build fetches only the files that changed.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -40,11 +42,17 @@ const LEVELS = {
     unitSound: /^sound-course-(?:n\d|kana)-(?:u\d+|m\d)\.js$/,
     lazy: /^\.\/assets\/sound-course-(?:n\d|kana)-(?:u\d+|m\d)\.js$/ },
   N1: { project: '../yaoki-n1/project', out: 'dist-n1', name: 'Yaoki N1', full: 'Yaoki JLPT N1', tile: '#2F4FD0', about: 'Prototype N1 course, planned to your exam date.', credits: 'Kanji data: KANJIDIC2 and JMdict, by the EDRDG (CC BY-SA 4.0). ',
-    screens: ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Write'],
+    screens: ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Write', 'Games', 'Round', 'Eyes'],
     /* the content bank and the plan that lays it out (tools/build-content.mjs makes n1-content.js), and the list of the spoken clips;
-       strokes.js and yk-write.js are the writing practice (Write, part of Scene): the strokes and the pad */
-    scripts: ['n1-content.js', 'n1.js', 'audio/clips.js', 'strokes.js', 'yk-write.js'],
-    words: ['n1-content.js', 'n1.js', 'audio/clips.js'],
+       strokes.js and yk-write.js are the writing practice (Write, part of Scene): the strokes and the pad.
+       The games (Games, Round, Eyes): sfx.js, Yaoki Typing's effects (tools/sync-sfx.sh copies it); yk-motion.js, yk-yaoki.js and
+       yk-games.js, the motion helper, Yaoki as a live drawing and the engine; then each game's data (made by
+       ../yaoki-n1/tools/make-games.mjs) before its module, the engine before every module */
+    scripts: ['n1-content.js', 'n1.js', 'audio/clips.js', 'strokes.js', 'yk-write.js', 'sfx.js', 'yk-motion.js', 'yk-yaoki.js', 'yk-games.js', 'game-probe.js', 'game-daruma-data.js', 'game-daruma.js', 'game-hanko-data.js', 'game-hanko.js', 'game-ishi-data.js', 'game-ishi.js', 'game-karuta-data.js', 'game-karuta.js', 'game-kai-data.js', 'game-kai.js'],
+    /* never sfx.js, yk-motion.js or a data file: they show no words */
+    words: ['n1-content.js', 'n1.js', 'audio/clips.js', 'yk-yaoki.js', 'yk-games.js', 'game-probe.js', 'game-daruma.js', 'game-hanko.js', 'game-ishi.js', 'game-karuta.js', 'game-kai.js'],
+    /* the games' data files must have been made from this n1-content.js and audio/clips.js (make-games.mjs --stamp) */
+    stamp: ['../yaoki-n1/tools/make-games.mjs', '--stamp'],
     optional: ['audio/clips.js'],
     sounds: ['sound-mock.js'],
     /* the spoken clips kept as files (1,493 of them, about 52 MB): sound.js fetches each when it is played. They are not part
@@ -143,6 +151,8 @@ function parts(file) {
 if (L.prepare) execFileSync('node', [path.join(HERE, L.prepare)], { stdio: 'inherit' });
 /* every kanji the learner is asked to write has its strokes (strokes.js; tools/make-strokes.py makes them) */
 execFileSync('python3', [path.join(HERE, '../tools/make-strokes.py'), '--check'], { stdio: 'inherit' });
+/* the games' data files were made from the bank and clips the app ships (a stale one stops the build: make-games.mjs) */
+if (L.stamp) execFileSync('node', [path.join(HERE, L.stamp[0]), ...L.stamp.slice(1)], { stdio: 'inherit' });
 /* the kanji parts puzzle has the two parts of each kanji it can ask for (kanji-parts.js; tools/make-parts.py makes it) */
 if (LEVEL !== 'N1') execFileSync('python3', [path.join(HERE, '../tools/make-parts.py'), '--check'], { stdio: 'inherit' });
 
@@ -153,10 +163,21 @@ fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
 const rules = new Set();
 const defs = [];
 const textSources = [];
+/* screens.css is one sheet for every screen, so two screens that name a @keyframes alike but move differently would
+   override each other there (the later wins), while each runs as written on the canvas: say so, and build on */
+const keyframes = new Map();
+const sameRule = (r) => r.replace(/\s+/g, '');
 for (const name of [...SCREENS, ...OWN]) {
   const file = path.join(OWN.includes(name) ? SRC : PROJECT, name + '.dc.html');
   const p = parts(file);
   p.rules.forEach((r) => rules.add(r));
+  for (const r of p.rules) {
+    const k = /^@keyframes\s+([\w-]+)\s*\{/.exec(r);
+    if (!k) continue;
+    const had = keyframes.get(k[1]);
+    if (!had) keyframes.set(k[1], { rule: r, file: name });
+    else if (sameRule(had.rule) !== sameRule(r)) console.warn(`WARNING: @keyframes ${k[1]} is declared differently in ${had.file}.dc.html and ${name}.dc.html; screens.css keeps both and the later one wins in the app. Give one of them a name of its own, or copy the other exactly.`);
+  }
   textSources.push(OWN.includes(name) ? ownText(file) : file);
   defs.push(`YK.define(${JSON.stringify(name)}, ${JSON.stringify(p.template)}, function (DCLogic) {\n${p.logic}\n;return (typeof Component !== "undefined" && Component) || undefined;\n});`);
 }
@@ -225,12 +246,16 @@ write('licenses.txt', [
   'The narrator\'s and the man\'s voices (jf_gongitsune, jm_kumo) were built from Koniwa recordings (CC BY 3.0).',
   'Voice list and credits: https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md',
   '',
-  '== Stroke order (KanjiVG, CC BY-SA 3.0) ==',
+  '== ' + (LEVEL === 'N1' ? 'Stroke order and look-alike kanji' : 'Stroke order') + ' (KanjiVG, CC BY-SA 3.0) ==',
   'The strokes of the kanji in the writing practice come from KanjiVG (https://kanjivg.tagaini.net), Copyright (C) 2009-2024',
   'Ulrich Apel and the KanjiVG contributors, used under the Creative Commons Attribution-Share Alike 3.0 licence:',
   'https://creativecommons.org/licenses/by-sa/3.0/. The app keeps the strokes of the kanji it asks for (assets/strokes.js),',
   ...(LEVEL === 'N1' ? ['with their numbers rounded; that data is available under the same licence.']
     : ['with their numbers rounded, and the two parts KanjiVG groups each into, for the kanji puzzle (assets/kanji-parts.js);', 'that data is available under the same licence.']),
+  /* N1 only: yaoki-n1/tools/make-kanji.py groups kanji a learner may take for one another by KanjiVG's components */
+  ...(LEVEL === 'N1' ? ['KanjiVG\'s component data (the part of a kanji that gives its sound) also gave the groups of look-alike kanji',
+    'that some of the wrong readings in the kanji questions are made from; the kanji data in the app (assets/n1-content.js,',
+    'the kanji and review kanji lists) is available under this licence as well.'] : []),
   '',
   '== Stroke matching (adapted from Hanzi Writer, MIT) ==',
   'How a drawn stroke is judged follows Hanzi Writer (https://github.com/chanind/hanzi-writer):',
@@ -261,11 +286,18 @@ for (const f of walk(OUT).sort()) { hash.update(path.relative(OUT, f)); hash.upd
 const digest = hash.digest('hex').slice(0, 10);
 write('assets/build.js', `/* Generated by build.mjs. */\nwindow.__ykBuild = ${JSON.stringify(`${L.name} prototype ${APP_VERSION} · ${day} · ${digest.slice(0, 6)}`)};\n`);
 const files = walk(OUT).map((f) => './' + path.relative(OUT, f).split(path.sep).join('/')).filter((f) => f !== './sw.js').sort();
-/* the sound that is stored when used, not at install (sw.js, and "lazy" in LEVELS); its hash lets a new build keep unchanged files */
+/* each file's hash of its content (the first ten hex digits of its SHA-256): a new build keeps the files that did not
+   change instead of fetching them again, and a first visit keeps the copies the page has just loaded (sw.js) */
+const sum = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.join(OUT, f))).digest('hex').slice(0, 10);
+/* the sound that is stored when used, not at install (sw.js, and "lazy" in LEVELS) */
 const isLazy = (f) => !!L.lazy && L.lazy.test(f);
 const lazy = {};
-files.filter(isLazy).forEach((f) => { lazy[f] = crypto.createHash('sha256').update(fs.readFileSync(path.join(OUT, f))).digest('hex').slice(0, 10); });
-write('sw.js', fill(read(path.join(SRC, 'sw.js')), 'sw.js').replace('__VERSION__', digest).replace('__FILES__', JSON.stringify(['./', ...files.filter((f) => !isLazy(f))], null, 1)).replace('__LAZY__', JSON.stringify(lazy, null, 1)));
+files.filter(isLazy).forEach((f) => { lazy[f] = sum(f); });
+/* the files stored at install; './' is the app's page at its folder's address, index.html */
+const installed = ['./', ...files.filter((f) => !isLazy(f))];
+const sums = {};
+installed.forEach((f) => { sums[f] = sum(f === './' ? './index.html' : f); });
+write('sw.js', fill(read(path.join(SRC, 'sw.js')), 'sw.js').replace('__VERSION__', digest).replace('__FILES__', JSON.stringify(installed, null, 1)).replace('__SUMS__', JSON.stringify(sums, null, 1)).replace('__LAZY__', JSON.stringify(lazy, null, 1)));
 /* GitHub Pages: serve the files as they are */
 write('.nojekyll', '');
 

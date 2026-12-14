@@ -4,7 +4,8 @@
 // each question explained, its two review questions of the earlier levels included, reading and listening answered
 // wrong), every lesson's longer reading and listening of the banks answered wrong, every week test and some mixed
 // reviews question by question, the four mini mocks from their briefing to the last script, every day of the sample
-// plan on Today and every week of the path, and the first two weeks of new plans on Today.
+// plan on Today and every week of the path, the first two weeks of new plans on Today, and a round of each game on
+// days 1, 8 and 18 of the sample plan (games-<id>-<day>), played to its result with its first showing missed.
 // Each state is checked for runtime errors, anything leaving the frame or too small to tap (problems), text cut off
 // by its own box (CUT, a problem too) and content in the bottom 34 px (PAD warnings).
 // Screenshots: out/sw-n1-<job>-<state>.png for the sample jobs, and for any state with a problem.
@@ -31,7 +32,7 @@ const fresh = (open) => { const p = N.demo(); p.days.forEach((x) => { x.p = {}; 
 const DEMO = N.demo();
 const ONLY = process.argv[2] ? new RegExp(process.argv[2]) : null;
 /* the jobs whose every state is kept as a screenshot */
-const KEEP = /^(lesson-u1l1|lesson-u3l4|lesson-u8l6|bank-u1l1|bank-u1l2|bank-u1l6|bank-u8l6|week-6|week-27|week-62|mock-\d|main|goal-|today-(0|4|6|17|20|56)$|today-p60-[01]$)/;
+const KEEP = /^(lesson-u1l1|lesson-u3l4|lesson-u8l6|bank-u1l1|bank-u1l2|bank-u1l6|bank-u8l6|week-6|week-27|week-62|mock-\d|main|goal-|today-(0|4|6|17|20|56)$|today-p60-[01]$|games-)/;
 
 const jobs = [];
 
@@ -237,7 +238,15 @@ DEMO.days.forEach((x, i) => {
         await t.click(n === qs.length - 1 ? 'button:has-text("Finish")' : 'button:has-text("Next")', 200);
       }
       await t.shot('result');
-      t.expect((await t.text()).includes(qs.length + ' mistakes went into your notebook'), 'every wrong answer should be listed');
+      /* every answer wrong, and every one listed; only those on what was taught go to the notebook, and none of this
+         plan's study days is done, so the kanji, words and grammar are not taught yet (N.unmet, p-day-3): the saved
+         line counts the review of the earlier levels and says the rest stay out */
+      const rows = await t.page.locator('#yk-stage svg[aria-label="Wrong"]').count();
+      const unmet = N.unmet(plan);
+      const filed = qs.filter((q) => !unmet(q.src)).length;
+      const out = qs.length - filed;
+      const saved = (filed === 0 ? 'Nothing went into your notebook.' : filed === 1 ? '1 mistake went into your notebook, with its explanation.' : filed + ' mistakes went into your notebook, each with its explanation.') + (out ? ' ' + (out === 1 ? 'The one on what is not taught yet stays out of it.' : 'The ' + out + ' on what is not taught yet stay out of it.') : '');
+      t.expect(rows === qs.length && (await t.text()).includes(saved), `every wrong answer should be listed (${qs.length}, got ${rows}), the saved line "${saved}"`);
     },
   });
 });
@@ -250,7 +259,8 @@ N.mocks.forEach((m) => {
     name: 'mock-' + m.id,
     url: 'TShell.dc.html?screen=Mock&plan=demo&day=17&ykdate=' + TODAY,
     run: async (t) => {
-      if (m.id !== N.mocks[0].id) await t.click(`button[aria-label^="${m.title}"]`);
+      /* the cards are named in English for a screen reader (a11y-6): "Mini mock 2, best after week 4 · …" */
+      if (m.id !== N.mocks[0].id) await t.click(`button[aria-label^="${m.en}, "]`);
       await t.click('a:has-text("Start")');
       await t.shot('briefing');
       await t.click('button:has-text("Start section 1")');
@@ -341,6 +351,105 @@ jobs.push({
   },
 });
 
+/* ---------- a round of each game on days 1, 8 and 18 of the sample plan (SPEC 6 WPT) ----------
+   The sample plan as it stands that day: the days before it done, the day open, today its date (day 18 is the sample
+   plan itself). Each round (おまかせ, at the settings' length) is played to its result, with the motion 20 times quicker:
+   its first showing missed through to the feedback (a karuta お手つき and a first wrong 飛び石 crossing are slips, so the
+   wrong taps go on until the feedback comes), わかった, the rest right, the comeback included. A 聞きかるた round opened by
+   its address waits for a tap before it reads (the page has had no user activation): the board is tapped first, as on
+   a phone the tap on はじめる starts it, and きく if the read still waits. On day 1 karuta and 貝あわせ have nothing met to
+   ask yet and show their empty state (SPEC 4.4), and that state is looked at */
+const GAME_IDS = ['daruma', 'hanko', 'ishi', 'karuta', 'kai'];
+async function playRound(t, id, day) {
+  const page = t.page;
+  const st = () => page.evaluate(() => (window.ykGame ? window.ykGame.state() : null));
+  const phase = async (want, ms = 10000) => {
+    await page.waitForFunction((w) => !!window.ykGame && w.indexOf(window.ykGame.state().phase) >= 0, want, { timeout: ms, polling: 40 });
+    return st();
+  };
+  /* until an option can be tapped (a karuta card wakes once its read has been heard) */
+  const live = () => page.waitForFunction(() => !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 40 });
+  /* until a tap on an option counts: Round takes none in an item's first 350 ms (17.5 ms here), after a slip, after
+     ヒント or つづける, nor as karuta's cards wake (C3 K4); state().ready says when it does */
+  const ready = () => page.waitForFunction(() => !!window.ykGame && window.ykGame.state().ready === true && !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 20 });
+  const choice = (k) => page.locator('[data-k="choice"]').nth(k).click({ timeout: 4000 });
+  /* a right answer (飛び石: the tiles laid in order, then わたる), or a wrong one (the first two tiles swapped; else the
+     first option that can be tapped and is not right) */
+  const act = async (right) => {
+    await ready();
+    const s = await st();
+    if (id === 'ishi') {
+      for (const k of right ? s.right : [s.right[1], s.right[0]].concat(s.right.slice(2))) await choice(k);
+      await page.locator('button[data-k="go"]:not([data-yk-got])').click({ timeout: 4000 });
+      return s;
+    }
+    const k = right ? s.right[0] : await page.evaluate((r) => [...document.querySelectorAll('[data-k="choice"]')].findIndex((b, j) => !b.disabled && r.indexOf(j) < 0), s.right);
+    if (k < 0) throw new Error('no option to tap: ' + JSON.stringify({ right: s.right, options: s.options }));
+    await choice(k);
+    return s;
+  };
+  let s = await phase(['ask', 'empty', 'soon']);
+  /* on day 1 nothing of the course has been met: 聞きかるた and 貝あわせ, which ask only what the lessons teach, show their
+     empty state; the other three deal (the earlier levels' review) */
+  const none = day === 1 && (id === 'karuta' || id === 'kai');
+  if (s.phase !== 'ask' || none) {
+    await t.shot(s.phase);
+    t.expect(none ? s.phase === 'empty' : false, none ? `${id} on day 1: nothing met yet, so its empty state should show, got ${s.phase}` : `${id} on day ${day}: a round should be dealt, got ${s.phase}`);
+    return;
+  }
+  if (id === 'karuta') {
+    await t.click('[data-d="main"]', 300);
+    if (await page.evaluate(() => { const b = document.querySelector('[data-k="play"]'); return !!b && !b.disabled && !document.querySelector('[data-k="choice"]:not([disabled])'); })) await t.click('[data-k="play"]', 300);
+  }
+  t.expect(s.of >= 3 && s.right.length > 0, `${id} on day ${day}: a round of three showings or more, with its answer known, got ` + JSON.stringify({ of: s.of, right: s.right }));
+  await live();
+  await t.shot('ask');
+  let missed = '';
+  let back = false;
+  for (let n = 0; n < 80; n++) {
+    s = await st();
+    if (s.phase === 'result') break;
+    if (s.phase === 'fb') {
+      if (!back) await t.shot('fb');
+      await page.locator('[data-yk-got]:not([disabled])').click({ timeout: 4000 });
+      await phase(['ask', 'end', 'result']);
+      continue;
+    }
+    if (s.phase !== 'ask') { await phase(['ask', 'fb', 'end', 'result']); continue; }
+    if (!missed) {
+      /* wrong until the feedback: at most three taps */
+      missed = s.src;
+      for (let k = 0; k < 3 && s.phase === 'ask'; k++) {
+        await act(false);
+        await page.waitForTimeout(250);
+        s = await st();
+        if (s.phase === 'ask' && k === 0) await t.shot('slip');
+      }
+      t.expect(s.phase === 'fb', `${id} on day ${day}: wrong taps on ${missed} should come to the feedback, got ${s.phase}`);
+      continue;
+    }
+    if (s.src === missed && !back) { back = true; await live(); await t.shot('comeback'); }
+    const before = await act(true);
+    await page.waitForFunction((p) => { const x = window.ykGame.state(); return x.phase !== 'ask' || x.i !== p.i || x.shows !== p.shows || x.src !== p.src; }, before, { timeout: 8000, polling: 40 });
+  }
+  s = await phase(['result']);
+  t.expect(!!s.result && back, `${id} on day ${day}: the round should come to its result, the missed showing back on the way, got ` + JSON.stringify({ result: !!s.result, back }));
+  await t.shot('result');
+}
+[1, 8, 18].forEach((day) => {
+  const plan = N.demo();
+  plan.days.forEach((x, i) => { x.p = i >= day - 1 ? {} : x.t === 1 ? { t: 1 } : x.t === 2 ? { v: 1, r: 1, l: 1 } : { g: 3, k: 1, r: 1, l: 1 }; });
+  plan.open = day - 1;
+  GAME_IDS.forEach((id) => {
+    jobs.push({
+      name: 'games-' + id + '-' + day,
+      url: `TShell.dc.html?screen=Round&ykdate=${plan.days[day - 1].d}&plan=` + enc(plan) + '&games=' + enc({ now: { g: id, mode: 'mix', set: '', day: '', stage: '', len: 0, from: 'Games' } }),
+      fast: true,
+      run: (t) => playRound(t, id, day),
+    });
+  });
+});
+
 (async () => {
   const fontsCss = fs.readFileSync(path.join(site, 'fonts.css'), 'utf8');
   const browser = await chromium.launch();
@@ -349,9 +458,11 @@ jobs.push({
   let shots = 0;
   const todo = jobs.filter((j) => !ONLY || ONLY.test(j.name));
   const runJob = async (job) => {
-    /* write: the writing pads write themselves (window.__ykWriteAuto), as a sweep cannot wait for a finger */
-    const prep = job.clock || job.write ? async (page) => {
+    /* write: the writing pads write themselves (window.__ykWriteAuto), as a sweep cannot wait for a finger; fast: the
+       games' motion runs 20 times quicker (window.__ykGamesFast, as the games' own checks run it) */
+    const prep = job.clock || job.write || job.fast ? async (page) => {
       if (job.write) await page.addInitScript(() => { window.__ykWriteAuto = true; window.__ykWriteFast = true; });
+      if (job.fast) await page.addInitScript(() => { window.__ykGamesFast = 20; });
       if (job.clock) await page.clock.install({ time: new Date(TODAY + 'T10:00:00') });
     } : undefined;
     const { page, logs } = await openBoard(browser, job.url, fontsCss, prep);
@@ -361,7 +472,17 @@ jobs.push({
     const t = {
       page,
       text: async () => ((await page.locator('#yk-stage').textContent()) || '').replace(/\s+/g, ' '),
-      click: async (sel, wait = 300) => { await page.locator(sel).first().click({ timeout: 5000 }); await page.waitForTimeout(wait); },
+      /* a tap that changes the screen guards its place for 350 ms (the Shell's second-tap guard, C3 K4): a next tap near
+         it is stopped, as a double tap's second would be, so after such a tap the next step waits that long, counted
+         from when the tap has landed (the click resolved), not from when it was asked for */
+      click: async (sel, wait = 300) => {
+        const screen = () => page.evaluate(() => (window.ykShell ? window.ykShell.state().screen : ''));
+        const was = await screen();
+        await page.locator(sel).first().click({ timeout: 5000 });
+        const at = Date.now();
+        await page.waitForTimeout(wait);
+        if ((await screen()) !== was) await page.waitForTimeout(Math.max(0, 400 - (Date.now() - at)));
+      },
       pick: async (n, wait = 200) => { await page.locator(`button[aria-pressed] >> nth=${n - 1}`).first().click({ timeout: 5000 }); await page.waitForTimeout(wait); },
       until: (text, ms) => page.waitForFunction((x) => document.body.textContent.includes(x), text, { timeout: ms }),
       tapText: async (text, sel) => {
@@ -383,15 +504,32 @@ jobs.push({
         await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity), null, { timeout: 3000 }).catch(() => {});
         const info = await inspect(page);
         /* text its own box cuts off: a box that hides what overflows it, holding more than it shows. A box that cuts on
-           purpose (a one-line clamp, an ellipsis) or that only frames a bar or a picture is left out */
+           purpose (a one-line clamp, an ellipsis) or that only frames a bar or a picture is left out, and so is text
+           hidden on purpose for a screen reader, as the inspector leaves it out: the .yk-sr class (CONTRACTS 2) or a
+           screen's inline form of it (a box 1 px wide or tall, clipped away), and everything inside it */
         const cut = await page.evaluate(() => {
           const res = [];
-          for (const el of document.querySelectorAll('#yk-stage *')) {
+          const stage = document.querySelector('#yk-stage');
+          const hid = new Map();
+          const hidden = (e) => {
+            if (!e || e === stage) return false;
+            if (hid.has(e)) return hid.get(e);
+            let h = e.classList.contains('yk-sr');
+            if (!h) {
+              const cs = getComputedStyle(e);
+              const b = e.getBoundingClientRect();
+              h = (b.width <= 1 || b.height <= 1) && (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') && (cs.clip !== 'auto' || cs.clipPath !== 'none');
+            }
+            h = h || hidden(e.parentElement);
+            hid.set(e, h);
+            return h;
+          };
+          for (const el of stage.querySelectorAll('*')) {
             const cs = getComputedStyle(el);
             if (cs.overflowX !== 'hidden' && cs.overflowY !== 'hidden') continue;
             if (cs.webkitLineClamp !== 'none' || cs.textOverflow === 'ellipsis' || !el.textContent.trim()) continue;
             const r = el.getBoundingClientRect();
-            if (!r.width || !r.height || r.width >= 389 || el.closest('svg')) continue;
+            if (!r.width || !r.height || r.width >= 389 || el.closest('svg') || hidden(el)) continue;
             /* a list that scrolls one way may hide the other way only */
             if ((cs.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 1) || (cs.overflowX === 'hidden' && el.scrollWidth > el.clientWidth + 1)) res.push(`CUT ${el.tagName.toLowerCase()} "${el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)}" ${el.scrollWidth}x${el.scrollHeight} in ${el.clientWidth}x${el.clientHeight}`);
           }
@@ -407,7 +545,8 @@ jobs.push({
       await job.run(t);
     } catch (e) {
       problems++;
-      lines.push('   STEP FAILED: ' + String(e).split('\n')[0]);
+      /* the step's error and, for a tap or a wait, what it waited for (the first line of Playwright's call log) */
+      lines.push('   STEP FAILED: ' + String(e).split('\n').filter((x) => x.trim() && !/^\s*Call log:/.test(x)).slice(0, 2).join(' ').replace(/\s+/g, ' ').slice(0, 300));
       await page.screenshot({ path: path.join(out, 'sw-n1-' + job.name + '-failed.png') }).catch(() => {});
     }
     const noisy = logs.filter((l) => !/Download the React DevTools/.test(l));
