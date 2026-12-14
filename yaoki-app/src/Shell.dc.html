@@ -360,7 +360,8 @@ this.guard();
 /* #if N1 */
 this.setState({ ...r.state, fx: null, menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false });
 /* #else */
-this.setState({ ...r.state, menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false });
+/* a backup opens as a fresh screen does, without the last move's slide (swap: course.js's C.enter) */
+this.setState({ ...r.state, enter: 'swap', menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false });
 /* #end */
 },
 note: s.note || '',
@@ -375,7 +376,7 @@ this.guard();
 /* the records go; the settings stay (the time setting, the games') */
 this.setState({ screen: 'Goal', started: false, g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [], games: window.ykGames ? window.ykGames.fresh(s.games) : null, fx: null, prefs: s.prefs || { time: 1 }, menu: false, confirm: false, armed: false, note: '', testing: false });
 /* #else */
-this.setState({ ...window.ykCourse.fresh(), menu: false, confirm: false, armed: false, note: '', testing: false });
+this.setState({ ...window.ykCourse.fresh(), enter: 'swap', menu: false, confirm: false, armed: false, note: '', testing: false });
 /* #end */
 },
 /* the same test sound as the mock's sound check; when it cannot play, the note says so. unlock() comes first: it
