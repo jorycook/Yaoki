@@ -2,7 +2,7 @@
  * Every file of the app is stored on the phone when this installs, and served from there afterwards,
  * so the app opens without a connection. A new build has a new version, which replaces the stored copy;
  * the files whose content did not change are carried over from the old copy rather than fetched again. */
-const VERSION = '3f9657a2c9';
+const VERSION = '21943e4c36';
 /* the store is named after the folder this copy of the app lives in: a second copy under the same web
    address (another level, a trial version) keeps its own store and never touches this one */
 const HOME = new URL('./', self.location.href).pathname;
@@ -57,9 +57,9 @@ const FILES = [
 /* the first ten hex digits of each file's SHA-256 ('./' is index.html) */
 const SUMS = {
  "./": "11a1ae64b3",
- "./assets/app.css": "7a6eb30aae",
+ "./assets/app.css": "ff62cd63ef",
  "./assets/audio/clips.js": "c8b070321d",
- "./assets/build.js": "569766c84a",
+ "./assets/build.js": "d25cdc5e90",
  "./assets/fonts.css": "f7588d2fa7",
  "./assets/fonts/klee-one-400.woff2": "558308b705",
  "./assets/fonts/klee-one-600.woff2": "6b91db029a",
@@ -80,8 +80,8 @@ const SUMS = {
  "./assets/n1-content.js": "8fa0ba4914",
  "./assets/n1.js": "104d190eef",
  "./assets/preact.min.js": "25aa00978f",
- "./assets/screens.css": "a1f1d75638",
- "./assets/screens.js": "0379e8f396",
+ "./assets/screens.css": "6049d593b3",
+ "./assets/screens.js": "1fd9ac4373",
  "./assets/sfx.js": "177e0c9b26",
  "./assets/sound-mock.js": "9e386a9a87",
  "./assets/sound.js": "dbb878e508",

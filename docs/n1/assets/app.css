@@ -71,8 +71,9 @@ html.yk-sideways #yk-sideways {
 }
 html.yk-sideways #yk-sideways [lang="ja"] { font-size: 20px; font-weight: 800; }
 
-/* reduced motion: every animation and transition of the stage ends at once in its final state (the games' scripts read the setting themselves) */
-@media (prefers-reduced-motion: reduce) { #yk-stage *, #yk-stage *::before, #yk-stage *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; } }
+/* reduced motion: every animation and transition, of every screen, Yaoki and the games, ends at once in its final state
+   (the games' scripts read the setting themselves) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; } }
 
 /* a move between two tab screens (the Shell sets yk-tab on the stage): the new screen is there at once, so the tab bar
    it draws stays still; going deeper into a lesson keeps the screen's entrance (yk-in) */
