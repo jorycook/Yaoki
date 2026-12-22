@@ -252,7 +252,7 @@ weekLabel: '第' + unit.n + '週 · Week ' + unit.n + ' of ' + C.units().length,
 unitJa: unit.ja,
 unitEn: unit.en,
 slots,
-cardLabel: 'Stamp card: ' + stampedDays + ' of 6 days stamped' + (todayIx >= 0 ? ', day ' + (todayIx + 1) + ' is next' : '') + ', day 7 is the week test',
+cardLabel: 'Stamp card: ' + stampedDays + ' of 6 days stamped' + (cur && cur.kind !== 'test' ? ', day ' + cur.day + ' is next' : '') + (sessions.some((s) => s.kind === 'test' && C.complete(state, s)) ? ', week test done' : cur && cur.kind === 'test' ? ', the week test is next' : ', day 7 is the week test'),
 nodes,
 /* the path runs to the last day stamped; one stamped a moment ago is reached once its stamp lands */
 redDash: TOTAL + ' ' + TOTAL,

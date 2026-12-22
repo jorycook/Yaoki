@@ -84,7 +84,7 @@ button:disabled{cursor:default}
 <sc-if value="{{ withExam }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 13px; font-weight: 800">試験日　Exam date</div>
-<button aria-haspopup="dialog" onClick="{{ openSheet }}" style="height: 68px; padding: 0 16px; border-radius: 16px; border: 2px solid #1B2440; background: #FFFFFF; display: flex; align-items: center; gap: 12px; text-align: left">
+<button aria-haspopup="dialog" aria-label="{{ dateLabel }}" onClick="{{ openSheet }}" style="height: 68px; padding: 0 16px; border-radius: 16px; border: 2px solid #1B2440; background: #FFFFFF; display: flex; align-items: center; gap: 12px; text-align: left">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
 <div lang="ja" style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ date.ja }}</div>
@@ -139,7 +139,7 @@ button:disabled{cursor:default}
 <div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">The JLPT is held on the first Sunday of July and of December; some places hold only one of the two.<sc-if value="{{ someExpected }}" hint-placeholder-val="{{ true }}"> <span lang="ja">予定</span> Expected: the date has not been announced yet.</sc-if></div>
 </div>
 <sc-for list="{{ dates }}" as="d" hint-placeholder-count="3">
-<button aria-pressed="{{ d.on }}" onClick="{{ d.pick }}" style="min-height: 68px; padding: 8px 14px; border-radius: 16px; border: {{ d.border }}; background: {{ d.bg }}; display: flex; align-items: center; gap: 12px; text-align: left">
+<button aria-pressed="{{ d.on }}" aria-label="{{ d.aria }}" onClick="{{ d.pick }}" style="min-height: 68px; padding: 8px 14px; border-radius: 16px; border: {{ d.border }}; background: {{ d.bg }}; display: flex; align-items: center; gap: 12px; text-align: left">
 <div aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B2440; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><sc-if value="{{ d.on }}" hint-placeholder-val="{{ true }}"><div style="width: 10px; height: 10px; border-radius: 50%; background: #2F4FD0"></div></sc-if></div>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
 <div lang="ja" style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ d.ja }}</div>
@@ -171,10 +171,12 @@ const plan = typeof props.menu === 'function' ? app.plan : null;
 /* exam: a date picked by hand; until then it is worked out (best, below), so it follows the level */
 return { re: !!plan, level: app.level || (window.ykCourse && window.ykCourse.level()) || 'N2', pace: plan && [20, 30, 45].indexOf(plan.minutes) >= 0 ? plan.minutes : 30, fit: plan && plan.exam && plan.pace === 'steady' ? 'steady' : 'fit', exam: '', painted: false, sheet: false };
 }
-/* a backup loaded, or Start over, while this screen is up: it begins again from what the app holds now */
+/* a backup loaded, or Start over, while this screen is up: it begins again from what the app holds now. Either puts a new
+   record of what is done in the old one's place, at whatever level */
 componentDidUpdate(prev) {
 const was = (prev && prev.app) || {};
-if (was.level !== (this.props.app || {}).level) this.setState(this.begin(this.props));
+const now = this.props.app || {};
+if (was.level !== now.level || was.done !== now.done) this.setState(this.begin(this.props));
 }
 renderVals() {
 const s = this.state;
@@ -226,7 +228,8 @@ const roomTo = (d) => C.studyDays(startFor(d), d);
    the course done for, else the last of them */
 const best = coming.find((x) => x.date === own) || coming.find((x) => roomTo(x.date) * 2 >= todo) || coming[coming.length - 1];
 const exam = coming.some((x) => x.date === s.exam) ? s.exam : best.date;
-const show = (x) => { const n = C.dateName(x.date); return { ja: n.ja, en: x.announced ? n.en : 'Expected ' + n.en.replace(/^\w+ /, ''), expected: !x.announced, left: 'あと' + C.daysBetween(today, x.date) + '日' }; };
+const days = (n) => n + (n === 1 ? ' day' : ' days');
+const show = (x) => { const n = C.dateName(x.date); return { ja: n.ja, en: x.announced ? n.en : 'Expected ' + n.en.replace(/^\w+ /, ''), expected: !x.announced, left: 'あと' + C.daysBetween(today, x.date) + '日', aria: n.en + (x.announced ? '' : ', expected') + ', ' + days(C.daysBetween(today, x.date)) + ' left' }; };
 const dates = coming.map((x) => {
 const on = x.date === exam;
 return { ...show(x), on, border: on ? '2.5px solid #2F4FD0' : '2px solid #DDE1EC', bg: on ? '#E8ECFB' : '#FFFFFF', pick: () => this.setState({ exam: x.date }) };
@@ -249,16 +252,13 @@ const spare = C.daysBetween(last, exam);
 const inTime = laid.filter((x) => x.date < exam);
 const reach = inTime.length ? inTime[inTime.length - 1].unit : laid.length ? laid[0].unit : units;
 const free = spare - 1;
-const squeezed = todo + ' sessions' + (done ? ' left, in ' : ' in ') + span + (span === 1 ? ' day: ' : ' days: ') + (most > 2 ? 'up to ' + most + ' a day.' : 'some days have two.') + (free === 7 ? ' The last week is kept for mock exams.' : free > 1 ? ' The last ' + free + ' days are kept for mock exams.' : free === 1 ? ' The last day is kept for mock exams.' : '');
+const squeezed = todo + ' sessions' + (span === 1 ? (done ? ' left' : '') + ', all ' + (settings.start === today ? 'today.' : 'tomorrow.') : (done ? ' left, in ' : ' in ') + span + ' days: ' + (most > 2 ? 'up to ' + most + ' a day.' : 'some days have two.')) + (free === 7 ? ' The last week is kept for mock exams.' : free > 1 ? ' The last ' + free + ' days are kept for mock exams.' : free === 1 ? ' The last day is kept for mock exams.' : '');
 const daily = todo === 1 ? 'One session left, then the mock exams, the notebook and the games until the exam.'
 : (done ? 'One session a day for the ' + todo + ' left' : 'Each unit: 6 study days, then a timed week test. One session a day, ' + sessions + ' in all') + ': the last on ' + C.dateName(last).en.replace(/^\w+ | \d+$/g, '') + ', ' + (spare === 1 ? 'the day' : spare + ' days') + ' before the exam.';
 const fits = [
 { key: 'fit', big: '全部入れる', small: 'Fit it all in' },
 { key: 'steady', big: '1日1回', small: 'One a day' },
 ].map((f) => ({ ...f, on: s.fit === f.key, pick: () => this.setState({ fit: f.key }), ...look(s.fit === f.key) }));
-/* the first eye's button gives way to Start, and the sheet's to the button under it: a second tap of a quick double tap
-   must not press what took their place (the Shell's guard) */
-const guard = () => { if (typeof this.props.guard === 'function') this.props.guard(); };
 return {
 first: !s.re,
 re: s.re,
@@ -271,6 +271,7 @@ leaveLabel: cameFrom ? 'Back to ' + (cameFrom === 'KANA' ? 'the kana course' : c
 leave: () => { if (cameFrom) goTo(cameFrom); },
 back: (e) => { const go = this.props.go; if (go) go('Main'); },
 date: show(coming.find((x) => x.date === exam)),
+dateLabel: 'Exam date: ' + show(coming.find((x) => x.date === exam)).aria + '. Change it',
 dates,
 someExpected: coming.some((x) => !x.announced),
 /* the kana course has no exam: it is one session a day, and N5 comes after it */
@@ -297,10 +298,10 @@ darumaLabel: s.painted || s.re ? 'Yaoki, a daruma with one eye painted' : 'Yaoki
 eyes: s.painted || s.re ? 1 : 0,
 goalMood: s.painted ? 'cheer' : 'idle',
 goalBeat: s.painted ? 1 : 0,
-paint: () => { if (window.ykSound) window.ykSound.unlock(); if (window.ykSound && window.ykSound.fx) window.ykSound.fx('stamp'); this.setState({ painted: true }); guard(); },
+paint: () => { if (window.ykSound) window.ykSound.unlock(); if (window.ykSound && window.ykSound.fx) window.ykSound.fx('stamp'); this.setState({ painted: true }); },
 sheet: s.sheet,
-openSheet: () => { this.setState({ sheet: true }); guard(); },
-closeSheet: () => { this.setState({ sheet: false }); guard(); },
+openSheet: () => this.setState({ sheet: true }),
+closeSheet: () => this.setState({ sheet: false }),
 /* a learner on a new phone loads a backup instead of making a plan: the menu (the Shell's, which holds 復元) opens
    from here too; on the canvas, with no menu handed in, the link is not shown */
 restoreOn: !s.re && typeof this.props.menu === 'function',

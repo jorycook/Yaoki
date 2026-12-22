@@ -7,44 +7,17 @@ const path = require('path');
 const { chromium } = require('playwright');
 const { inspect, out } = require('./rt-check.js');
 const { exams } = require('./exam-dates.js');
+const { DEC, doneDays, save, opener } = require('./learner.js');
 
 const BASE = 'http://localhost:' + (process.env.PORT || '8765') + '/';
-const KEY = 'yaoki.v1:/';
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails += 1; console.log('  FAIL: ' + m); } };
 const J = JSON.stringify;
-const DEC = { start: '2026-10-11', exam: '2026-12-06', pace: 'fit', minutes: 45 };
-/* the first n days of a level done, as the app saves them (lv: '' for N2, 'n5' …) */
-const doneDays = (n, lv = '') => {
-  const done = {}; const tests = {};
-  for (let k = 0; k < n; k++) {
-    const u = lv + 'u' + String(Math.floor(k / 7) + 1).padStart(2, '0');
-    if (k % 7 < 6) done[u + 'd' + (k % 7 + 1)] = { g: 3, k: 1, r: 1 }; else tests[u + 't'] = { id: u + 't', score: 9, of: 12 };
-  }
-  return { done, tests };
-};
-const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {}, mocks: {}, plan: DEC, cur: null, done: {}, tests: {}, mistakes: [], mock: null, full: {}, run: 'mini', wrote: '亜', wroteWords: [], play: {}, fx: true }, o);
 
 (async () => {
   const browser = await chromium.launch();
   const logs = [];
-  const open = async (day, state, query = '') => {
-    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
-    page.on('console', (m) => { if (m.type() === 'error') logs.push(m.text().slice(0, 200)); });
-    page.on('pageerror', (e) => logs.push('pageerror: ' + String(e).slice(0, 200)));
-    await page.addInitScript(([d, k, s]) => {
-      window.__ykNow = Date.parse(d + 'T09:00:00');
-      if (s && !sessionStorage.getItem('seeded')) { localStorage.setItem(k, JSON.stringify(s)); sessionStorage.setItem('seeded', '1'); }
-    }, [day, KEY, state || null]);
-    await page.goto(BASE + query);
-    await page.waitForSelector('#yk-stage > .sc-host', { timeout: 15000 });
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(450);
-    return page;
-  };
-  const text = async (page) => ((await page.locator('#yk-stage').textContent()) || '').replace(/\s+/g, ' ');
-  const tap = async (page, sel, wait = 450) => { await page.locator(sel).first().click({ timeout: 6000 }); await page.waitForTimeout(wait); };
-  const saved = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
+  const { open, again, text, tap, saved, tapTwice } = opener(browser, BASE, logs);
   const look = async (page, name) => {
     await page.waitForTimeout(300);
     const r = await inspect(page);
@@ -53,15 +26,6 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
   };
   const dates = (page) => page.locator('[role="dialog"] button[aria-pressed]').evaluateAll((all) => all.map((b) => ({ t: b.textContent.replace(/\s+/g, ' ').trim(), on: b.getAttribute('aria-pressed') === 'true', off: b.disabled })));
   const ja = (d) => { const x = new Date(d + 'T00:00:00Z'); return x.getUTCFullYear() + '年' + (x.getUTCMonth() + 1) + '月' + x.getUTCDate() + '日（日）'; };
-  /* two quick taps at the middle of a button, as a thumb that taps twice: only the first may count. The page is held up
-     for half a second after the first, as on a slow phone, so the second waits its turn while the first one's screen comes */
-  const tapTwice = async (page, sel) => {
-    const b = await page.locator(sel).first().boundingBox();
-    const x = b.x + b.width / 2; const y = b.y + b.height / 2;
-    await page.evaluate(() => addEventListener('click', () => { const t = performance.now(); while (performance.now() - t < 500); }, { once: true }));
-    await Promise.all([page.mouse.click(x, y), new Promise((go) => setTimeout(go, 110)).then(() => page.mouse.click(x, y))]);
-    await page.waitForTimeout(600);
-  };
   const menuTo = async (page, from, sel) => { await tap(page, 'button[aria-label^="Level ' + from + '"]'); await tap(page, sel, 700); };
   const part = (name, fn) => fn().catch((e) => { fails += 1; console.log('  CRASH ' + name + ': ' + String(e.message).slice(0, 300)); });
 
@@ -174,9 +138,7 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
       const s = await saved(page);
       ok(s.plan.start === '2026-12-22' && s.plan.exam === '2027-07-04' && s.plan.pace === 'fit' && s.plan.minutes === 45 && s.plan.from === 'u05d3', 'the new plan takes over at the first day not done, got ' + J(s.plan));
       ['done', 'tests', 'mistakes', 'wrote', 'plans', 'level'].forEach((k) => ok(J(s[k]) === J(before[k]), 'kept as it was: ' + k + ', got ' + J(s[k]).slice(0, 160)));
-      await page.reload();
-      await page.waitForSelector('#yk-stage > .sc-host');
-      await page.waitForTimeout(500);
+      await again(page);
       ok((await saved(page)).plan.from === 'u05d3' && (await text(page)).includes('今日 TODAY'), 'the plan is the same after closing and opening the app');
       const st = await page.evaluate(() => { const C = window.ykCourse; const v = JSON.parse(localStorage.getItem('yaoki.v1:/')); const x = C.status(v, C.now()); return { due: x.dueToday, per: x.perDay, next: x.next.id, stamps: x.stamps, last: x.plan[83].date, first: x.plan[30].date }; });
       ok(J(st) === J({ due: 1, per: 1, next: 'u05d3', stamps: 30, last: '2027-02-13', first: '2026-12-22' }), 'one session is due today and one follows each day, got ' + J(st));
@@ -271,6 +233,9 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
       s = await saved(odd);
       const left = await odd.evaluate(() => { const C = window.ykCourse; const v = JSON.parse(localStorage.getItem('yaoki.v1:/')); const x = C.status(v, C.now()); const l = x.plan.filter((p) => !C.complete(v, p)); return { per: x.perDay, gaps: l.filter((p, i) => i && C.daysBetween(l[i - 1].date, p.date) !== 1).length, first: l[0].date, n: l.length, order: x.plan.every((p, i) => !i || p.date >= x.plan[i - 1].date) }; });
       ok(s.plan.from === 'u02d1' && s.plan.ahead.length === 7 && J(left) === J({ per: 1, gaps: 0, first: '2026-12-22', n: 70, order: true }), 'and the week done already leaves no gap, got ' + J([s.plan, left]));
+      await again(odd);
+      const read = await odd.evaluate(() => window.ykApp.start().plan);
+      ok(['start', 'exam', 'pace', 'from', 'ahead', 'opened'].every((k) => J(read[k]) === J(s.plan[k])), 'nor once the app is closed and opened, got ' + J(read));
       await odd.context().close();
     }),
 
@@ -286,9 +251,7 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
       ok(t.includes('メニュー') && t.includes('Save a backup') && !(await page.locator('[role="dialog"] button[aria-label="N4"]').count()) && !t.includes('Change the plan'), 'the menu opened from a goal screen has the backups but no levels of its own, got: ' + t.slice(0, 200));
       await look(page, 'menu-goal');
       await tap(page, '[role="dialog"] button:has-text("Close")');
-      await page.reload();
-      await page.waitForSelector('#yk-stage > .sc-host');
-      await page.waitForTimeout(500);
+      await again(page);
       let s = await saved(page);
       ok((await text(page)).includes('目標を決めよう') && (await page.locator('button[aria-pressed="true"]:has-text("N5")').count()) === 1 && s.level === 'N5' && s.plan === null, 'closed and opened there, the app is on N5’s goal screen and has made no plan, got ' + J([s.level, s.plan]));
       // a backup made there opens there; loaded from another goal screen, it takes the screen with it
@@ -308,6 +271,56 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
       await tap(page, 'button[aria-label="Back to N2"]', 700);
       s = await saved(page);
       ok((await text(page)).includes('第5週') && s.level === 'N2' && J(s.plan) === J(mine.plan) && J(s.done) === J(mine.done) && !s.plans.KANA && !s.plans.N5 && !s.plans.N4, 'and so does the arrow, and none of the levels looked at has a plan, got ' + J([s.level, s.plan, s.plans]));
+      await page.context().close();
+    }),
+
+    // the arrow of a level's goal screen leads back to the level left last, also when other levels have plans too
+    part('the level left last', async () => {
+      const far = { ...DEC, exam: '2027-07-04' };
+      const page = await open('2026-12-22', save({ plan: far, plans: { N5: far, N3: { ...far, minutes: 20 } } }));
+      for (const [from, to] of [['N2', 'N5'], ['N5', 'N3'], ['N3', 'N2']]) {
+        await menuTo(page, from, '[role="dialog"] button[aria-label="' + to + '"]');
+        await menuTo(page, to, '[role="dialog"] button[aria-label="N4"]');
+        ok((await page.locator('button[aria-label="Back to ' + to + '"]').count()) === 1, 'N4’s goal screen, come to from ' + to + ', leads back to ' + to + ', got ' + J(await page.locator('button[aria-label^="Back"]').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')))));
+        await tap(page, 'button[aria-label="Back to ' + to + '"]', 700);
+      }
+      const s = await saved(page);
+      ok(s.level === 'N2' && !s.plans.N4 && s.plans.N3.minutes === 20, 'and every plan is where it was, got ' + J([s.level, s.plan, s.plans]));
+      await page.context().close();
+    }),
+
+    // ---------- 5c2. the app kept open underneath and taken up on another day; and everything erased ----------
+    part('taken up again', async () => {
+      const page = await open('2027-06-30', save({ ...doneDays(5), plan: { start: '2027-06-26', exam: '2027-07-04', pace: 'steady', minutes: 30 } }));
+      ok((await text(page)).includes('あと4日') && (await text(page)).includes('次 NEXT'), 'four days before the exam, today’s session done, got: ' + (await text(page)).slice(0, 200));
+      const back = async (day, event) => {
+        await page.evaluate(([d, e]) => { window.__ykNow = Date.parse(d + 'T07:30:00'); (e === 'pageshow' ? window : document).dispatchEvent(new Event(e)); }, [day, event]);
+        await page.waitForTimeout(300);
+        return text(page);
+      };
+      let t = await back('2027-07-01', 'visibilitychange');
+      ok(t.includes('あと3日') && t.includes('今日 TODAY'), 'taken up the next morning, the path says that day’s things, got: ' + t.slice(0, 200));
+      t = await back('2027-07-06', 'pageshow');
+      ok(t.includes('試験後') && t.includes('Next exam'), 'and after the exam it asks for the next one, got: ' + t.slice(0, 200));
+      await page.context().close();
+    }),
+    part('start over', async () => {
+      const over = async (page) => { await tap(page, 'button:has-text("Start over")', 1600); await tap(page, 'button:has-text("Start over")', 700); };
+      const page = await open('2026-12-22', save({ ...doneDays(44), plan: { ...DEC, exam: '2027-07-04' }, full: { 1: { a: { 1: 1 }, done: true, at: Date.parse('2026-11-20') } }, run: 1 }));
+      await tap(page, 'button[aria-label^="Level N2"]');
+      await tap(page, 'button:has-text("Start over")', 1600);
+      ok((await text(page)).includes('1 full mock result'), 'Start over says it erases the full mock’s result');
+      await tap(page, 'button:has-text("Start over")', 700);
+      const s = (await saved(page)) || {};
+      ok((await text(page)).includes('目標を決めよう') && J(s.full || {}) === '{}' && (s.run || 'mini') === 'mini' && J(s.done || {}) === '{}', 'and erases it, got ' + J([s.full, s.run, s.done]));
+      // from a goal screen with its first eye painted: a new screen, both eyes blank, the level not picked
+      await tap(page, 'button[aria-pressed]:has-text("N4")');
+      await tap(page, 'button:has-text("Paint the first eye")', 700);
+      ok((await text(page)).includes('One eye in'), 'the first eye is painted');
+      await tap(page, '[data-yk-restore]');
+      await over(page);
+      const t = await text(page);
+      ok(!t.includes('One eye in') && (await page.locator('button:has-text("Paint the first eye")').count()) === 1 && (await page.locator('button[aria-pressed="true"]:has-text("N2")').count()) === 1, 'Start over on a painted goal screen begins it again, got: ' + t.slice(0, 260));
       await page.context().close();
     }),
 
@@ -333,9 +346,7 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
       // the answers left by the ✕; then the app closed and opened again
       await tap(page, 'a[aria-label="Leave the week test"]', 700);
       await onto('the answers left by the ✕');
-      await page.reload();
-      await page.waitForSelector('#yk-stage > .sc-host');
-      await page.waitForTimeout(500);
+      await again(page);
       await onto('the app closed and opened');
       // the notebook, by the result's own button, and the path from there
       await tap(page, 'a[aria-label^="Day 7, week test"]', 700);
@@ -440,7 +451,8 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
           if (/^Every session is done\./.test(note)) { kind = 'all done'; right = !laid.length; }
           else if (/^One session left, /.test(note)) { kind = 'one left'; right = laid.length === 1; }
           else if ((m = note.match(/^(?:One session a day for the (\d+) left|Each unit: 6 study days, then a timed week test\. One session a day, (\d+) in all): the last on (\d+ \w+), (?:(\d+) days|the day) before the exam\.$/))) { kind = m[1] ? 'a day each, left' : 'a day each, all'; right = +(m[1] || m[2]) === laid.length && most === 1 && m[3] === say(last) && +(m[4] || 1) === C.daysBetween(last, exam) && !!m[1] === C.sessions().some((s) => C.complete(state, s)); }
-          else if ((m = note.match(/^(\d+) sessions(?: left,)? in (\d+) days?: (?:up to (\d+) a day|some days have two)\.(?: The last (?:(\d+) days are|(week) is|(day) is) kept for mock exams\.)?$/))) { kind = m[3] ? 'up to so many' : 'some have two'; right = +m[1] === laid.length && +m[2] === C.daysBetween(patch.plan.start, last) + 1 && +(m[3] || 2) === most && (m[5] ? 7 : m[6] ? 1 : +(m[4] || 0)) === C.daysBetween(last, exam) - 1; }
+          else if ((m = note.match(/^(\d+) sessions(?: left)?, all (today|tomorrow)\.(?: The last day is kept for mock exams\.)?$/))) { kind = 'all in a day'; right = +m[1] === laid.length && most === laid.length && last === C.addDays(C.today(C.now()), m[2] === 'today' ? 0 : 1) && /kept/.test(note) === (C.daysBetween(last, exam) === 2); }
+          else if ((m = note.match(/^(\d+) sessions(?: left,)? in (\d+) days: (?:up to (\d+) a day|some days have two)\.(?: The last (?:(\d+) days are|(week) is|(day) is) kept for mock exams\.)?$/))) { kind = m[3] ? 'up to so many' : 'some have two'; right = +m[1] === laid.length && +m[2] === C.daysBetween(patch.plan.start, last) + 1 && +(m[3] || 2) === most && (m[5] ? 7 : m[6] ? 1 : +(m[4] || 0)) === C.daysBetween(last, exam) - 1; }
           else if ((m = note.match(/^One session a day\. By the exam you reach unit (\d+) of (\d+); the rest carries on afterwards\.$/))) { kind = 'as far as unit'; right = last >= exam && +m[1] === (before.length ? before[before.length - 1].unit : laid[0].unit) && +m[2] === C.units().length && most === 1; }
           kinds[kind] = (kinds[kind] || 0) + 1;
           if (!right) bad.push(what + ': "' + note + '" for ' + JSON.stringify(patch.plan) + ', ' + laid.length + ' left, most ' + most + ', last ' + last);
@@ -480,7 +492,7 @@ const save = (o) => Object.assign({ v: 2, started: true, level: 'N2', plans: {},
         return { kinds, bad };
       });
       ok(!r.bad.length, 'the note says what the plan holds; ' + r.bad.length + ' wrong, such as ' + J(r.bad.slice(0, 4)));
-      ok(['all done', 'one left', 'a day each, left', 'a day each, all', 'up to so many', 'some have two', 'as far as unit'].every((k) => r.kinds[k] > 0), 'every kind of note was seen, got ' + J(r.kinds));
+      ok(['all done', 'one left', 'a day each, left', 'a day each, all', 'up to so many', 'some have two', 'all in a day', 'as far as unit'].every((k) => r.kinds[k] > 0), 'every kind of note was seen, got ' + J(r.kinds));
       await page.context().close();
     }),
 

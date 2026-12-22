@@ -110,6 +110,12 @@ const unit = app.unit || C.unit(3);
 const sid = C.sid(unit.n, 't');
 const res = (app.tests || {})[sid];
 const test = unit.test || [];
+/* the week's stamps so far (a test taken early leaves days to do), and the week the path goes on to: that of the next
+   session. On its own this artboard shows a full week */
+const week = ((app.status || {}).plan || []).filter((x) => x.unit === unit.n);
+const stamped = week.length ? week.filter((x) => C.complete(app, x)).length : 7;
+const full = !week.length || stamped === week.length;
+const onto = !full ? 0 : app.status ? (app.status.next ? app.status.next.unit : 0) : C.unit(unit.n + 1) ? unit.n + 1 : 0;
 const fmt = (sec) => Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
 let r = { score: 0, of: 0, areas: [], stamp: [] };
 if (res) {
@@ -123,14 +129,14 @@ used: fmt(res.used || 0),
 stamp: stamp[1].map((t) => ({ t })),
 stampSize: stamp[2],
 stampLabel: stamp[3],
-cardLine: 'スタンプカード完成　Week ' + unit.n + ': 7 of 7',
+cardLine: (full ? 'スタンプカード完成' : 'スタンプカード') + '　Week ' + unit.n + ': ' + stamped + ' of 7',
 areas: AREAS.filter((a) => res.areas && res.areas[a[0]]).map((a) => {
 const x = res.areas[a[0]];
 return { ja: a[1], en: a[2], right: x.right, of: x.of, w: (x.of ? (x.right / x.of) * 100 : 0).toFixed(1) + '%', weak: x.of > 0 && x.right / x.of < 0.5, aria: a[2] + ': ' + x.right + ' of ' + x.of };
 }),
 anyWrong: wrong > 0,
 wrongLine: wrong === 1 ? '1 mistake went into your notebook, with its explanation.' : wrong + ' mistakes went into your notebook, each with its explanation.',
-onward: C.unit(unit.n + 1) ? '第' + (unit.n + 1) + '週へ　On to week ' + (unit.n + 1) : 'もどる　Back',
+onward: onto ? '第' + onto + '週へ　On to week ' + onto : 'もどる　Back',
 };
 }
 const counts = {};

@@ -401,7 +401,7 @@
      the screens: app (what to show), go (change screen), save (record progress), miss (a wrong answer). */
   C.now = function () { return window.__ykNow || Date.now(); };
   C.fresh = function () {
-    return { screen: 'Goal', started: false, level: null, plans: {}, mocks: {}, plan: null, cur: null, done: {}, tests: {}, mistakes: [], tp: 0, set: 'day', mock: null, wrote: '', wroteWords: [], play: {}, game: null, fx: true, stamped: null };
+    return { screen: 'Goal', started: false, level: null, plans: {}, mocks: {}, plan: null, cur: null, done: {}, tests: {}, mistakes: [], tp: 0, set: 'day', mock: null, full: {}, run: 'mini', wrote: '', wroteWords: [], play: {}, game: null, fx: true, stamped: null };
   };
   /* ---------- writing practice ----------
      wrote: every kanji the learner has written three times, as one string; wroteWords: every word written out kanji by

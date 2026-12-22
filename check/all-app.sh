@@ -94,6 +94,7 @@ for u in 1 2 3 4 5 6 7 8; do
 done
 run "level switch"               timeout 400 bash run-app.sh level-test.js
 run "exam dates"                 timeout 300 bash run-app.sh exam-date-test.js
+run "week tests"                 timeout 300 bash run-app.sh week-test.js
 run "N5 mini mock, sound"        timeout 400 bash run-app.sh n5-mock.js
 run "N4 mini mock"                timeout 400 bash run-app.sh n4-mock.js
 run "N3 mini mock"                timeout 400 bash run-app.sh n3-mock.js

@@ -17,7 +17,7 @@
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict">
-<sc-if value="{{ at.Goal }}"><div style="animation: {{ enter }}"><dc-import name="Goal" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}" guard="{{ guard }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Goal }}"><div style="animation: {{ enter }}"><dc-import name="Goal" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
 <sc-if value="{{ at.Main }}"><div style="animation: {{ enter }}"><dc-import name="Main" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
 <sc-if value="{{ at.Today }}"><div style="animation: {{ enter }}"><dc-import name="Today" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <sc-if value="{{ at.Teach }}"><div style="animation: {{ enter }}"><dc-import name="Teach" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
@@ -94,7 +94,7 @@
 <button aria-pressed="{{ l.on }}" disabled="{{ l.off }}" aria-label="{{ l.aria }}" onClick="{{ l.pick }}" style="height: 44px; padding: 0; border-radius: 12px; font-weight: 800; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; border: {{ l.border }}; background: {{ l.bg }}; color: {{ l.color }}">{{ l.label }}<sc-if value="{{ l.off }}" hint-placeholder-val="{{ false }}"><span style="font-size: 9px; font-weight: 700">準備中</span></sc-if></button>
 </sc-for>
 </div>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45"><span lang="ja">かな</span> is the kana course before N5. Each level keeps its own plan and notebook. The course is being written unit by unit; days not written yet are marked 準備中.</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45"><span lang="ja">かな</span> is the kana course before N5. Each level keeps its own plan and notebook.</div>
 </div>
 </sc-if>
 
@@ -186,6 +186,9 @@ window.ykApp.onScreen(this.state.screen);
    and the second would open whatever took the place of the button the first one pressed. So for SHIELD_MS after a tap
    that changes the screen, loads a backup or starts over, a click inside the stage at that tap's place (within NEAR px)
    is stopped before any screen sees it. A tap elsewhere goes through: a quick tap on another control is never lost.
+   In the main app the same goes on one screen, where こたえる gives way to つぎへ or a sheet closes over the week path:
+   the second tap counts only on a button that was already showing there, saying the same, at the first (fresh). A click
+   with no place (a key, a script) is no double tap, and goes through.
    A tap's time is when the finger lifted, not when its turn comes here: on a slow phone the second tap waits while the
    first one's screen is drawn, and would look late */
 this.screenWas = this.state.screen;
@@ -196,15 +199,21 @@ const now = this.lifted || e.timeStamp;
 this.lifted = 0;
 const x = e.clientX || 0;
 const y = e.clientY || 0;
-const sh = this.shield;
-if (sh && now < sh.until && Math.abs(x - sh.x) <= NEAR && Math.abs(y - sh.y) <= NEAR) {
+const again = (tap) => !!tap && now < tap.t + SHIELD_MS && Math.abs(x - tap.x) <= NEAR && Math.abs(y - tap.y) <= NEAR;
+if ((e.detail || x || y) && (again(this.shield) || (again(this.tap) && fresh(this.tap, e.target)))) {
 e.stopPropagation();
 e.preventDefault();
 return;
 }
-this.tap = { x, y, t: now };
+this.tap = { x, y, t: now, near: around(x, y) };
 };
 if (this.stage) { this.stage.addEventListener('pointerup', this.onLift, true); this.stage.addEventListener('click', this.onTap, true); }
+/* a phone keeps the app open underneath for days: taken up again on another day, it says that day's things (today's
+   lesson, the days left, what is due) without waiting for a tap */
+this.day = today();
+this.onShow = () => { if (document.visibilityState !== 'visible' || today() === this.day) return; this.day = today(); this.setState({}); };
+document.addEventListener('visibilitychange', this.onShow);
+window.addEventListener('pageshow', this.onShow);
 }
 componentDidUpdate() {
 const s = this.state;
@@ -218,12 +227,12 @@ clearTimeout(this.timer);
 clearTimeout(this.armTimer);
 clearInterval(this.soundTimer);
 if (this.stage && this.onTap) { this.stage.removeEventListener('pointerup', this.onLift, true); this.stage.removeEventListener('click', this.onTap, true); }
+if (this.onShow) { document.removeEventListener('visibilitychange', this.onShow); window.removeEventListener('pageshow', this.onShow); }
 }
 /* the tap that just changed what the stage shows guards its place for a moment (K4, componentDidMount). The moment runs
    from the tap, so when a screen changes by itself (a clock running out) it is long over, and nothing is guarded */
 guard() {
-const tap = this.tap;
-if (tap) this.shield = { x: tap.x, y: tap.y, until: tap.t + SHIELD_MS };
+if (this.tap) this.shield = this.tap;
 }
 /* a move between two tab screens shows the new screen at once, so the tab bar it draws stays still (app.css, yk-tab on
    the stage); a move deeper, into a lesson or a mock, keeps the screen's entrance */
@@ -335,8 +344,6 @@ changeGoal: () => { closeMenu(); this.setState({ screen: 'Goal', enter: 'swap' }
 /* the end of the kana course leads on to N5, and the goal screen of a level looked at goes back to the learner's own:
    the same level change as the menu's */
 switchLevel: (lv) => this.h.level(lv),
-/* a screen that puts something new under the finger without a change of screen guards its place too (K4) */
-guard: () => this.guard(),
 go: this.h.go,
 save: this.h.save,
 miss: this.h.miss,
@@ -421,11 +428,30 @@ const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Games'];
 /* the menu's time setting (app.prefs.time) */
 const TIMES = [{ v: 1, ja: 'ふつう', en: 'Normal', aria: 'Normal time' }, { v: 1.5, ja: '1.5倍', en: 'More', aria: 'More time: one and a half times' }, { v: 2, ja: '2倍', en: 'Double', aria: 'Double the time' }, { v: 0, ja: 'なし', en: 'No clock', aria: 'No clock' }];
 const WHY = { 'not-backup': 'That file is not a backup of Yaoki N1.', 'other-app': 'That backup is from Yaoki (N5 to N2), not from Yaoki N1.', unread: 'That file could not be read.', damaged: 'That backup is damaged: its plan cannot be read, so nothing was loaded.' };
+/* the day it is, as the course counts it */
+const today = () => window.ykN1.today();
+/* K4: the N1 app's screens and games see to a second tap on the same screen themselves */
+const around = () => null;
+const fresh = () => false;
 /* #else */
 const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Kana', 'KanaWrite', 'KanaWords', 'Extras', 'MockFull', 'GameMatch', 'GameCatch', 'GameBuild', 'GameParts'];
 /* the screens with the tab bar */
 const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Extras'];
 const WHY = { 'not-backup': 'That file is not a backup of Yaoki.', 'other-app': 'That backup is from Yaoki N1, not from this app (N5 to N2).', unread: 'That file could not be read.' };
+/* the day it is, as the course counts it */
+const today = () => window.ykCourse.today(window.ykCourse.now());
+/* K4: the button or link a point of the screen belongs to; those that show around a tap (none that a sheet covers), each
+   with what it says; and whether a second tap there is on one that has come, or changed, since */
+const control = (e) => (e && e.closest ? e.closest('button,a,[role="button"]') : null);
+const around = (x, y) => {
+const near = new Map();
+[-1, -0.5, 0, 0.5, 1].forEach((a) => [-1, -0.5, 0, 0.5, 1].forEach((b) => {
+const on = control(document.elementFromPoint(x + a * NEAR, y + b * NEAR));
+if (on && !near.has(on)) near.set(on, on.innerText);
+}));
+return near;
+};
+const fresh = (tap, target) => { const on = control(target); return !!on && tap.near.get(on) !== on.innerText; };
 /* #end */
 /* how long the erasing and replacing buttons stay asleep, in milliseconds */
 const ARM_MS = 1200;
