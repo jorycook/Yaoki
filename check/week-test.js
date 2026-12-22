@@ -128,6 +128,31 @@ const TODAY = '2026-12-22';
       await page.context().close();
     }),
 
+    /* in the mock too the question after a long one starts at its top, whatever the one before was scrolled to */
+    part('the mock', async () => {
+      const page = await open(TODAY, save({ ...doneDays(44), plan: NEXT }));
+      await tap(page, 'nav a:has-text("Mock exam")', 600);
+      await page.evaluate(() => { [...document.querySelectorAll('#yk-stage a, #yk-stage button')].filter((e) => /はじめる/.test(e.textContent))[1].click(); });
+      await page.waitForTimeout(700);
+      await tap(page, 'button:has-text("Start section 1")', 700);
+      const r = await page.evaluate(async () => {
+        const stage = document.getElementById('yk-stage'); const wait = () => new Promise((go) => setTimeout(go, 25));
+        const low = []; let n = 0; let long = 0;
+        for (;;) {
+          const list = stage.querySelector('[data-paper-scroll]'); const next = [...stage.querySelectorAll('button')].pop();
+          if (!list || !next) break;
+          n += 1; if (list.scrollTop) low.push(n);
+          if (list.scrollHeight - list.clientHeight > 60) long += 1;
+          list.scrollTop = 9999; await wait();
+          if (!/Next/.test(next.textContent)) break;
+          next.click(); await wait();
+        }
+        return { n, long, low };
+      });
+      ok(r.n > 60 && r.long > 10 && !r.low.length, 'full mock 1, section 1: every question starts at its top, got ' + J(r));
+      await page.context().close();
+    }),
+
     /* ---------- 3. the time runs out ---------- */
     part('put aside', async () => {
       const page = await open(TODAY, N5(6));

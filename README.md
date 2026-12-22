@@ -68,7 +68,7 @@ The goal screen offers the next three exams, worked out from today's date and ne
 
 ## Tests, taps and another day (main app)
 
-- **A long question** in a week test (a passage, its question and four choices) scrolls above つぎへ, which always stays in view; ↓ つづき More below shows while its last choice is still under it.
+- **A long question** in a week test (a passage, its question and four choices) scrolls above つぎへ, which always stays in view; ↓ つづき More below shows while its last choice is still under it. The next question starts at its top, in the mocks as well.
 - **When a test counts.** A week test, an exam-style step and the kana check count as soon as they are finished, however their answers are left. A week test or an exam-style step whose time ran out with the app put aside counts only when つぎへ is tapped: left by the ✕, it is there to be taken again.
 - **Double taps.** A second quick tap at the same place counts only on a button that was already showing there, saying the same. On a new screen, on what a closing sheet uncovers, or on the つぎへ that takes the place of こたえる, it does nothing (`onTap` in `Shell.dc.html`).
 - **Taken up again on another day.** A phone can keep the app open underneath for days; when it comes back to the front on another day, the path, the days left and what is due are that day's.
