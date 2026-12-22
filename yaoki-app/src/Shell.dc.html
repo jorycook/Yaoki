@@ -17,7 +17,7 @@
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict">
-<sc-if value="{{ at.Goal }}"><div style="animation: {{ enter }}"><dc-import name="Goal" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Goal }}"><div style="animation: {{ enter }}"><dc-import name="Goal" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}" guard="{{ guard }}"></dc-import></div></sc-if>
 <sc-if value="{{ at.Main }}"><div style="animation: {{ enter }}"><dc-import name="Main" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
 <sc-if value="{{ at.Today }}"><div style="animation: {{ enter }}"><dc-import name="Today" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <sc-if value="{{ at.Teach }}"><div style="animation: {{ enter }}"><dc-import name="Teach" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
@@ -86,6 +86,7 @@
 </div>
 </div>
 <!-- #else -->
+<sc-if value="{{ pickLevel }}">
 <div style="padding: 12px 14px; border-radius: 16px; background: #F4F5F9; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 13px; font-weight: 800"><span lang="ja">レベル</span>　Level · <span lang="ja">{{ level }}</span></div>
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
@@ -95,9 +96,10 @@
 </div>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45"><span lang="ja">かな</span> is the kana course before N5. Each level keeps its own plan and notebook. The course is being written unit by unit; days not written yet are marked 準備中.</div>
 </div>
+</sc-if>
 
 <sc-if value="{{ planned }}">
-<button onClick="{{ changeGoal }}" style="height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px"><span lang="ja">試験日・勉強時間を変える</span>　Change the plan</button>
+<button onClick="{{ changeGoal }}" style="height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px"><span lang="ja">プランを変える</span>　Change the plan</button>
 </sc-if>
 <!-- #end -->
 
@@ -183,11 +185,15 @@ window.ykApp.onScreen(this.state.screen);
 /* K4: a second tap never lands on what replaced the first. On a phone both taps of a quick double tap arrive as clicks,
    and the second would open whatever took the place of the button the first one pressed. So for SHIELD_MS after a tap
    that changes the screen, loads a backup or starts over, a click inside the stage at that tap's place (within NEAR px)
-   is stopped before any screen sees it. A tap elsewhere goes through: a quick tap on another control is never lost */
+   is stopped before any screen sees it. A tap elsewhere goes through: a quick tap on another control is never lost.
+   A tap's time is when the finger lifted, not when its turn comes here: on a slow phone the second tap waits while the
+   first one's screen is drawn, and would look late */
 this.screenWas = this.state.screen;
 this.stage = document.getElementById('yk-stage');
+this.onLift = (e) => { this.lifted = e.timeStamp; };
 this.onTap = (e) => {
-const now = Date.now();
+const now = this.lifted || e.timeStamp;
+this.lifted = 0;
 const x = e.clientX || 0;
 const y = e.clientY || 0;
 const sh = this.shield;
@@ -198,7 +204,7 @@ return;
 }
 this.tap = { x, y, t: now };
 };
-if (this.stage) this.stage.addEventListener('click', this.onTap, true);
+if (this.stage) { this.stage.addEventListener('pointerup', this.onLift, true); this.stage.addEventListener('click', this.onTap, true); }
 }
 componentDidUpdate() {
 const s = this.state;
@@ -211,13 +217,13 @@ this.gone = true;
 clearTimeout(this.timer);
 clearTimeout(this.armTimer);
 clearInterval(this.soundTimer);
-if (this.stage && this.onTap) this.stage.removeEventListener('click', this.onTap, true);
+if (this.stage && this.onTap) { this.stage.removeEventListener('pointerup', this.onLift, true); this.stage.removeEventListener('click', this.onTap, true); }
 }
-/* the tap that just changed what the stage shows guards its place for a moment (K4, componentDidMount): only a tap of
-   the last moment, so a screen that changes by itself (a clock running out) guards nothing */
+/* the tap that just changed what the stage shows guards its place for a moment (K4, componentDidMount). The moment runs
+   from the tap, so when a screen changes by itself (a clock running out) it is long over, and nothing is guarded */
 guard() {
 const tap = this.tap;
-if (tap && Date.now() - tap.t < SHIELD_MS) this.shield = { x: tap.x, y: tap.y, until: tap.t + SHIELD_MS };
+if (tap) this.shield = { x: tap.x, y: tap.y, until: tap.t + SHIELD_MS };
 }
 /* a move between two tab screens shows the new screen at once, so the tab bar it draws stays still (app.css, yk-tab on
    the stage); a move deeper, into a lesson or a mock, keeps the screen's entrance */
@@ -321,12 +327,16 @@ soundNote: stored && window.ykApp.offline() !== 'never' ? 'Sound for offline use
 /* #else */
 level: window.ykCourse.levelName(app.level),
 levels,
-/* the exam date and the daily time can be changed: the goal screen lays out again what is left of this level (the kana
-   course has no exam date) */
+/* the goal screen has level buttons of its own: opened from there (its 復元 link), the menu leaves them out */
+pickLevel: s.screen !== 'Goal',
+/* the exam date can be changed: the goal screen lays out again what is left of this level (the kana course has none) */
 planned: !!(s.plan && s.plan.exam),
 changeGoal: () => { closeMenu(); this.setState({ screen: 'Goal', enter: 'swap' }); },
-/* the end of the kana course leads on to N5: the same level change as the menu's */
+/* the end of the kana course leads on to N5, and the goal screen of a level looked at goes back to the learner's own:
+   the same level change as the menu's */
 switchLevel: (lv) => this.h.level(lv),
+/* a screen that puts something new under the finger without a change of screen guards its place too (K4) */
+guard: () => this.guard(),
 go: this.h.go,
 save: this.h.save,
 miss: this.h.miss,

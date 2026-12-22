@@ -68,7 +68,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ n.isToday }}" hint-placeholder-val="{{ false }}"><a href="Today.dc.html" onClick="{{ n.open }}" aria-label="{{ n.aria }}" style="position: absolute; width: 68px; height: 68px; box-sizing: border-box; border-radius: 50%; border: 3px solid #1B2440; background: #2F4FD0; box-shadow: 0 5px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 26px; display: flex; align-items: center; justify-content: center; left: {{ n.x }}; top: {{ n.y }}; animation: yk-pulse 2.4s 600ms ease-out infinite">{{ n.label }}</a></sc-if>
 <sc-if value="{{ n.isLocked }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="{{ n.aria }}" style="position: absolute; width: 52px; height: 52px; box-sizing: border-box; border-radius: 50%; border: 3px solid #C9D0E3; background: #E6E9F3; display: flex; align-items: center; justify-content: center; left: {{ n.x }}; top: {{ n.y }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6382" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div></sc-if>
 <sc-if value="{{ n.isTest }}" hint-placeholder-val="{{ false }}"><a href="WeekTest.dc.html" onClick="{{ n.open }}" aria-label="{{ n.aria }}" style="position: absolute; width: 60px; height: 60px; box-sizing: border-box; border-radius: 18px; border: 3px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 22px; display: flex; align-items: center; justify-content: center; left: {{ n.x }}; top: {{ n.y }}; background: {{ n.bg }}">{{ n.mark }}</a></sc-if>
-<sc-if value="{{ n.showLabel }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; display: flex; flex-direction: column; left: {{ n.lx }}; top: {{ n.ly }}; max-width: {{ n.lw }}">
+<sc-if value="{{ n.showLabel }}" hint-placeholder-val="{{ true }}"><div style="position: absolute; display: flex; flex-direction: column; left: {{ n.lx }}; top: {{ n.ly }}; transform: {{ n.lshift }}; max-width: {{ n.lw }}">
 <div style="font-size: 11px; font-weight: 700; color: #5A6382">{{ n.dayLabel }}</div>
 <div style="font-size: 14px; font-weight: {{ n.weight }}; color: {{ n.ink }}">{{ n.title }}</div>
 <sc-if value="{{ n.hasNote }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; font-weight: 500; color: #5A6382">{{ n.note }}</div></sc-if>
@@ -140,7 +140,7 @@ renderVals() {
 const C = window.ykCourse;
 const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
 /* on its own this artboard shows the designed moment: week 3, days 1 to 3 stamped, day 4 today */
-const app = this.props.app || C.view({ plan: { start: '2026-10-11', exam: '2026-12-06', pace: 'fit' }, done: { u03d1: { g: 3, k: 1, r: 1 }, u03d2: { g: 3, k: 1, r: 1 }, u03d3: { g: 3, k: 1, r: 1 } }, cur: 'u03d4' });
+const app = this.props.app || C.view({ plan: { start: '2026-10-11', exam: C.examDates()[0].date, pace: 'fit' }, done: { u03d1: { g: 3, k: 1, r: 1 }, u03d2: { g: 3, k: 1, r: 1 }, u03d3: { g: 3, k: 1, r: 1 } }, cur: 'u03d4' });
 const lv = app.level || C.level();
 const st = app.status || { plan: [], stamps: 0 };
 const state = { done: app.done || {}, tests: app.tests || {} };
@@ -182,7 +182,10 @@ x: (big ? spot.x - 8 : spot.x) + 'px',
 y: (big ? spot.y - 8 : spot.y) + 'px',
 tilt: spot.tilt,
 lx: spot.lx + 'px',
-ly: spot.ly + 'px',
+/* a name of two lines grows by half a line up and half down, so it stays beside its day and off the next one; day 5's,
+   just above day 6's name, grows upwards. (One line is 37 high; the week test's label is always the same.) */
+ly: spot.ly + (s.kind === 'test' ? 0 : k === 4 ? 37 : 18) + 'px',
+lshift: s.kind === 'test' ? 'none' : k === 4 ? 'translateY(-100%)' : 'translateY(-50%)',
 lw: (366 - spot.lx) + 'px',
 dayLabel: (s.kind === 'test' ? '7日目' : s.day + '日目') + (s.ready || done ? '' : ' · 準備中'),
 title: s.kind === 'test' ? '週テスト' : s.title,
@@ -199,30 +202,41 @@ showLabel: true,
 const cur = todayIx >= 0 ? sessions[todayIx] : null;
 const allDone = sessions.length > 0 && sessions.every((s) => C.complete(state, s));
 const cardAt = todayIx >= 0 ? todayIx : lastDone;
+/* a finished week the learner is still on (after its test the day picked stays the test, until another is picked), with
+   more of the course to do: the card leads on to the week of the next session */
+const onto = allDone && st.next ? st.next.unit : 0;
 /* the exam has passed: the card asks for the next date (the goal screen, which keeps what is done); the day itself
-   still opens from its place on the path */
-const over = st.daysLeft != null && st.daysLeft < 0;
+   still opens from its place on the path, and the card says which it is */
+const over = !onto && st.daysLeft != null && st.daysLeft < 0;
 /* from day 5 on the card stands above the week test's place (its foot at 400), so it hides neither 試 nor the tab bar,
    however tall it is; before that its head is beside the day. tall: about how much of the path it takes */
 const low = cardAt >= 4;
-const tall = over ? 190 : levelDone && kanaLv ? 218 : cur && cur.kind !== 'test' ? (cur.title.length > 12 ? 158 : 134) : 100;
+const tall = over ? 190 : onto ? 150 : levelDone && kanaLv ? 218 : cur && cur.kind !== 'test' ? (cur.title.length > 12 ? 158 : 134) : 100;
 const top = low ? 400 - tall : cardAt >= 0 ? Math.max(0, SPOTS[cardAt].y - 26) : 190;
 const place = { top: (low ? 400 : top) + 'px', shift: low ? 'translateY(-100%)' : 'none' };
 nodes.forEach((n, k) => {
 const ly = SPOTS[k].ly;
-if (k === cardAt || (ly + 40 > top && ly < top + tall && SPOTS[k].lx + 120 > 150)) n.showLabel = false;
+/* the day the card itself names needs no label */
+if ((k === cardAt && !over && !allDone) || (ly + 40 > top && ly < top + tall && SPOTS[k].lx + 120 > 150)) n.showLabel = false;
 });
 const per = st.perDay > 1 ? ' · ' + st.perDay + ' a day' : '';
 /* the kana course done: the card says so, and leads on to N5 (the menu's level change, which keeps this level's plan) */
 const onward = () => { if (this.props.switchLevel) this.props.switchLevel('N5'); else if (this.props.go) this.props.go('Goal'); };
-const examDay = over ? C.dateName((app.plan || {}).exam).ja.replace(/^\d+年/, '') : '';
-const card = over
-? { open: false, allDone: true, ...place, kicker: '試験 · ' + examDay, title: '試験おつかれさま', note: 'That exam is over. Set the date of your next one: everything you have done stays.', onward: true, button: '次の試験へ　Next exam', go: nav('Goal') }
+const plan = app.plan || {};
+const examDay = over ? C.dateName(plan.exam).ja.replace(/^\d+年/, '') : '';
+/* a plan begun after its own exam (up to 0.14 the app offered 6 December 2026 even when it had passed): no exam was sat */
+const sat = plan.start <= plan.exam;
+const still = !cur ? '' : cur.kind === 'test' ? ' The week test is still open: tap 試.' : ' Day ' + cur.day + ' is still open: tap ' + cur.day + '.';
+const due = !!cur && cur.date <= st.today;
+const card = onto
+? { open: false, allDone: true, ...place, kicker: '第' + unit.n + '週 · 済 DONE', title: unit.ja, note: 'All seven days are stamped.', onward: true, button: '第' + onto + '週へ　On to week ' + onto, go: () => { if (this.props.save) this.props.save({ cur: null, tp: 0, set: 'day' }); } }
+: over
+? { open: false, allDone: true, ...place, kicker: '試験 · ' + examDay, title: sat ? '試験おつかれさま' : '試験日を決めよう', note: (sat ? 'Set your next exam date. What you have done stays.' : 'That date has passed: set the date of your exam.') + still, onward: true, button: '次の試験へ　Next exam', go: nav('Goal') }
 : cur && cur.kind !== 'test'
-? { open: true, allDone: false, ...place, kicker: (cur.date <= st.today ? '今日 TODAY' : '次 NEXT') + ' · 3 lessons' + per, title: cur.title, button: 'はじめる　Start', go: open(cur), onward: false }
+? { open: true, allDone: false, ...place, kicker: (due ? '今日 TODAY' : '次 NEXT') + ' · 3 lessons' + per, title: cur.title, button: 'はじめる　Start', go: open(cur), onward: false }
 : levelDone && kanaLv
 ? { open: false, allDone: true, ...place, kicker: 'かな · 済 DONE', title: 'かな 完了！', note: 'You can read and write hiragana and katakana. Next comes N5, written in kana and its first kanji.', onward: true, button: 'N5へ　On to N5', go: onward }
-: { open: false, allDone: cardAt >= 0, ...place, kicker: allDone ? '第' + unit.n + '週 · 済 DONE' : cur ? '7日目 · 次 NEXT' : sessions[cardAt] ? sessions[cardAt].day + '日目 · 済 DONE' : '', title: allDone ? unit.ja : sessions[cardAt] ? sessions[cardAt].title : '', note: cur && cur.kind === 'test' ? 'The week test is next. Tap 試.' : 'The next day opens when it is written.', go: null, onward: false };
+: { open: false, allDone: cardAt >= 0, ...place, kicker: allDone ? '第' + unit.n + '週 · 済 DONE' : cur ? '7日目 · ' + (due ? '今日 TODAY' : '次 NEXT') : sessions[cardAt] ? sessions[cardAt].day + '日目 · 済 DONE' : '', title: allDone ? unit.ja : sessions[cardAt] ? sessions[cardAt].title : '', note: cur ? (due ? 'Today is the week test. Tap 試.' : 'The week test is next. Tap 試.') : levelDone ? 'Every session is done. Until the exam: mocks, notebook, games.' : 'The next day opens when it is written.', go: null, onward: false };
 const slots = sessions.map((s, k) => {
 const done = C.complete(state, s);
 return { stamped: done && s.kind !== 'test', now: !done && k === todayIx && s.kind !== 'test', later: !done && k !== todayIx && s.kind !== 'test', test: s.kind === 'test', label: s.kind === 'test' ? (done ? '済' : '試') : String(s.day), bg: done ? '#FFFFFF' : '#F2B43A', tilt: SPOTS[k].tilt };

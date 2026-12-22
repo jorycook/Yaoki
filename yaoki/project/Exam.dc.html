@@ -25,7 +25,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 
 <div style="display: flex; align-items: center; gap: 10px; height: 44px">
-<a href="Today.dc.html" onClick="{{ toToday }}" aria-label="Leave the exam-style step" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<a href="Today.dc.html" onClick="{{ toToday }}" aria-label="{{ leaveLabel }}" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
 <div role="img" aria-label="{{ dotsLabel }}" style="flex-grow: 1; display: grid; gap: {{ dotGap }}; grid-template-columns: {{ dotCols }}">
 <sc-for list="{{ dots }}" as="d" hint-placeholder-count="3">
 <div style="height: 10px; border-radius: 5px; background: {{ d.bg }}"></div>
@@ -142,6 +142,12 @@ if (answers[n] !== q.answer) this.props.miss({ src: q.id, wrong: answers[n] ? C.
 }
 clearInterval(this.timer);
 this.setState({ done: true, t });
+/* it counts from here on, however the answers are left: by つぎへ, by the ✕, or with the app closed on them */
+if (this.props.save) {
+const app = this.props.app || {};
+if (app.set === 'test') this.props.save({ result: { id: app.sid, score: list.filter((q, n) => answers[n] === q.answer).length, of: list.length, used: this.set(this.props).seconds - t, areas: this.areas(list, answers), at: Date.now() } });
+else this.props.save({ prog: { g: 3 } });
+}
 }
 renderVals() {
 const C = window.ykCourse;
@@ -194,6 +200,11 @@ why: item.explain || (item.why ? item.why[item.answer - 1] : ''),
 };
 });
 const wrongCount = rows.filter((r) => r.bad).length;
+/* leaving the answers: a day or a week this finished is stamped in when the path comes back, however long they were read */
+const leave = (to) => (e) => {
+if (s.done && this.props.save && app.stamped && app.stamped.id === app.sid) this.props.save({ stamped: { id: app.sid, at: C.now() } });
+nav(to)(e);
+};
 const low = !s.done && s.t <= 30;
 const many = list.length > 6;
 return {
@@ -203,6 +214,7 @@ asking: !s.done,
 done: s.done,
 bandTitle: set.title,
 bandNote: set.note,
+leaveLabel: set.leave,
 dots: list.map((_, n) => ({ bg: s.done || n < s.i ? '#2F4FD0' : n === s.i ? '#1B2440' : '#DDE1EC' })),
 dotCols: 'repeat(' + Math.max(1, list.length) + ', minmax(0, 1fr))',
 dotGap: many ? '2px' : '6px',
@@ -229,14 +241,8 @@ totalLabel: fmt(set.seconds),
 rows,
 anyWrong: wrongCount > 0,
 savedLine: wrongCount === 1 ? '1 mistake saved to your notebook. It comes back tomorrow.' : wrongCount + ' mistakes saved to your notebook. They come back tomorrow.',
-toToday: nav(app.set === 'test' ? 'Main' : 'Today'),
-toDone: (e) => {
-if (this.props.save) {
-if (app.set === 'test') this.props.save({ result: { id: app.sid, score: rows.length - wrongCount, of: rows.length, used: set.seconds - s.t, areas: this.areas(list, s.answers), at: Date.now() } });
-else this.props.save({ prog: { g: 3 } });
-}
-nav(app.set === 'test' ? 'WeekTest' : 'Today')(e);
-},
+toToday: leave(app.set === 'test' ? 'Main' : 'Today'),
+toDone: leave(app.set === 'test' ? 'WeekTest' : 'Today'),
 };
 }
 /* right answers per exam area, for the week test's result */

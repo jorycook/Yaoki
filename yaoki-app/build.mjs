@@ -227,7 +227,8 @@ for (const f of [...SOUNDS, ...UNIT_SOUND, ...SCRIPTS]) copy(path.join(PROJECT, 
 if (L.audio && has(L.audio)) for (const f of fs.readdirSync(path.join(PROJECT, L.audio)).filter((f) => /\.mp3$/.test(f))) copy(path.join(PROJECT, L.audio, f), 'assets/' + L.audio + '/' + f);
 write('index.html', fill(read(path.join(SRC, 'index.html')), 'index.html'));
 write('manifest.webmanifest', fill(read(path.join(SRC, 'manifest.webmanifest')), 'manifest.webmanifest'));
-const ofl = read(path.join(FONTS, 'kleeone/OFL.txt')).split('\n').slice(1).join('\n').trim();
+/* the typeface's licence comes with Windows line ends, which git stores as plain ones: the worker's checksum (sw.js) is of the file as it is served */
+const ofl = read(path.join(FONTS, 'kleeone/OFL.txt')).replace(/\r/g, '').split('\n').slice(1).join('\n').trim();
 write('licenses.txt', [
   'Yaoki app: third-party licences',
   '',

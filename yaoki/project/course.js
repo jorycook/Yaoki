@@ -159,7 +159,8 @@
   /* ---------- the full mocks ----------
      N2 has two whole papers at real length (content/n2/mock1.json, mock2.json; their questions are f1.1 … f2.101).
      Mock 1 opens halfway through the course (once the week test of the middle unit is done, or on the day the plan puts
-     it), mock 2 at its end, about a week before the exam. A result: state.full[n] = { a: answers, used, timeUp, done, at }. */
+     it), mock 2 at its end. One that was open when the plan was changed stays open (plan.opened, the goal screen).
+     A result: state.full[n] = { a: answers, used, timeUp, done, at }. */
   C.fulls = function () { return data().fulls || []; };
   C.full = function (n) {
     var f = null;
@@ -176,7 +177,8 @@
     plan.forEach(function (p) { if (p.id === id) date = p.date; });
     var today = C.today(now);
     var done = C.complete(state || {}, C.session(id));
-    return { open: done || (date != null && date <= today), unit: unit, date: date, days: date ? Math.max(0, C.daysBetween(today, date)) : null };
+    var before = ((state && state.plan) || {}).opened || [];
+    return { open: done || before.indexOf(n) >= 0 || (date != null && date <= today), unit: unit, date: date, days: date ? Math.max(0, C.daysBetween(today, date)) : null };
   };
   /* the three scores out of 60 the paper reports, as the share of right answers in each scoring section (vocabulary and
      grammar together), the total out of 180, and whether it passes: 90 in all and at least 19 in every section */
@@ -251,8 +253,10 @@
      settings: { start: 'YYYY-MM-DD', exam: 'YYYY-MM-DD', pace: 'fit' | 'steady' }
      fit:    every session fits before the exam, with the last week kept for mock exams; days double up when time is short
      steady: one session a day, whatever the date of the exam
-     from:   (a plan changed part-way, or a next exam) the session the plan takes over from on its start date; the ones
-             before it are done and stay done, and only what is left is laid out up to the exam */
+     A plan changed part-way, or made for a next exam, lays out only what is left (C.planFrom):
+     from:   the session it takes over from on its start date; the ones before it are done and stay done
+     ahead:  the later sessions done already (a week test taken early, a week done out of order): they take no day
+     opened: the full mocks that were open already (C.fullOpen) */
   function dayNo(iso) {
     var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || '');
     if (!m) return null;
@@ -269,25 +273,27 @@
   };
   C.daysBetween = function (a, b) { var x = dayNo(a), y = dayNo(b); return x == null || y == null ? 0 : y - x; };
   C.addDays = function (a, n) { var x = dayNo(a); return x == null ? a : iso(x + n); };
-  /* the coming exams a plan can aim at: the JLPT is held on the first Sunday of July and of December. A goal needs two
-     weeks to prepare, so an exam less than 14 days away is left out; keep (a plan's own exam date) stays in the list
-     while it is still ahead. Three of them, as [{ date, announced }]; a date the organisers have not announced yet is
-     the expected one (add it below once they have). The N1 app has the same calendar (n1.js, N.sessions) */
+  /* the coming exams a plan can aim at: the JLPT is held on the first Sunday of July and of December. A new goal needs two
+     weeks to prepare, so it is not offered an exam less than 14 days away. A plan that is being changed (keep: its own
+     exam date) may aim at any exam still to come, so a date changed by mistake can be set again, and its own is always
+     among them while it is ahead. Three of them, as [{ date, announced }]; a date the organisers have not announced yet
+     is the expected one (add it below once they have). The N1 app works out the same dates (n1.js, N.sessions) */
   var ANNOUNCED = { '2026-12-06': true };
   var WD_JA = '日月火水木金土';
   var WD_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   C.examDates = function (from, keep) {
     var t = dayNo(from) == null ? C.today(C.now()) : from;
+    var changing = dayNo(keep) != null;
     var out = [];
     for (var y = +t.slice(0, 4); out.length < 3; y++) {
       [6, 11].forEach(function (m) {
         var first = Date.UTC(y, m, 1) / DAY;
         var d = iso(first + ((7 - new Date(first * DAY).getUTCDay()) % 7));
-        if (C.daysBetween(t, d) >= 14 && out.length < 3) out.push(d);
+        if (C.daysBetween(t, d) >= (changing ? 1 : 14) && out.length < 3) out.push(d);
       });
     }
-    if (dayNo(keep) != null && C.daysBetween(t, keep) > 0 && out.indexOf(keep) < 0) { out.unshift(keep); out.length = 3; }
+    if (changing && C.daysBetween(t, keep) > 0 && out.indexOf(keep) < 0) { out[2] = keep; out.sort(); }
     return out.map(function (d) { return { date: d, announced: !!ANNOUNCED[d] }; });
   };
   /* 2027-07-04 as 2027年7月4日（日） and Sunday 4 July 2027 */
@@ -297,36 +303,48 @@
     var x = new Date(k * DAY);
     return { ja: x.getUTCFullYear() + '年' + (x.getUTCMonth() + 1) + '月' + x.getUTCDate() + '日（' + WD_JA[x.getUTCDay()] + '）', en: WD_EN[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MON_EN[x.getUTCMonth()] + ' ' + x.getUTCFullYear() };
   };
-  /* where a plan made now takes over: the first session not done yet. Nothing for a level not begun; the last session
-     when every one is done */
+  /* what a plan made now lays out, as its settings from and ahead (above): from, the first session not done yet, left out
+     when that is the level's first (the last one when every session is done); ahead, the done ones after it, if any */
   C.planFrom = function (state) {
     var all = C.sessions();
-    for (var i = 0; i < all.length; i++) if (!C.complete(state, all[i])) return i ? all[i].id : null;
-    return all.length ? all[all.length - 1].id : null;
+    var at = 0;
+    while (at < all.length - 1 && C.complete(state, all[at])) at++;
+    var out = {};
+    if (at > 0) out.from = all[at].id;
+    var ahead = all.slice(at + 1).filter(function (s) { return C.complete(state, s); }).map(function (s) { return s.id; });
+    if (ahead.length) out.ahead = ahead;
+    return out;
   };
-  /* the place of that session in the level, 0 when the plan runs from the first */
-  function fromIndex(settings, all) {
-    if (settings && settings.from) for (var i = 0; i < all.length; i++) if (all[i].id === settings.from) return i;
-    return 0;
+  /* a plan's settings read against the level's sessions: skip, the place of the session it takes over from (0 when it runs
+     from the first); early, the ones after it that take no day; n, how many it lays out */
+  function laidOut(settings, all) {
+    var x = settings || {};
+    var skip = 0;
+    if (x.from) for (var i = 0; i < all.length; i++) if (all[i].id === x.from) skip = i;
+    var early = {};
+    var n = all.length - skip;
+    all.slice(skip + 1).forEach(function (s) { if (x.ahead && x.ahead.indexOf(s.id) >= 0) { early[s.id] = true; n -= 1; } });
+    return { skip: skip, early: early, n: n };
   }
-  /* the days a plan has for its sessions: up to a week before the exam (the last week is for mock exams), or up to the
-     exam itself when that week has already begun */
+  /* the days a plan has for its sessions: the last week before the exam is kept for mock exams, or half of the days left
+     when there are fewer than fourteen (so a plan changed late never asks for more than one changed a day later) */
   C.studyDays = function (from, exam) {
     var left = C.daysBetween(from, exam);
-    return left - 7 >= 1 ? left - 7 : Math.max(1, left);
+    return left >= 14 ? left - 7 : Math.max(1, Math.ceil(left / 2));
   };
   C.plan = function (settings) {
     var all = C.sessions();
-    var skip = fromIndex(settings, all);
-    var n = all.length - skip;
+    var lay = laidOut(settings, all);
     var start = dayNo(settings && settings.start) || dayNo(C.today());
     var exam = dayNo(settings && settings.exam);
-    var room = exam != null ? C.studyDays(iso(start), iso(exam)) : n;
-    var squeeze = settings && settings.pace !== 'steady' && room < n;
+    var room = exam != null ? C.studyDays(iso(start), iso(exam)) : lay.n;
+    var squeeze = settings && settings.pace !== 'steady' && room < lay.n;
+    var k = -1;
     return all.map(function (s, i) {
-      var k = i - skip;
-      var at = squeeze && k > 0 ? start + Math.floor((k * room) / n) : start + k;
-      return Object.assign({}, s, { date: iso(at) });
+      if (i < lay.skip) return Object.assign({}, s, { date: iso(start + i - lay.skip) });
+      /* a session done ahead of the others shares the day of the one before it */
+      if (!lay.early[s.id]) k += 1;
+      return Object.assign({}, s, { date: iso(squeeze ? start + Math.floor((k * room) / lay.n) : start + k) });
     });
   };
   /* how the plan stands today: the session to do next, how far ahead or behind, how many days are left */
@@ -339,7 +357,8 @@
     }
     var dueToday = plan.filter(function (s) { return s.date <= today && s.ready && !C.complete(state, s); }).length;
     var perDay = 1;
-    var laid = plan.slice(fromIndex(state.plan, plan));
+    var lay = laidOut(state.plan, plan);
+    var laid = plan.slice(lay.skip).filter(function (s) { return !lay.early[s.id]; });
     if (laid.length > 1) {
       var span = C.daysBetween(laid[0].date, laid[laid.length - 1].date) + 1;
       perDay = Math.max(1, Math.round(laid.length / Math.max(1, span)));
@@ -351,9 +370,7 @@
   /* can the whole course (or what is left of it) be done one session a day before the exam? */
   C.fits = function (settings) {
     if (!settings || !settings.exam) return true;
-    var room = C.studyDays(settings.start || C.today(), settings.exam);
-    var all = C.sessions();
-    return room >= all.length - fromIndex(settings, all);
+    return C.studyDays(settings.start || C.today(), settings.exam) >= laidOut(settings, C.sessions()).n;
   };
 
   /* ---------- the mistake notebook ----------
@@ -399,13 +416,14 @@
     (Array.isArray(add) ? add : [add]).forEach(function (w) { if (typeof w === 'string' && w && out.indexOf(w) < 0) out.push(w); });
     return out;
   };
-  /* the session a screen works on: the one picked on the week path, else the next one due */
+  /* the session a screen works on: the one picked on the week path, else the next one due, else (every one done) the last,
+     so the week path and the games stay at the end of the course */
   C.current = function (state, status) {
     var s = state.cur ? C.session(state.cur) : null;
     if (s && s.ready) return s.id;
     if (status.next) return status.next.id;
     var all = C.sessions().filter(function (x) { return x.ready; });
-    return all.length ? all[0].id : null;
+    return all.length ? all[all.length - 1].id : null;
   };
   /* ---------- sound by unit ----------
      Each level has one clip file per unit (sound-course-n5-u03.js), fetched next to course.js when a
@@ -473,7 +491,9 @@
       level: LEVEL,
       levelName: C.levelName(LEVEL),
       kana: LEVEL === 'KANA',
-      levels: C.levels()
+      levels: C.levels(),
+      /* the other levels that have a plan of their own, the one left last at the end (the goal screen's way back) */
+      planned: Object.keys(state.plans || {}).filter(function (lv) { return lv !== LEVEL && state.plans[lv]; })
     };
   };
   /* how a screen comes in: deeper into a day or a game slides in from the right (fwd), back out from the left (back),
@@ -485,6 +505,14 @@
     var b = to in DEPTH ? DEPTH[to] : 2;
     return b > a ? 'fwd' : b < a ? 'back' : 'swap';
   };
+  /* the plans kept for a return, with the one of the level being left put last (C.view, planned) */
+  function aside(st) {
+    var was = st.level || 'N2';
+    var plans = Object.assign({}, st.plans || {});
+    delete plans[was];
+    plans[was] = st.plan;
+    return plans;
+  }
   C.handlers = function (get, set) {
     return {
       go: function (to) { set(function (st) { return { screen: to, started: st.started || to !== 'Goal', enter: C.enter(st.screen, to) }; }); },
@@ -493,8 +521,7 @@
         set(function (st) {
           var was = st.level || 'N2';
           if (lv === was) return { screen: st.plan ? 'Main' : 'Goal' };
-          var plans = Object.assign({}, st.plans || {});
-          plans[was] = st.plan;
+          var plans = aside(st);
           var back = plans[lv] || null;
           /* each level has its own mini mock result too */
           var mocks = Object.assign({}, st.mocks || {});
@@ -512,9 +539,7 @@
           if (patch.wroteWords) out.wroteWords = C.addWords(st.wroteWords, patch.wroteWords);
           /* the goal screen can set a new level: the old level's plan is kept for a return */
           if (patch.level && patch.level !== (st.level || 'N2')) {
-            var plans = Object.assign({}, st.plans || {});
-            plans[st.level || 'N2'] = st.plan;
-            out.plans = plans;
+            out.plans = aside(st);
             var mocks = Object.assign({}, st.mocks || {});
             mocks[st.level || 'N2'] = st.mock || null;
             out.mocks = mocks;

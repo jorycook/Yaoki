@@ -138,7 +138,7 @@ const UNITS = [
     ],
   },
   {
-    n: 2, ja: 'ひらがな（２）', en: 'Hiragana: voiced sounds, small kana and long sounds', script: 'hiragana',
+    n: 2, ja: 'ひらがな（２）', en: 'Hiragana: voiced, small and long sounds', script: 'hiragana',
     days: [
       {
         title: 'が・ざ・だ（゛）', kana: ['がぎぐげご', 'ざじずぜぞ', 'だぢづでど'],
@@ -282,7 +282,7 @@ const UNITS = [
     ],
   },
   {
-    n: 4, ja: 'カタカナ（２）', en: 'Katakana: voiced sounds, small kana and new sounds', script: 'katakana',
+    n: 4, ja: 'カタカナ（２）', en: 'Katakana: voiced, small and new sounds', script: 'katakana',
     days: [
       {
         title: 'ガ・ザ・ダ・バ・パ', kana: ['ガギグゲゴ', 'ザジズゼゾ', 'ダヂヅデド', 'バビブベボ', 'パピプペポ'],

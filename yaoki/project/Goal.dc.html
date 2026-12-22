@@ -29,7 +29,7 @@ button:disabled{cursor:default}
 
 <sc-if value="{{ first }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; align-items: center; gap: 12px; height: 44px">
-<button aria-label="Back" style="width: 44px; height: 44px; margin-left: -10px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<sc-if value="{{ leaveOn }}" hint-placeholder-val="{{ true }}"><button aria-label="{{ leaveLabel }}" onClick="{{ leave }}" style="flex-shrink: 0; width: 44px; height: 44px; margin-left: -10px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></sc-if>
 <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px" role="img" aria-label="Step 2 of 3">
 <div style="height: 8px; border-radius: 4px; background: #2F4FD0"></div>
 <div style="height: 8px; border-radius: 4px; background: #2F4FD0"></div>
@@ -76,7 +76,7 @@ button:disabled{cursor:default}
 <div style="font-size: 13px; font-weight: 800"><span lang="ja">レベル</span>　Level</div>
 <div style="display: flex; align-items: center; gap: 10px">
 <div lang="ja" style="flex-shrink: 0; height: 32px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: #E8ECFB; color: #2F4FD0; font-weight: 800; font-size: 16px; display: flex; align-items: center">{{ levelName }}</div>
-<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.4">{{ doneLine }}</div>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.4">{{ doneLine }}<br>To change level, use the menu.</div>
 </div>
 </div>
 </sc-if>
@@ -95,6 +95,7 @@ button:disabled{cursor:default}
 </div>
 </sc-if>
 
+<sc-if value="{{ first }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 13px; font-weight: 800">1日の勉強時間　Daily study time</div>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
@@ -103,6 +104,7 @@ button:disabled{cursor:default}
 </sc-for>
 </div>
 </div>
+</sc-if>
 
 <div style="margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: #E8ECFB; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 15px; font-weight: 800">{{ planTitle }}</div>
@@ -134,7 +136,7 @@ button:disabled{cursor:default}
 <div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
 <h2 style="margin: 0; font-size: 18px; font-weight: 800">試験日をえらぶ <span style="font-size: 13px; font-weight: 700; color: #5A6382">Choose your exam date</span></h2>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">The JLPT is held on the first Sunday of July and of December; some places hold only one of the two. A date not announced yet is the expected one.</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">The JLPT is held on the first Sunday of July and of December; some places hold only one of the two.<sc-if value="{{ someExpected }}" hint-placeholder-val="{{ true }}"> <span lang="ja">予定</span> Expected: the date has not been announced yet.</sc-if></div>
 </div>
 <sc-for list="{{ dates }}" as="d" hint-placeholder-count="3">
 <button aria-pressed="{{ d.on }}" onClick="{{ d.pick }}" style="min-height: 68px; padding: 8px 14px; border-radius: 16px; border: {{ d.border }}; background: {{ d.bg }}; display: flex; align-items: center; gap: 12px; text-align: left">
@@ -157,15 +159,22 @@ button:disabled{cursor:default}
 class Component extends DCLogic {
 constructor(props) {
 super(props);
-/* the level the learner is on, or N2 the first time */
-const app = (props && props.app) || {};
-const lv = app.level || (window.ykCourse && window.ykCourse.level()) || 'N2';
-/* with a plan already made (the menu's Change the plan, or the week path once the exam has passed) this screen changes
-   it: the level stays, what is done stays, and what is left is laid out again. Without one it sets the first goal. On
-   the canvas, which has no menu, it is always the goal screen, the way to another level */
-const plan = typeof (props || {}).menu === 'function' ? app.plan : null;
+this.state = this.begin(props || {});
+}
+/* what this screen opens with. With a plan already made (the menu's Change the plan, or the week path once the exam has
+   passed) it changes that plan (re): the level stays, what is done stays, and what is left is laid out again. Without one
+   it sets the first goal, at the level the learner is on (N2 the first time). On the canvas, which has no menu, it is
+   always the goal screen, the way to another level */
+begin(props) {
+const app = props.app || {};
+const plan = typeof props.menu === 'function' ? app.plan : null;
 /* exam: a date picked by hand; until then it is worked out (best, below), so it follows the level */
-this.state = { re: !!plan, level: lv, pace: plan && [20, 30, 45].indexOf(plan.minutes) >= 0 ? plan.minutes : 30, fit: plan && plan.exam && plan.pace === 'steady' ? 'steady' : 'fit', exam: '', painted: false, sheet: false };
+return { re: !!plan, level: app.level || (window.ykCourse && window.ykCourse.level()) || 'N2', pace: plan && [20, 30, 45].indexOf(plan.minutes) >= 0 ? plan.minutes : 30, fit: plan && plan.exam && plan.pace === 'steady' ? 'steady' : 'fit', exam: '', painted: false, sheet: false };
+}
+/* a backup loaded, or Start over, while this screen is up: it begins again from what the app holds now */
+componentDidUpdate(prev) {
+const was = (prev && prev.app) || {};
+if (was.level !== (this.props.app || {}).level) this.setState(this.begin(this.props));
 }
 renderVals() {
 const s = this.state;
@@ -174,13 +183,18 @@ const look = (on) => on
 : { border: '2px solid #DDE1EC', bg: '#FFFFFF', shadow: 'none', color: '#1B2440' };
 /* this app covers N5 to N2; N1 is a separate app */
 const C = window.ykCourse;
+/* the other levels with a plan of their own (the one left last at the end): picking one here goes back to it, as the
+   menu does, and never makes it a new plan; the back arrow goes to the one left last */
+const goTo = this.props.switchLevel;
+const planned = typeof goTo === 'function' ? (this.props.app || {}).planned || [] : [];
+const cameFrom = planned[planned.length - 1];
 /* かな (the kana course), then N5 to N2 */
 const levels = C.levels().map((x) => {
 const on = s.level === x.level;
 const off = !x.ready;
 const name = C.levelName(x.level);
 const lk = off ? { border: '2px dashed #DDE1EC', bg: '#F4F5F9', shadow: 'none', color: '#9AA1B5' } : look(on);
-return { label: name, on, off, aria: (x.level === 'KANA' ? 'Kana, hiragana and katakana' : name) + (off ? ', not written yet' : ''), pick: () => { if (!off) this.setState({ level: x.level }); }, ...lk };
+return { label: name, on, off, aria: (x.level === 'KANA' ? 'Kana, hiragana and katakana' : name) + (off ? ', not written yet' : ''), pick: () => { if (off) return; if (planned.indexOf(x.level) >= 0) goTo(x.level); else this.setState({ level: x.level }); }, ...lk };
 });
 const kana = s.level === 'KANA';
 const paces = [
@@ -195,16 +209,19 @@ const today = C.today(C.now());
 const app = this.props.app || {};
 const progress = { done: app.done || {}, tests: app.tests || {} };
 /* the plan is worked out for the level picked here, which may not be the one the learner is on yet: its weeks, its
-   sessions, and where the plan takes over in them (nothing done yet: from the first) */
-const { units, sessions, from, done } = C.withLevel(s.level, () => {
+   sessions, and which of them are left to lay out */
+const { units, sessions, take, done } = C.withLevel(s.level, () => {
 const all = C.sessions();
-return { units: C.units().length, sessions: all.length, from: C.planFrom(progress), done: all.filter((x) => C.complete(progress, x)).length };
+return { units: C.units().length, sessions: all.length, take: C.planFrom(progress), done: all.filter((x) => C.complete(progress, x)).length };
 });
 const todo = sessions - done;
-/* the coming exams (course.js); a plan's own date stays among them while it is ahead */
+/* the coming exams (course.js): for a plan being changed, any still to come, its own among them while it is ahead */
 const own = s.re && app.plan ? app.plan.exam : null;
 const coming = C.examDates(today, own);
-const roomTo = (d) => C.studyDays(today, d);
+/* a changed plan starts today, or tomorrow when the plan as it stands has nothing left for today */
+const next = s.re && app.status ? app.status.next : null;
+const startFor = (d) => next && next.date > today && C.daysBetween(today, d) > 1 ? C.addDays(today, 1) : today;
+const roomTo = (d) => C.studyDays(startFor(d), d);
 /* the date to start from: the plan's own while it is ahead, else the first exam that two sessions a day or fewer get
    the course done for, else the last of them */
 const best = coming.find((x) => x.date === own) || coming.find((x) => roomTo(x.date) * 2 >= todo) || coming[coming.length - 1];
@@ -214,30 +231,48 @@ const dates = coming.map((x) => {
 const on = x.date === exam;
 return { ...show(x), on, border: on ? '2.5px solid #2F4FD0' : '2px solid #DDE1EC', bg: on ? '#E8ECFB' : '#FFFFFF', pick: () => this.setState({ exam: x.date }) };
 });
-const settings = { start: today, exam, pace: s.fit };
-if (from) settings.from = from;
+const settings = { start: startFor(exam), exam, pace: s.fit, ...take };
+/* a full mock that is open already stays open, whatever day the new plan gives it */
+const opened = s.re ? C.fulls().map((f) => f.n).filter((n) => C.fullOpen({ plan: app.plan, ...progress }, n, C.now()).open) : [];
+if (opened.length) settings.opened = opened;
 const fitsOneADay = C.withLevel(s.level, () => C.fits(settings));
-const room = roomTo(exam);
-/* how far one session a day gets before the exam, and how many a day it takes to do them all */
-const reach = Math.min(units, Math.floor((sessions - todo + room) / C.DAYS_PER_UNIT));
-const most = Math.ceil(todo / room);
-const lastWeek = C.daysBetween(today, exam) <= 7;
-const count = todo + (todo === 1 ? ' session' : ' sessions') + (from ? ' left, in ' : ' in ') + room + (room === 1 ? ' day: ' : ' days: ');
-const mocks = lastWeek ? '.' : '. The last week is kept for mock exams.';
+/* what the plan takes, read off the plan itself, so that the note never says other than the week path: the days it gives
+   to what is left, the most sessions on one of them, the last session and the days from it to the exam, and the unit
+   reached by the exam */
+const laid = C.withLevel(s.level, () => C.plan(settings)).filter((x) => !C.complete(progress, x));
+const onDay = {};
+laid.forEach((x) => { onDay[x.date] = (onDay[x.date] || 0) + 1; });
+const most = Math.max(0, ...Object.values(onDay));
+const last = laid.length ? laid[laid.length - 1].date : today;
+const span = C.daysBetween(settings.start, last) + 1;
+const spare = C.daysBetween(last, exam);
+const inTime = laid.filter((x) => x.date < exam);
+const reach = inTime.length ? inTime[inTime.length - 1].unit : laid.length ? laid[0].unit : units;
+const free = spare - 1;
+const squeezed = todo + ' sessions' + (done ? ' left, in ' : ' in ') + span + (span === 1 ? ' day: ' : ' days: ') + (most > 2 ? 'up to ' + most + ' a day.' : 'some days have two.') + (free === 7 ? ' The last week is kept for mock exams.' : free > 1 ? ' The last ' + free + ' days are kept for mock exams.' : free === 1 ? ' The last day is kept for mock exams.' : '');
+const daily = todo === 1 ? 'One session left, then the mock exams, the notebook and the games until the exam.'
+: (done ? 'One session a day for the ' + todo + ' left' : 'Each unit: 6 study days, then a timed week test. One session a day, ' + sessions + ' in all') + ': the last on ' + C.dateName(last).en.replace(/^\w+ | \d+$/g, '') + ', ' + (spare === 1 ? 'the day' : spare + ' days') + ' before the exam.';
 const fits = [
 { key: 'fit', big: '全部入れる', small: 'Fit it all in' },
 { key: 'steady', big: '1日1回', small: 'One a day' },
 ].map((f) => ({ ...f, on: s.fit === f.key, pick: () => this.setState({ fit: f.key }), ...look(s.fit === f.key) }));
+/* the first eye's button gives way to Start, and the sheet's to the button under it: a second tap of a quick double tap
+   must not press what took their place (the Shell's guard) */
+const guard = () => { if (typeof this.props.guard === 'function') this.props.guard(); };
 return {
 first: !s.re,
 re: s.re,
 heading: s.re ? 'プランを変える' : '目標を決めよう',
 reLine: own && C.daysBetween(today, own) < 0 ? 'Set your next exam date. What you have done so far stays.' : 'Change the plan. What you have done so far stays.',
 levelName: C.levelName(s.level),
-doneLine: done + ' of ' + sessions + ' days stamped. Change level in the menu.',
+doneLine: done + ' of ' + sessions + ' days stamped.',
+leaveOn: !!cameFrom || typeof this.props.menu !== 'function',
+leaveLabel: cameFrom ? 'Back to ' + (cameFrom === 'KANA' ? 'the kana course' : cameFrom) : 'Back',
+leave: () => { if (cameFrom) goTo(cameFrom); },
 back: (e) => { const go = this.props.go; if (go) go('Main'); },
 date: show(coming.find((x) => x.date === exam)),
 dates,
+someExpected: coming.some((x) => !x.announced),
 /* the kana course has no exam: it is one session a day, and N5 comes after it */
 withExam: !kana,
 blankLine: kana ? 'Set a goal and Yaoki gets one eye. The kana are your first step to the exam.' : 'Set a goal and Yaoki gets one eye. He gets the other when you pass.',
@@ -248,10 +283,10 @@ planNote: kana
 ? 'Each week: 5 days of new kana (meet them, write each one three times, read words made of them), a まとめ day on the kana that look alike, and a week test. One session a day, ' + sessions + ' in all. There is no exam at this level: N5 comes next.'
 : !todo
 ? 'Every session is done. Until the exam: the mock exams, the notebook and the games.'
-: fitsOneADay
-? (from ? 'One session a day for the ' + todo + ' left' : 'Each unit: 6 study days, then a timed week test. One session a day, ' + sessions + ' in all') + (lastWeek ? '.' : ', with the last week kept for mock exams.')
+: fitsOneADay || (s.fit === 'steady' && spare > 0)
+? daily
 : s.fit === 'fit'
-? count + (most <= 2 ? 'some days have two' : 'up to ' + most + ' a day') + mocks
+? squeezed
 : 'One session a day. By the exam you reach unit ' + reach + ' of ' + units + '; the rest carries on afterwards.',
 levels,
 paces,
@@ -262,17 +297,17 @@ darumaLabel: s.painted || s.re ? 'Yaoki, a daruma with one eye painted' : 'Yaoki
 eyes: s.painted || s.re ? 1 : 0,
 goalMood: s.painted ? 'cheer' : 'idle',
 goalBeat: s.painted ? 1 : 0,
-paint: () => { if (window.ykSound) window.ykSound.unlock(); if (window.ykSound && window.ykSound.fx) window.ykSound.fx('stamp'); this.setState({ painted: true }); },
+paint: () => { if (window.ykSound) window.ykSound.unlock(); if (window.ykSound && window.ykSound.fx) window.ykSound.fx('stamp'); this.setState({ painted: true }); guard(); },
 sheet: s.sheet,
-openSheet: () => this.setState({ sheet: true }),
-closeSheet: () => this.setState({ sheet: false }),
+openSheet: () => { this.setState({ sheet: true }); guard(); },
+closeSheet: () => { this.setState({ sheet: false }); guard(); },
 /* a learner on a new phone loads a backup instead of making a plan: the menu (the Shell's, which holds 復元) opens
    from here too; on the canvas, with no menu handed in, the link is not shown */
 restoreOn: !s.re && typeof this.props.menu === 'function',
 restore: () => { if (typeof this.props.menu === 'function') this.props.menu(); },
 toMain: (e) => {
 const go = this.props.go;
-if (this.props.save) this.props.save({ level: s.level, plan: kana ? { start: today, exam: null, pace: 'steady', minutes: s.pace } : { ...settings, minutes: s.pace }, cur: null });
+if (this.props.save) this.props.save({ level: s.level, plan: kana ? { start: today, exam: null, pace: 'steady', minutes: s.pace, ...take } : { ...settings, minutes: s.pace }, cur: null });
 if (go) { e.preventDefault(); go('Main'); }
 },
 };
