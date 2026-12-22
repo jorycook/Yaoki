@@ -8,6 +8,7 @@ const { execFileSync } = require('child_process');
 const { chromium, devices } = require('playwright');
 // the level the app was built for (YK_LEVEL=N1 for the N1 app): its name, its menu chip and a few words of its lessons
 const LV = require('./level.js');
+const { firstFor, today } = require('./exam-dates.js');
 
 const BASE = 'http://localhost:' + (process.env.PORT || '8765') + '/';
 const out = path.join(__dirname, 'out');
@@ -104,7 +105,7 @@ const placed = (page) => page.evaluate(() => {
     ok((await text(page)).includes('Saved to your mistake notebook'), 'the drill should record the mistake');
     const s1 = await saved(page);
     // the main app also keeps its plan and the day's progress (the first drill done); the N1 app keeps its plan of days
-    const kept = LV.LEVEL === 'N1' ? !!(s1 && s1.plan && Array.isArray(s1.plan.days)) : !!(s1 && s1.plan && s1.plan.exam === '2026-12-06' && s1.done[LV.drillSrc.split('.')[0]] && s1.done[LV.drillSrc.split('.')[0]].g === 1);
+    const kept = LV.LEVEL === 'N1' ? !!(s1 && s1.plan && Array.isArray(s1.plan.days)) : !!(s1 && s1.plan && s1.plan.exam === firstFor(today(), 84) && s1.done[LV.drillSrc.split('.')[0]] && s1.done[LV.drillSrc.split('.')[0]].g === 1);
     ok(s1 && s1.started === true && kept && s1.mistakes.length === 1 && s1.mistakes[0].src === LV.drillSrc, 'saved state should hold the goal and one mistake, got ' + JSON.stringify(s1).slice(0, 200));
     await page.reload();
     await ready(page);

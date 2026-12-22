@@ -95,6 +95,10 @@
 </div>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45"><span lang="ja">かな</span> is the kana course before N5. Each level keeps its own plan and notebook. The course is being written unit by unit; days not written yet are marked 準備中.</div>
 </div>
+
+<sc-if value="{{ planned }}">
+<button onClick="{{ changeGoal }}" style="height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px"><span lang="ja">試験日・勉強時間を変える</span>　Change the plan</button>
+</sc-if>
 <!-- #end -->
 
 <div style="padding: 12px 14px; border-radius: 16px; border: 2px solid #DDE1EC; display: flex; align-items: center; gap: 12px">
@@ -317,6 +321,10 @@ soundNote: stored && window.ykApp.offline() !== 'never' ? 'Sound for offline use
 /* #else */
 level: window.ykCourse.levelName(app.level),
 levels,
+/* the exam date and the daily time can be changed: the goal screen lays out again what is left of this level (the kana
+   course has no exam date) */
+planned: !!(s.plan && s.plan.exam),
+changeGoal: () => { closeMenu(); this.setState({ screen: 'Goal', enter: 'swap' }); },
 /* the end of the kana course leads on to N5: the same level change as the menu's */
 switchLevel: (lv) => this.h.level(lv),
 go: this.h.go,

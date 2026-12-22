@@ -56,6 +56,13 @@ The offline worker (`yaoki-app/src/sw.js`) stores the app itself when it install
 
 Each stored file carries a hash of its content, so a new build keeps the ones that did not change instead of fetching them again. The app's own files carry one too (the worker's list of files holds a hash for each): on a first visit the worker keeps the copies the page has just loaded, if the browser still holds them, rather than fetch them again, and a new build fetches only the files that changed.
 
+## The exam date (main app)
+
+The goal screen offers the next three exams, worked out from today's date and never written into the page: the JLPT is held on the first Sunday of July and of December, and an exam less than two weeks away is left out. A date the organisers have not announced yet is shown as 予定 Expected; once they have, add it to `ANNOUNCED` in `yaoki/project/course.js` (and in `yaoki-n1/project/n1.js`, whose app has the same calendar). The date offered first is the nearest one that leaves time for the level at two sessions a day or fewer.
+
+- **Changing it.** The menu's **Change the plan** (試験日・勉強時間を変える) opens the goal screen for the level the learner is on, with its own exam kept in the list while it is ahead. **Update the plan** keeps everything done, at every level, and lays out from today only what is left: the saved plan's `from` names the session it takes over at (`C.plan` in `course.js`). The kana course has no exam, so its menu has no such button.
+- **After the exam.** From the day after, the card on the week path says 試験おつかれさま and leads to the same screen (次の試験へ Next exam); the day's lessons still open from their place on the path. Each level has its own plan, so each asks for itself.
+
 ## Writing practice
 
 Both apps have the learner write kanji by hand, with a finger, in the kanji part of a lesson; the main app's kana course has every new kana written the same way (see The kana course).
@@ -140,6 +147,7 @@ bash run-app.sh write-flow.js    # writing with a finger: N5 week 1 day 1, every
 bash run-app.sh kana-flow.js     # the kana course: day 1 end to end with a finger, a sentence day, a week test, on to N5
 NOSOUND=1 bash run-app.sh kana-sweep.js   # every kana day and week test, every question right and wrong, for layout
 bash run-app.sh kana-sound.js    # every kana sound of every day: tapped, heard and started (about ten minutes)
+bash run-app.sh exam-date-test.js   # the coming exam dates, a next exam with nothing lost, and the week path's card (about half a minute)
 bash run-app.sh extras-test.js   # the Games tab's Speaking and Reader: opened from the app, the way back, offline
 bash run-app.sh games-test.js    # the games: today's game from Today's spread, the Games tab, each game played through, the marks kept (bash run.sh: on the canvas)
 NOSOUND=1 bash run.sh full-mock.js   # a whole N2 full mock on the canvas, briefing to result (about nine minutes; MOCK=2)

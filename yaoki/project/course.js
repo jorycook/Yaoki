@@ -250,7 +250,9 @@
   /* ---------- the plan ----------
      settings: { start: 'YYYY-MM-DD', exam: 'YYYY-MM-DD', pace: 'fit' | 'steady' }
      fit:    every session fits before the exam, with the last week kept for mock exams; days double up when time is short
-     steady: one session a day, whatever the date of the exam */
+     steady: one session a day, whatever the date of the exam
+     from:   (a plan changed part-way, or a next exam) the session the plan takes over from on its start date; the ones
+             before it are done and stay done, and only what is left is laid out up to the exam */
   function dayNo(iso) {
     var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || '');
     if (!m) return null;
@@ -267,16 +269,63 @@
   };
   C.daysBetween = function (a, b) { var x = dayNo(a), y = dayNo(b); return x == null || y == null ? 0 : y - x; };
   C.addDays = function (a, n) { var x = dayNo(a); return x == null ? a : iso(x + n); };
+  /* the coming exams a plan can aim at: the JLPT is held on the first Sunday of July and of December. A goal needs two
+     weeks to prepare, so an exam less than 14 days away is left out; keep (a plan's own exam date) stays in the list
+     while it is still ahead. Three of them, as [{ date, announced }]; a date the organisers have not announced yet is
+     the expected one (add it below once they have). The N1 app has the same calendar (n1.js, N.sessions) */
+  var ANNOUNCED = { '2026-12-06': true };
+  var WD_JA = '日月火水木金土';
+  var WD_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  C.examDates = function (from, keep) {
+    var t = dayNo(from) == null ? C.today(C.now()) : from;
+    var out = [];
+    for (var y = +t.slice(0, 4); out.length < 3; y++) {
+      [6, 11].forEach(function (m) {
+        var first = Date.UTC(y, m, 1) / DAY;
+        var d = iso(first + ((7 - new Date(first * DAY).getUTCDay()) % 7));
+        if (C.daysBetween(t, d) >= 14 && out.length < 3) out.push(d);
+      });
+    }
+    if (dayNo(keep) != null && C.daysBetween(t, keep) > 0 && out.indexOf(keep) < 0) { out.unshift(keep); out.length = 3; }
+    return out.map(function (d) { return { date: d, announced: !!ANNOUNCED[d] }; });
+  };
+  /* 2027-07-04 as 2027年7月4日（日） and Sunday 4 July 2027 */
+  C.dateName = function (d) {
+    var k = dayNo(d);
+    if (k == null) return { ja: '', en: '' };
+    var x = new Date(k * DAY);
+    return { ja: x.getUTCFullYear() + '年' + (x.getUTCMonth() + 1) + '月' + x.getUTCDate() + '日（' + WD_JA[x.getUTCDay()] + '）', en: WD_EN[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MON_EN[x.getUTCMonth()] + ' ' + x.getUTCFullYear() };
+  };
+  /* where a plan made now takes over: the first session not done yet. Nothing for a level not begun; the last session
+     when every one is done */
+  C.planFrom = function (state) {
+    var all = C.sessions();
+    for (var i = 0; i < all.length; i++) if (!C.complete(state, all[i])) return i ? all[i].id : null;
+    return all.length ? all[all.length - 1].id : null;
+  };
+  /* the place of that session in the level, 0 when the plan runs from the first */
+  function fromIndex(settings, all) {
+    if (settings && settings.from) for (var i = 0; i < all.length; i++) if (all[i].id === settings.from) return i;
+    return 0;
+  }
+  /* the days a plan has for its sessions: up to a week before the exam (the last week is for mock exams), or up to the
+     exam itself when that week has already begun */
+  C.studyDays = function (from, exam) {
+    var left = C.daysBetween(from, exam);
+    return left - 7 >= 1 ? left - 7 : Math.max(1, left);
+  };
   C.plan = function (settings) {
     var all = C.sessions();
-    var n = all.length;
+    var skip = fromIndex(settings, all);
+    var n = all.length - skip;
     var start = dayNo(settings && settings.start) || dayNo(C.today());
     var exam = dayNo(settings && settings.exam);
-    var room = exam != null ? exam - start - 7 : n;
-    if (exam != null && room < 1) room = Math.max(1, exam - start);
+    var room = exam != null ? C.studyDays(iso(start), iso(exam)) : n;
     var squeeze = settings && settings.pace !== 'steady' && room < n;
-    return all.map(function (s, k) {
-      var at = squeeze ? start + Math.floor((k * room) / n) : start + k;
+    return all.map(function (s, i) {
+      var k = i - skip;
+      var at = squeeze && k > 0 ? start + Math.floor((k * room) / n) : start + k;
       return Object.assign({}, s, { date: iso(at) });
     });
   };
@@ -290,19 +339,21 @@
     }
     var dueToday = plan.filter(function (s) { return s.date <= today && s.ready && !C.complete(state, s); }).length;
     var perDay = 1;
-    if (plan.length > 1) {
-      var span = C.daysBetween(plan[0].date, plan[plan.length - 1].date) + 1;
-      perDay = Math.max(1, Math.round(plan.length / Math.max(1, span)));
+    var laid = plan.slice(fromIndex(state.plan, plan));
+    if (laid.length > 1) {
+      var span = C.daysBetween(laid[0].date, laid[laid.length - 1].date) + 1;
+      perDay = Math.max(1, Math.round(laid.length / Math.max(1, span)));
     }
     var left = state.plan && state.plan.exam ? C.daysBetween(today, state.plan.exam) : null;
     var stamps = plan.filter(function (s) { return C.complete(state, s); }).length;
     return { plan: plan, next: next, dueToday: dueToday, perDay: perDay, daysLeft: left, stamps: stamps, today: today };
   };
-  /* can the whole course be done one session a day before the exam? */
+  /* can the whole course (or what is left of it) be done one session a day before the exam? */
   C.fits = function (settings) {
     if (!settings || !settings.exam) return true;
-    var room = C.daysBetween(settings.start || C.today(), settings.exam) - 7;
-    return room >= C.sessions().length;
+    var room = C.studyDays(settings.start || C.today(), settings.exam);
+    var all = C.sessions();
+    return room >= all.length - fromIndex(settings, all);
   };
 
   /* ---------- the mistake notebook ----------

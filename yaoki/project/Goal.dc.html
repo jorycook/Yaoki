@@ -27,6 +27,7 @@ button:disabled{cursor:default}
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 20px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden; position: relative">
 
+<sc-if value="{{ first }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; align-items: center; gap: 12px; height: 44px">
 <button aria-label="Back" style="width: 44px; height: 44px; margin-left: -10px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px" role="img" aria-label="Step 2 of 3">
@@ -36,20 +37,30 @@ button:disabled{cursor:default}
 </div>
 <sc-if value="{{ restoreOn }}" hint-placeholder-val="{{ true }}"><button data-yk-restore="1" onClick="{{ restore }}" style="flex-shrink: 0; height: 44px; margin-right: -4px; padding: 0 4px; border: 0; background: none; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: #2F4FD0; white-space: nowrap"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span lang="ja">復元</span>　Load a backup</button></sc-if>
 </div>
+</sc-if>
+<sc-if value="{{ re }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; height: 44px">
+<button aria-label="Back to the week path, keeping the plan" onClick="{{ back }}" style="width: 44px; height: 44px; margin-left: -10px; border: 0; background: none; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+</div>
+</sc-if>
 
 <div style="display: flex; align-items: center; gap: 16px; margin-top: 8px">
 <div style="flex-shrink: 0"><dc-import name="Yaoki" eyes="{{ eyes }}" paint="{{ painted }}" mood="{{ goalMood }}" beat="{{ goalBeat }}" size="{{ 104 }}" label="{{ darumaLabel }}" hint-size="104px,104px"></dc-import></div>
 <div style="display: flex; flex-direction: column; gap: 4px">
-<h1 style="margin: 0; font-size: 26px; font-weight: 800; line-height: 1.25">目標を決めよう</h1>
+<h1 lang="ja" style="margin: 0; font-size: 26px; font-weight: 800; line-height: 1.25">{{ heading }}</h1>
 <sc-if value="{{ blank }}" hint-placeholder-val="{{ true }}">
 <div style="font-size: 14px; font-weight: 500; color: #5A6382; line-height: 1.45">{{ blankLine }}</div>
 </sc-if>
 <sc-if value="{{ painted }}" hint-placeholder-val="{{ false }}">
 <div style="font-size: 14px; font-weight: 700; color: #C7361E; line-height: 1.45">片目が入りました。 One eye in. One to go.</div>
 </sc-if>
+<sc-if value="{{ re }}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 14px; font-weight: 500; color: #5A6382; line-height: 1.45">{{ reLine }}</div>
+</sc-if>
 </div>
 </div>
 
+<sc-if value="{{ first }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 13px; font-weight: 800">レベル　Level</div>
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
@@ -59,17 +70,27 @@ button:disabled{cursor:default}
 </div>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382"><span lang="ja">かな</span> is hiragana and katakana, before N5. <span lang="ja">N1は別のアプリです。</span> N1 has its own app.</div>
 </div>
+</sc-if>
+<sc-if value="{{ re }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 800"><span lang="ja">レベル</span>　Level</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<div lang="ja" style="flex-shrink: 0; height: 32px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; background: #E8ECFB; color: #2F4FD0; font-weight: 800; font-size: 16px; display: flex; align-items: center">{{ levelName }}</div>
+<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.4">{{ doneLine }}</div>
+</div>
+</div>
+</sc-if>
 
 <sc-if value="{{ withExam }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 13px; font-weight: 800">試験日　Exam date</div>
 <button aria-haspopup="dialog" onClick="{{ openSheet }}" style="height: 68px; padding: 0 16px; border-radius: 16px; border: 2px solid #1B2440; background: #FFFFFF; display: flex; align-items: center; gap: 12px; text-align: left">
 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-<div style="flex-grow: 1; display: flex; flex-direction: column">
-<div style="font-size: 17px; font-weight: 800">2026年12月6日（日）</div>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382">Sunday 6 December 2026</div>
+<div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
+<div lang="ja" style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ date.ja }}</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; white-space: nowrap"><sc-if value="{{ date.expected }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="margin-right: 4px">予定</span></sc-if>{{ date.en }}</div>
 </div>
-<div style="padding: 6px 10px; border-radius: 10px; background: #FDEBE6; color: #C7361E; font-size: 14px; font-weight: 800">{{ daysLeft }}</div>
+<div lang="ja" style="flex-shrink: 0; white-space: nowrap; padding: 6px 8px; border-radius: 10px; background: #FDEBE6; color: #C7361E; font-size: 13px; font-weight: 800">{{ date.left }}</div>
 </button>
 </div>
 </sc-if>
@@ -102,6 +123,9 @@ button:disabled{cursor:default}
 <sc-if value="{{ painted }}" hint-placeholder-val="{{ false }}">
 <a href="Main.dc.html" onClick="{{ toMain }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center">はじめる　Start</a>
 </sc-if>
+<sc-if value="{{ re }}" hint-placeholder-val="{{ false }}">
+<a href="Main.dc.html" onClick="{{ toMain }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; display: flex; align-items: center; justify-content: center"><span lang="ja">プランを更新</span>　Update the plan</a>
+</sc-if>
 
 <sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
@@ -110,24 +134,18 @@ button:disabled{cursor:default}
 <div aria-hidden="true" style="align-self: center; width: 40px; height: 5px; border-radius: 3px; background: #C9D0E3"></div>
 <div style="display: flex; flex-direction: column; gap: 2px">
 <h2 style="margin: 0; font-size: 18px; font-weight: 800">試験日をえらぶ <span style="font-size: 13px; font-weight: 700; color: #5A6382">Choose your exam date</span></h2>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">The JLPT is held twice a year, in July and in December.</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">The JLPT is held on the first Sunday of July and of December; some places hold only one of the two. A date not announced yet is the expected one.</div>
 </div>
-<button aria-pressed="{{ yes }}" onClick="{{ closeSheet }}" style="height: 68px; padding: 0 14px; border-radius: 16px; border: 2.5px solid #2F4FD0; background: #E8ECFB; display: flex; align-items: center; gap: 12px; text-align: left">
-<div aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B2440; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><div style="width: 10px; height: 10px; border-radius: 50%; background: #2F4FD0"></div></div>
-<div style="flex-grow: 1; display: flex; flex-direction: column">
-<div style="font-size: 17px; font-weight: 800">2026年12月6日（日）</div>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382">Sunday 6 December 2026</div>
+<sc-for list="{{ dates }}" as="d" hint-placeholder-count="3">
+<button aria-pressed="{{ d.on }}" onClick="{{ d.pick }}" style="min-height: 68px; padding: 8px 14px; border-radius: 16px; border: {{ d.border }}; background: {{ d.bg }}; display: flex; align-items: center; gap: 12px; text-align: left">
+<div aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #1B2440; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><sc-if value="{{ d.on }}" hint-placeholder-val="{{ true }}"><div style="width: 10px; height: 10px; border-radius: 50%; background: #2F4FD0"></div></sc-if></div>
+<div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
+<div lang="ja" style="font-size: 17px; font-weight: 800; white-space: nowrap">{{ d.ja }}</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; white-space: nowrap"><sc-if value="{{ d.expected }}" hint-placeholder-val="{{ false }}"><span lang="ja" style="margin-right: 4px">予定</span></sc-if>{{ d.en }}</div>
 </div>
-<div style="padding: 6px 10px; border-radius: 10px; background: #FDEBE6; color: #C7361E; font-size: 14px; font-weight: 800">{{ daysLeft }}</div>
+<div lang="ja" style="flex-shrink: 0; white-space: nowrap; padding: 6px 8px; border-radius: 10px; background: #FDEBE6; color: #C7361E; font-size: 13px; font-weight: 800">{{ d.left }}</div>
 </button>
-<button disabled="{{ yes }}" style="height: 68px; padding: 0 14px; border-radius: 16px; border: 2px dashed #C9D0E3; background: #F4F5F9; color: #5A6382; display: flex; align-items: center; gap: 12px; text-align: left">
-<div aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #C9D0E3; background: #FFFFFF; flex-shrink: 0"></div>
-<div style="flex-grow: 1; display: flex; flex-direction: column">
-<div style="font-size: 17px; font-weight: 800">2027年7月</div>
-<div style="font-size: 12px; font-weight: 500">July 2027 · date not announced yet</div>
-</div>
-<div style="padding: 6px 10px; border-radius: 10px; background: #EEF0F6; font-size: 13px; font-weight: 800">未発表</div>
-</button>
+</sc-for>
 <button onClick="{{ closeSheet }}" style="margin-top: 4px; height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px">決定　Confirm</button>
 </div>
 </div>
@@ -140,8 +158,14 @@ class Component extends DCLogic {
 constructor(props) {
 super(props);
 /* the level the learner is on, or N2 the first time */
-const lv = (props && props.app && props.app.level) || (window.ykCourse && window.ykCourse.level()) || 'N2';
-this.state = { level: lv, pace: 30, fit: 'fit', painted: false, sheet: false };
+const app = (props && props.app) || {};
+const lv = app.level || (window.ykCourse && window.ykCourse.level()) || 'N2';
+/* with a plan already made (the menu's Change the plan, or the week path once the exam has passed) this screen changes
+   it: the level stays, what is done stays, and what is left is laid out again. Without one it sets the first goal. On
+   the canvas, which has no menu, it is always the goal screen, the way to another level */
+const plan = typeof (props || {}).menu === 'function' ? app.plan : null;
+/* exam: a date picked by hand; until then it is worked out (best, below), so it follows the level */
+this.state = { re: !!plan, level: lv, pace: plan && [20, 30, 45].indexOf(plan.minutes) >= 0 ? plan.minutes : 30, fit: plan && plan.exam && plan.pace === 'steady' ? 'steady' : 'fit', exam: '', painted: false, sheet: false };
 }
 renderVals() {
 const s = this.state;
@@ -167,23 +191,53 @@ const paces = [
 const on = s.pace === p.min;
 return { ...p, on, pick: () => this.setState({ pace: p.min }), ...look(on), subColor: on ? '#FFFFFF' : '#5A6382', subWeight: on ? 700 : 500 };
 });
-const exam = '2026-12-06';
 const today = C.today(C.now());
+const app = this.props.app || {};
+const progress = { done: app.done || {}, tests: app.tests || {} };
+/* the plan is worked out for the level picked here, which may not be the one the learner is on yet: its weeks, its
+   sessions, and where the plan takes over in them (nothing done yet: from the first) */
+const { units, sessions, from, done } = C.withLevel(s.level, () => {
+const all = C.sessions();
+return { units: C.units().length, sessions: all.length, from: C.planFrom(progress), done: all.filter((x) => C.complete(progress, x)).length };
+});
+const todo = sessions - done;
+/* the coming exams (course.js); a plan's own date stays among them while it is ahead */
+const own = s.re && app.plan ? app.plan.exam : null;
+const coming = C.examDates(today, own);
+const roomTo = (d) => C.studyDays(today, d);
+/* the date to start from: the plan's own while it is ahead, else the first exam that two sessions a day or fewer get
+   the course done for, else the last of them */
+const best = coming.find((x) => x.date === own) || coming.find((x) => roomTo(x.date) * 2 >= todo) || coming[coming.length - 1];
+const exam = coming.some((x) => x.date === s.exam) ? s.exam : best.date;
+const show = (x) => { const n = C.dateName(x.date); return { ja: n.ja, en: x.announced ? n.en : 'Expected ' + n.en.replace(/^\w+ /, ''), expected: !x.announced, left: 'あと' + C.daysBetween(today, x.date) + '日' }; };
+const dates = coming.map((x) => {
+const on = x.date === exam;
+return { ...show(x), on, border: on ? '2.5px solid #2F4FD0' : '2px solid #DDE1EC', bg: on ? '#E8ECFB' : '#FFFFFF', pick: () => this.setState({ exam: x.date }) };
+});
 const settings = { start: today, exam, pace: s.fit };
-/* the plan is worked out for the level picked here, which may not be the one the learner is on yet */
+if (from) settings.from = from;
 const fitsOneADay = C.withLevel(s.level, () => C.fits(settings));
-const units = C.withLevel(s.level, () => C.units().length);
-const sessions = C.withLevel(s.level, () => C.sessions().length);
-const room = Math.max(1, C.daysBetween(today, exam) - 7);
-/* how far one session a day gets before the exam */
-const reach = Math.min(units, Math.floor(room / C.DAYS_PER_UNIT));
+const room = roomTo(exam);
+/* how far one session a day gets before the exam, and how many a day it takes to do them all */
+const reach = Math.min(units, Math.floor((sessions - todo + room) / C.DAYS_PER_UNIT));
+const most = Math.ceil(todo / room);
+const lastWeek = C.daysBetween(today, exam) <= 7;
+const count = todo + (todo === 1 ? ' session' : ' sessions') + (from ? ' left, in ' : ' in ') + room + (room === 1 ? ' day: ' : ' days: ');
+const mocks = lastWeek ? '.' : '. The last week is kept for mock exams.';
 const fits = [
 { key: 'fit', big: '全部入れる', small: 'Fit it all in' },
 { key: 'steady', big: '1日1回', small: 'One a day' },
 ].map((f) => ({ ...f, on: s.fit === f.key, pick: () => this.setState({ fit: f.key }), ...look(s.fit === f.key) }));
-const left = C.daysBetween(today, exam);
 return {
-daysLeft: left > 0 ? 'あと' + left + '日' : '',
+first: !s.re,
+re: s.re,
+heading: s.re ? 'プランを変える' : '目標を決めよう',
+reLine: own && C.daysBetween(today, own) < 0 ? 'Set your next exam date. What you have done so far stays.' : 'Change the plan. What you have done so far stays.',
+levelName: C.levelName(s.level),
+doneLine: done + ' of ' + sessions + ' days stamped. Change level in the menu.',
+back: (e) => { const go = this.props.go; if (go) go('Main'); },
+date: show(coming.find((x) => x.date === exam)),
+dates,
 /* the kana course has no exam: it is one session a day, and N5 comes after it */
 withExam: !kana,
 blankLine: kana ? 'Set a goal and Yaoki gets one eye. The kana are your first step to the exam.' : 'Set a goal and Yaoki gets one eye. He gets the other when you pass.',
@@ -192,32 +246,33 @@ short: !kana && !fitsOneADay,
 fits,
 planNote: kana
 ? 'Each week: 5 days of new kana (meet them, write each one three times, read words made of them), a まとめ day on the kana that look alike, and a week test. One session a day, ' + sessions + ' in all. There is no exam at this level: N5 comes next.'
+: !todo
+? 'Every session is done. Until the exam: the mock exams, the notebook and the games.'
 : fitsOneADay
-? 'Each unit: 6 study days, then a timed week test. One session a day, ' + sessions + ' in all, with the last week kept for mock exams.'
+? (from ? 'One session a day for the ' + todo + ' left' : 'Each unit: 6 study days, then a timed week test. One session a day, ' + sessions + ' in all') + (lastWeek ? '.' : ', with the last week kept for mock exams.')
 : s.fit === 'fit'
-? sessions + ' sessions in ' + room + ' days: some days have two. The last week is kept for mock exams.'
+? count + (most <= 2 ? 'some days have two' : 'up to ' + most + ' a day') + mocks
 : 'One session a day. By the exam you reach unit ' + reach + ' of ' + units + '; the rest carries on afterwards.',
 levels,
 paces,
-painted: s.painted,
-blank: !s.painted,
-darumaLabel: s.painted ? 'Yaoki, a daruma with one eye painted' : 'Yaoki, a daruma with both eyes still blank',
+painted: s.painted && !s.re,
+blank: !s.painted && !s.re,
+darumaLabel: s.painted || s.re ? 'Yaoki, a daruma with one eye painted' : 'Yaoki, a daruma with both eyes still blank',
 /* the first eye is brushed in, and Yaoki hops: the goal is set */
-eyes: s.painted ? 1 : 0,
+eyes: s.painted || s.re ? 1 : 0,
 goalMood: s.painted ? 'cheer' : 'idle',
 goalBeat: s.painted ? 1 : 0,
 paint: () => { if (window.ykSound) window.ykSound.unlock(); if (window.ykSound && window.ykSound.fx) window.ykSound.fx('stamp'); this.setState({ painted: true }); },
 sheet: s.sheet,
-yes: true,
 openSheet: () => this.setState({ sheet: true }),
 closeSheet: () => this.setState({ sheet: false }),
 /* a learner on a new phone loads a backup instead of making a plan: the menu (the Shell's, which holds 復元) opens
    from here too; on the canvas, with no menu handed in, the link is not shown */
-restoreOn: typeof this.props.menu === 'function',
+restoreOn: !s.re && typeof this.props.menu === 'function',
 restore: () => { if (typeof this.props.menu === 'function') this.props.menu(); },
 toMain: (e) => {
 const go = this.props.go;
-if (this.props.save) this.props.save({ level: s.level, plan: kana ? { start: today, exam: null, pace: 'steady', minutes: s.pace } : { start: today, exam, pace: s.fit, minutes: s.pace }, cur: null });
+if (this.props.save) this.props.save({ level: s.level, plan: kana ? { start: today, exam: null, pace: 'steady', minutes: s.pace } : { ...settings, minutes: s.pace }, cur: null });
 if (go) { e.preventDefault(); go('Main'); }
 },
 };

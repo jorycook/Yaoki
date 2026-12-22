@@ -290,8 +290,8 @@
       s.screen = query.get('screen') || 'Goal';
       from = { started: s.screen !== 'Goal', plan: json('plan', null), done: json('done', {}), tests: json('tests', {}), mistakes: json('m', []), mock: json('mock', null), full: json('full', {}), run: query.get('run'), level: query.get('level'), plans: json('plans', {}), cur: query.get('cur'), tp: +(query.get('tp') || 0), set: query.get('set') || 'day', wrote: query.get('wrote') || '', wroteWords: json('words', []), play: json('play', {}), game: json('game', null), fx: query.get('fx') !== '0' };
       if (query.get('seed')) window.__ykSeed = +query.get('seed');
-      if (from.started && !from.plan) from.plan = { start: C.today(C.now()), exam: '2026-12-06', pace: 'fit' };
       if (query.get('now')) window.__ykNow = +query.get('now');
+      if (from.started && !from.plan) from.plan = { start: C.today(C.now()), exam: C.examDates()[0].date, pace: 'fit' };
     } else {
       from = load();
       if (from && from.started) s.screen = 'Main';
@@ -310,7 +310,14 @@
   function clean(from, s) {
     s.started = !!from.started;
     /* a plan has its start, and its exam date unless it has none (the kana level has no exam: one session a day) */
-    var planOk = function (p) { p = obj(p); return p && dateOk(p.start) && (dateOk(p.exam) || p.exam == null) ? { start: p.start, exam: p.exam || null, pace: p.pace === 'steady' || !p.exam ? 'steady' : 'fit', minutes: p.minutes || 30 } : null; };
+    var planOk = function (p) {
+      p = obj(p);
+      if (!p || !dateOk(p.start) || !(dateOk(p.exam) || p.exam == null)) return null;
+      var plan = { start: p.start, exam: p.exam || null, pace: p.pace === 'steady' || !p.exam ? 'steady' : 'fit', minutes: p.minutes || 30 };
+      /* a plan changed part-way: the session it takes over from (course.js, C.plan) */
+      if (typeof p.from === 'string' && /^(n\d|kana)?u\d\d(d\d|t)$/.test(p.from)) plan.from = p.from;
+      return plan;
+    };
     s.plan = planOk(from.plan);
     /* the level the learner is on (saves from before there were several levels are N2), and the plans of the others */
     var levels = {};
@@ -346,7 +353,7 @@
     var g = obj(from.game);
     if (g && /^(match|catch|build|parts)$/.test(g.kind) && levels[g.level] && +g.unit > 0) s.game = { kind: g.kind, level: g.level, unit: +g.unit, day: +g.day || 0, from: g.from === 'Today' ? 'Today' : 'Extras', seed: +g.seed || 0 };
     /* version 0.1 kept one sample day as g, k, r and had no plan */
-    if (s.started && !s.plan) s.plan = { start: C.today(C.now()), exam: '2026-12-06', pace: 'fit', minutes: 30 };
+    if (s.started && !s.plan) s.plan = { start: C.today(C.now()), exam: C.examDates()[0].date, pace: 'fit', minutes: 30 };
     if (from.g != null && !obj(from.done)) s.done = { u03d4: { g: +from.g || 0, k: +from.k || 0, r: +from.r || 0 } };
     return s;
   }
