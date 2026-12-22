@@ -48,10 +48,16 @@
 <sc-if value="{{ at.GameParts }}"><div style="animation: {{ enter }}"><dc-import name="GameParts" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <!-- #end -->
 
+<!-- #if N1 -->
+<sc-if value="{{ at.Games }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Games" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Round }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Round" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Eyes }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Eyes" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<!-- #end -->
+
 <sc-if value="{{ menuOpen }}">
 <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
 <button aria-label="Close the menu" onClick="{{ closeMenu }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
-<div role="dialog" aria-modal="true" aria-label="Menu" style="padding: 18px 20px 34px; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
+<div role="dialog" aria-modal="true" aria-label="Menu" class="yk-sheet" style="box-sizing: border-box; max-height: 794px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 0; border-bottom: 34px solid #FFFFFF; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
 
 <div style="display: flex; align-items: baseline; gap: 8px">
 <h2 lang="ja" style="margin: 0; font-size: 18px; font-weight: 800">メニュー</h2>
@@ -64,12 +70,21 @@
 <!-- #if N1 -->
 <div style="padding: 12px 14px; border-radius: 16px; background: #F4F5F9; display: flex; flex-direction: column; gap: 3px">
 <div style="font-size: 13px; font-weight: 800"><span lang="ja">レベル</span>　Level · N1</div>
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">This prototype holds the N1 course: 48 grammar lessons with their words, reading and listening, the 1,113 N1 kanji and four mini mocks, laid out over your exam date and daily time. N5 to N2 have their own app.</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">The N1 course. N5 to N2 have their own app.</div>
 </div>
 
 <sc-if value="{{ planned }}">
 <button onClick="{{ changeGoal }}" style="height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px"><span lang="ja">試験日・勉強時間を変える</span>　Change the plan</button>
 </sc-if>
+
+<div role="group" aria-label="Time for the timed questions and mocks" style="padding: 8px 12px 10px; border-radius: 16px; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; font-weight: 800"><span lang="ja">時間</span>　Time <span style="font-weight: 500; color: #5A6382">· for the timed questions and mocks</span></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ times }}" as="t" hint-placeholder-count="4">
+<button aria-pressed="{{ t.on }}" aria-label="{{ t.aria }}" onClick="{{ t.pick }}" style="height: 46px; padding: 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; border: {{ t.border }}; background: {{ t.bg }}; color: {{ t.color }}"><span lang="ja" style="font-size: 13px; font-weight: 800">{{ t.ja }}</span><span style="font-size: 11px; font-weight: 700">{{ t.en }}</span></button>
+</sc-for>
+</div>
+</div>
 <!-- #else -->
 <div style="padding: 12px 14px; border-radius: 16px; background: #F4F5F9; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 13px; font-weight: 800"><span lang="ja">レベル</span>　Level · <span lang="ja">{{ level }}</span></div>
@@ -90,20 +105,51 @@
 </div>
 </div>
 
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">{{ savedNote }} {{ offlineNote }}</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">{{ savedNote }} {{ offlineNote }} {{ soundNote }}</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<button onClick="{{ saveBackup }}" style="height: 48px; padding: 0 6px; border-radius: 14px; background: #FFFFFF; border: 2px solid #DDE1EC; color: #1B2440; font-weight: 800; font-size: 13px; line-height: 1.2"><span lang="ja">保存</span>　Save a backup</button>
+<button onClick="{{ loadBackup }}" style="height: 48px; padding: 0 6px; border-radius: 14px; background: #FFFFFF; border: 2px solid #DDE1EC; color: #1B2440; font-weight: 800; font-size: 13px; line-height: 1.2"><span lang="ja">復元</span>　Load a backup</button>
+</div>
+<div role="status" style="font-size: 12px; font-weight: 700; color: #2F4FD0; line-height: 1.4; margin-top: {{ noteGap }}">{{ note }}</div>
 
 <button onClick="{{ askReset }}" style="height: 50px; border-radius: 16px; background: #FFFFFF; border: 2px solid #C7361E; color: #C7361E; font-weight: 800; font-size: 15px"><span lang="ja">最初からやり直す</span>　Start over</button>
 <button onClick="{{ closeMenu }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">とじる</span>　Close</button>
-<div style="font-size: 10px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.5">{{ version }}<br>Typefaces: M PLUS Rounded 1c and Klee One (SIL Open Font License). Voices: synthetic, made with Kokoro-82M; two of them were built from Koniwa recordings (CC BY 3.0). Stroke order: KanjiVG, by Ulrich Apel (CC BY-SA 3.0). %CREDITS%JLPT is a trademark of the Japan Foundation and Japan Educational Exchanges and Services; Yaoki is not connected with them. The lessons are original.</div>
+<div style="font-size: 11px; font-weight: 500; color: #5A6382; text-align: center; line-height: 1.45">{{ version }}<br>Typefaces: M PLUS Rounded 1c and Klee One (SIL Open Font License). Voices: synthetic, made with Kokoro-82M; two of them were built from Koniwa recordings (CC BY 3.0). Stroke order: KanjiVG, by Ulrich Apel (CC BY-SA 3.0). %CREDITS%JLPT is a trademark of the Japan Foundation and Japan Educational Exchanges and Services; Yaoki is not connected with them. The lessons are original.</div>
 </sc-if>
 
 <sc-if value="{{ confirming }}">
 <div style="padding: 14px 16px; border-radius: 16px; background: #FDEBE6; display: flex; flex-direction: column; gap: 4px">
 <div lang="ja" style="font-size: 15px; font-weight: 800; color: #C7361E">最初からやり直しますか？</div>
-<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Start over? This clears what is saved on this device: your goal, today's lessons, the mistakes you added and the mini mock result.</div>
+<!-- #if N1 -->
+<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Start over? This erases your progress on this phone, and it cannot be undone:</div>
+<!-- #else -->
+<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Start over? This erases your progress on this phone, at every level, and it cannot be undone:</div>
+<!-- #end -->
+<sc-for list="{{ erases }}" as="x" hint-placeholder-count="3"><div style="font-size: 13px; font-weight: 800; line-height: 1.45; padding-left: 12px; text-indent: -12px">· {{ x }}</div></sc-for>
+<!-- #if N1 -->
+<div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">To go over one day again, open it from the week path instead. Your time and game settings stay.</div>
+<!-- #else -->
+<div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">To go over one day again, open it from the week path instead.</div>
+<!-- #end -->
 </div>
-<button onClick="{{ reset }}" style="height: 54px; border-radius: 16px; background: #C7361E; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px"><span lang="ja">最初からやり直す</span>　Start over</button>
+<button onClick="{{ saveBackup }}" style="height: 48px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px"><span lang="ja">先に保存</span>　Save a backup first</button>
+<div role="status" style="font-size: 12px; font-weight: 700; color: #2F4FD0; line-height: 1.4; margin-top: {{ noteGap }}">{{ note }}</div>
+<button onClick="{{ reset }}" disabled="{{ waiting }}" aria-describedby="yk-arm" style="height: 54px; border-radius: 16px; background: #C7361E; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; transition: opacity 200ms; opacity: {{ armOpacity }}"><span lang="ja">最初からやり直す</span>　Start over</button>
+<div id="yk-arm" class="yk-sr">{{ armSay }}</div>
 <button onClick="{{ cancelReset }}" style="height: 48px; border: 0; background: transparent; font-size: 15px; font-weight: 800; color: #1B2440"><span lang="ja">キャンセル</span>　Cancel</button>
+</sc-if>
+
+<sc-if value="{{ loadAsking }}">
+<div style="padding: 14px 16px; border-radius: 16px; background: #E8ECFB; display: flex; flex-direction: column; gap: 4px">
+<div lang="ja" style="font-size: 15px; font-weight: 800; color: #2F4FD0">バックアップを読み込みますか？</div>
+<div style="font-size: 13px; font-weight: 500; line-height: 1.5">Load the backup{{ loadFrom }}? It holds:</div>
+<sc-for list="{{ loads }}" as="x" hint-placeholder-count="3"><div style="font-size: 13px; font-weight: 800; line-height: 1.45; padding-left: 12px; text-indent: -12px">· {{ x }}</div></sc-for>
+<div style="margin-top: 4px; font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">It replaces the progress on this phone now.</div>
+</div>
+<button onClick="{{ load }}" disabled="{{ waiting }}" aria-describedby="yk-arm" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 17px; transition: opacity 200ms; opacity: {{ armOpacity }}"><span lang="ja">読み込む</span>　Load the backup</button>
+<div id="yk-arm" class="yk-sr">{{ armSay }}</div>
+<button onClick="{{ cancelLoad }}" style="height: 48px; border: 0; background: transparent; font-size: 15px; font-weight: 800; color: #1B2440"><span lang="ja">キャンセル</span>　Cancel</button>
 </sc-if>
 
 </div>
@@ -117,31 +163,109 @@ constructor(props) {
 super(props);
 /* #if N1 */
 /* the app's one memory (see ykApp.start in yk-app.js): which screen is up, whether the goal has been set, the study plan (n1.js; it keeps each day's progress), the mistakes made, the outcome of the notebook review and the last mini mock. ykApp.start() reads back what was saved on this device */
-this.state = { ...window.ykApp.start(), menu: false, confirm: false, testing: false, tested: false, heard: false };
+this.state = { ...window.ykApp.start(), menu: false, confirm: false, testing: false, tested: false, heard: false, loadAsk: null, armed: false, note: '', stored: null };
+/* the games' engine (yk-games.js): a learner back after two days or more gets a welcome on the week path (fx, not saved) */
+if (window.ykGames) { try { const w = window.ykGames.welcome(this.state); if (w) this.state.fx = w; } catch (e) {} }
+/* in a test (html.yk-test, set by yk-app.js on a developer's machine only) the checks read the app's state here, and the app the screens are given */
+if (document.documentElement.classList.contains('yk-test')) window.ykShell = { state: () => this.state, app: () => this.app };
 /* #else */
 /* the app's one memory (see course.js): the plan, the progress of every session, the mistakes and the last mini mock. ykApp.start() reads back what was saved on this device */
-this.state = { ...window.ykApp.start(), menu: false, confirm: false, testing: false, tested: false, heard: false };
+this.state = { ...window.ykApp.start(), menu: false, confirm: false, testing: false, tested: false, heard: false, loadAsk: null, armed: false, note: '' };
 this.h = window.ykCourse.handlers(() => this.state, (fn) => this.setState(fn));
 /* #end */
 }
 componentDidMount() {
 window.ykApp.onScreen(this.state.screen);
+/* K4: a second tap never lands on what replaced the first. On a phone both taps of a quick double tap arrive as clicks,
+   and the second would open whatever took the place of the button the first one pressed. So for SHIELD_MS after a tap
+   that changes the screen, loads a backup or starts over, a click inside the stage at that tap's place (within NEAR px)
+   is stopped before any screen sees it. A tap elsewhere goes through: a quick tap on another control is never lost */
+this.screenWas = this.state.screen;
+this.stage = document.getElementById('yk-stage');
+this.onTap = (e) => {
+const now = Date.now();
+const x = e.clientX || 0;
+const y = e.clientY || 0;
+const sh = this.shield;
+if (sh && now < sh.until && Math.abs(x - sh.x) <= NEAR && Math.abs(y - sh.y) <= NEAR) {
+e.stopPropagation();
+e.preventDefault();
+return;
+}
+this.tap = { x, y, t: now };
+};
+if (this.stage) this.stage.addEventListener('click', this.onTap, true);
 }
 componentDidUpdate() {
 const s = this.state;
 window.ykApp.remember(s);
 window.ykApp.onScreen(s.screen);
+if (s.screen !== this.screenWas) { this.screenWas = s.screen; this.guard(); }
 }
 componentWillUnmount() {
+this.gone = true;
 clearTimeout(this.timer);
+clearTimeout(this.armTimer);
+clearInterval(this.soundTimer);
+if (this.stage && this.onTap) this.stage.removeEventListener('click', this.onTap, true);
 }
+/* the tap that just changed what the stage shows guards its place for a moment (K4, componentDidMount): only a tap of
+   the last moment, so a screen that changes by itself (a clock running out) guards nothing */
+guard() {
+const tap = this.tap;
+if (tap && Date.now() - tap.t < SHIELD_MS) this.shield = { x: tap.x, y: tap.y, until: tap.t + SHIELD_MS };
+}
+/* a move between two tab screens shows the new screen at once, so the tab bar it draws stays still (app.css, yk-tab on
+   the stage); a move deeper, into a lesson or a mock, keeps the screen's entrance */
+moved(screen) {
+if (screen === this.shown) return;
+const tab = TABS.indexOf(screen) >= 0 && TABS.indexOf(this.shown) >= 0;
+this.shown = screen;
+const stage = document.getElementById('yk-stage');
+if (stage) stage.classList.toggle('yk-tab', tab);
+}
+/* the buttons that erase or replace the progress wake a moment after they appear, so a second tap that was meant for
+   the first button, or a reflex, cannot set them off */
+arm() {
+clearTimeout(this.armTimer);
+this.armTimer = setTimeout(() => { if (!this.gone) this.setState({ armed: true }); }, ARM_MS);
+}
+/* #if N1 */
+/* how much of the course's sound is stored for offline use, while the menu is open (the store fills in the background) */
+countSound() {
+clearInterval(this.soundTimer);
+const ask = () => {
+if (!window.ykApp.soundStored) return;
+window.ykApp.soundStored().then((x) => {
+if (this.gone || !this.state.menu) return;
+const was = this.state.stored;
+if (!x !== !was || (x && (x.have !== was.have || x.of !== was.of))) this.setState({ stored: x });
+});
+};
+ask();
+this.soundTimer = setInterval(() => { if (this.state.menu) ask(); else clearInterval(this.soundTimer); }, 3000);
+}
+/* #end */
 renderVals() {
 const s = this.state;
+this.moved(s.screen);
 const at = {};
 SCREENS.forEach((n) => { at[n] = s.screen === n; });
-const closeMenu = () => { clearTimeout(this.timer); if (window.ykSound) window.ykSound.stop(); this.setState({ menu: false, confirm: false, testing: false }); };
+const closeMenu = () => { clearTimeout(this.timer); clearTimeout(this.armTimer); clearInterval(this.soundTimer); if (window.ykSound) window.ykSound.stop(); this.setState({ menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false }); };
+const sayNote = (note) => { if (!this.gone) this.setState({ note }); };
 /* #if N1 */
-const app = { g: s.g, k: s.k, r: s.r, mistakes: s.mistakes, rev: s.rev, mock: s.mock, plan: s.plan, wrote: s.wrote || '', wroteWords: s.wroteWords || [] };
+const app = { g: s.g, k: s.k, r: s.r, mistakes: s.mistakes, rev: s.rev, mock: s.mock, plan: s.plan, wrote: s.wrote || '', wroteWords: s.wroteWords || [], games: s.games || null, fx: s.fx || null, prefs: s.prefs || { time: 1 } };
+/* the clock of the timed questions (app.prefs.time): as it is, more time, or none */
+const prefs = s.prefs || { time: 1 };
+const times = TIMES.map((x) => {
+const on = prefs.time === x.v;
+return {
+ja: x.ja, en: x.en, on, aria: x.aria,
+border: on ? '2px solid #1B2440' : '2px solid #DDE1EC', bg: on ? '#2F4FD0' : '#FFFFFF', color: on ? '#FFFFFF' : '#1B2440',
+pick: () => this.setState((st) => ({ prefs: { ...(st.prefs || {}), time: x.v } })),
+};
+});
+const stored = s.stored;
 /* #else */
 const app = window.ykCourse.view(s);
 /* the menu changes level: the level's own plan comes back, or its goal screen the first time */
@@ -156,6 +280,22 @@ pick: () => { if (off) return; closeMenu(); this.h.level(x.level); },
 };
 });
 /* #end */
+this.app = app;
+/* the backup: made from what is saved now; read back through the same checks as a save, then shown before it replaces anything */
+const saveBackup = () => {
+window.ykApp.saveBackup(s).then((r) => {
+sayNote(r.how === 'shared' ? 'Backup made: ' + r.name + '.' : r.how === 'downloaded' ? 'Backup saved to your downloads: ' + r.name + '.' : r.how === 'failed' ? 'This browser could not save the backup.' : '');
+});
+};
+const loadBackup = () => {
+this.setState({ note: '' });
+window.ykApp.pickBackup((r) => {
+if (this.gone) return;
+if (!r.ok) { this.setState({ menu: true, confirm: false, loadAsk: null, note: WHY[r.why] || WHY['not-backup'] }); return; }
+this.setState({ menu: true, confirm: false, loadAsk: r, armed: false, note: '' });
+this.arm();
+});
+};
 return {
 at,
 /* each screen comes in the way the learner went (course.js: C.enter) */
@@ -164,11 +304,16 @@ app,
 /* #if N1 */
 /* leaving the goal screen is what marks the goal as set: from then on the app opens on the week path */
 go: (to) => this.setState({ screen: to, started: s.started || to !== 'Goal' }),
-save: (patch) => this.setState(patch),
-miss: (m) => this.setState((st) => ({ mistakes: [{ ...m, at: Date.now() }].concat((st.mistakes || []).filter((x) => x.src !== m.src)) })),
+/* every save passes through the games' engine: it notes the day a plan day was stamped and the once-only moments (fx) */
+save: (patch) => this.setState((st) => (window.ykGames ? window.ykGames.onSave(st, patch) : patch)),
+/* a mistake is dated now (a test's own day under ?ykdate=: ykApp.now) */
+miss: (m) => this.setState((st) => ({ mistakes: [{ ...m, at: window.ykApp.now ? window.ykApp.now() : Date.now() }].concat((st.mistakes || []).filter((x) => x.src !== m.src)) })),
 /* the learner can change the exam date or the daily time: the goal screen re-plans what is left */
 planned: !!s.plan,
 changeGoal: () => { closeMenu(); this.setState({ screen: 'Goal' }); },
+times,
+/* the course's sound stored for offline use, counted in this copy's own store (only where the app can be stored) */
+soundNote: stored && window.ykApp.offline() !== 'never' ? 'Sound for offline use: ' + (stored.have >= stored.of ? 'all ' + stored.of.toLocaleString('en-GB') + ' clips.' : stored.have.toLocaleString('en-GB') + ' of ' + stored.of.toLocaleString('en-GB') + ' clips.') : '',
 /* #else */
 level: window.ykCourse.levelName(app.level),
 levels,
@@ -178,29 +323,68 @@ go: this.h.go,
 save: this.h.save,
 miss: this.h.miss,
 reviewed: this.h.reviewed,
+soundNote: '',
 /* #end */
-openMenu: () => this.setState({ menu: true, confirm: false, tested: false }),
+/* #if N1 */
+openMenu: () => { this.setState({ menu: true, confirm: false, loadAsk: null, armed: false, note: '', tested: false }); this.countSound(); },
+/* #else */
+openMenu: () => this.setState({ menu: true, confirm: false, loadAsk: null, armed: false, note: '', tested: false }),
+/* #end */
 closeMenu,
 menuOpen: s.menu,
-asking: !s.confirm,
+asking: !s.confirm && !s.loadAsk,
 confirming: s.confirm,
-askReset: () => this.setState({ confirm: true }),
-cancelReset: () => this.setState({ confirm: false }),
-reset: () => {
+loadAsking: !s.confirm && !!s.loadAsk,
+/* Start over says what it erases, counted, and its button wakes after a moment (arm) */
+askReset: () => { this.setState({ confirm: true, loadAsk: null, armed: false, note: '' }); this.arm(); },
+cancelReset: () => { clearTimeout(this.armTimer); this.setState({ confirm: false, armed: false, note: '' }); },
+erases: s.confirm ? window.ykApp.summary(s).concat(window.ykApp.summary(s).length ? [] : ['nothing yet: no progress has been saved']) : [],
+waiting: !s.armed,
+armOpacity: s.armed ? '1' : '0.45',
+armSay: s.armed ? '' : 'The button can be pressed in a moment.',
+saveBackup,
+loadBackup,
+/* what a backup holds, and what its plan named that this copy does not have, left out (p-day-1) */
+loads: s.loadAsk ? window.ykApp.summary(s.loadAsk.state).concat(s.loadAsk.lost || []).concat(window.ykApp.summary(s.loadAsk.state).length ? [] : ['no progress yet (it opens on the goal screen)']) : [],
+loadFrom: s.loadAsk && s.loadAsk.saved ? ' made on ' + s.loadAsk.saved : '',
+cancelLoad: () => { clearTimeout(this.armTimer); this.setState({ loadAsk: null, armed: false, note: '' }); },
+/* the backup takes the place of everything kept (the settings it holds too); the screen it opens on is its own */
+load: () => {
+const r = s.loadAsk;
+if (!r || !r.ok) return;
 clearTimeout(this.timer);
+clearTimeout(this.armTimer);
 if (window.ykSound) window.ykSound.stop();
-window.ykApp.forget();
+/* what the stage shows is replaced under this tap: its place is guarded (K4), whichever screen the backup opens on */
+this.guard();
 /* #if N1 */
-this.setState({ screen: 'Goal', started: false, g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [], menu: false, confirm: false, testing: false });
+this.setState({ ...r.state, fx: null, menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false });
 /* #else */
-this.setState({ ...window.ykCourse.fresh(), menu: false, confirm: false, testing: false });
+/* a backup opens as a fresh screen does, without the last move's slide (swap: course.js's C.enter) */
+this.setState({ ...r.state, enter: 'swap', menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false });
 /* #end */
 },
-/* the same test sound as the mock's sound check; when it cannot play, the note says so */
+note: s.note || '',
+noteGap: s.note ? '0' : '-12px',
+reset: () => {
+clearTimeout(this.timer);
+clearTimeout(this.armTimer);
+if (window.ykSound) window.ykSound.stop();
+window.ykApp.forget();
+this.guard();
+/* #if N1 */
+/* the records go; the settings stay (the time setting, the games') */
+this.setState({ screen: 'Goal', started: false, g: 0, k: 0, r: 0, mistakes: [], rev: null, mock: null, plan: null, wrote: '', wroteWords: [], games: window.ykGames ? window.ykGames.fresh(s.games) : null, fx: null, prefs: s.prefs || { time: 1 }, menu: false, confirm: false, armed: false, note: '', testing: false });
+/* #else */
+this.setState({ ...window.ykCourse.fresh(), enter: 'swap', menu: false, confirm: false, armed: false, note: '', testing: false });
+/* #end */
+},
+/* the same test sound as the mock's sound check; when it cannot play, the note says so. unlock() comes first: it
+   replaces an audio output that failed on another clip, so one bad clip does not make the check report no sound */
 playTest: () => {
 clearTimeout(this.timer);
 const snd = window.ykSound;
-const sound = !!(snd && snd.has('m_check') && snd.unlock() && snd.play('m_check'));
+const sound = !!(snd && snd.unlock() && snd.has('m_check') && snd.play('m_check'));
 this.setState({ testing: true, tested: true, heard: sound });
 this.timer = setTimeout(() => this.setState({ testing: false, heard: sound && snd.on() }), sound ? snd.ms('m_check') + 200 : 1200);
 },
@@ -213,10 +397,23 @@ version: window.ykApp.version,
 }
 }
 /* #if N1 */
-const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening'];
+const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Games', 'Round', 'Eyes'];
+/* the screens with the tab bar */
+const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Games'];
+/* the menu's time setting (app.prefs.time) */
+const TIMES = [{ v: 1, ja: 'ふつう', en: 'Normal', aria: 'Normal time' }, { v: 1.5, ja: '1.5倍', en: 'More', aria: 'More time: one and a half times' }, { v: 2, ja: '2倍', en: 'Double', aria: 'Double the time' }, { v: 0, ja: 'なし', en: 'No clock', aria: 'No clock' }];
+const WHY = { 'not-backup': 'That file is not a backup of Yaoki N1.', 'other-app': 'That backup is from Yaoki (N5 to N2), not from Yaoki N1.', unread: 'That file could not be read.', damaged: 'That backup is damaged: its plan cannot be read, so nothing was loaded.' };
 /* #else */
 const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Kana', 'KanaWrite', 'KanaWords', 'Extras', 'MockFull', 'GameMatch', 'GameCatch', 'GameBuild', 'GameParts'];
+/* the screens with the tab bar */
+const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Extras'];
+const WHY = { 'not-backup': 'That file is not a backup of Yaoki.', 'other-app': 'That backup is from Yaoki N1, not from this app (N5 to N2).', unread: 'That file could not be read.' };
 /* #end */
+/* how long the erasing and replacing buttons stay asleep, in milliseconds */
+const ARM_MS = 1200;
+/* K4: how long a tap that changed the stage guards its place (ms), and how near a second tap must land to be stopped (px) */
+const SHIELD_MS = 350;
+const NEAR = 40;
 </script>
 </body>
 </html>

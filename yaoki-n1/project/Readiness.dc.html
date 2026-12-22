@@ -58,6 +58,56 @@ a:hover{color:#1B2440}
 
 <div style="flex-shrink: 0; padding: 10px 16px 14px; border-radius: 20px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: baseline; gap: 8px">
+<div style="flex-grow: 1; min-width: 0; font-size: 14px; font-weight: 800; white-space: nowrap"><span lang="ja">予想得点</span>　Estimated score</div>
+<div style="font-size: 11px; font-weight: 700; color: #5A6382; white-space: nowrap">an estimate</div>
+</div>
+<sc-if value="{{ est.none }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: -2px; font-size: 13px; font-weight: 500; line-height: 1.45">To pass N1 you need 100 of 180 in all, and at least 19 of 60 in each of its three sections.</div>
+<div style="font-size: 12px; font-weight: 700; color: #5A6382; line-height: 1.4">{{ est.noneLine }}</div>
+</sc-if>
+<sc-if value="{{ est.some }}" hint-placeholder-val="{{ true }}">
+<div role="img" aria-label="{{ est.totalAria }}" style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 6px">
+<div style="font-size: 30px; font-weight: 800; line-height: 36px; font-variant-numeric: tabular-nums">{{ est.total }}</div>
+<div style="flex-grow: 1; font-size: 14px; font-weight: 700; color: #5A6382; white-space: nowrap">/ 180</div>
+<sc-if value="{{ est.hasChip }}" hint-placeholder-val="{{ true }}"><div lang="ja" style="padding: 3px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; white-space: nowrap; background: {{ est.chipBg }}; color: {{ est.chipInk }}">{{ est.chip }}</div></sc-if>
+</div>
+<div style="position: relative; height: 10px">
+<div style="height: 10px; border-radius: 5px; background: #D9E0F8; overflow: hidden"><div style="height: 10px; border-radius: 0 5px 5px 0; background: {{ est.totalBar }}; width: {{ est.totalW }}"></div></div>
+<div style="position: absolute; left: calc(55.6% - 1px); top: -3px; width: 2px; height: 16px; background: #1B2440"></div>
+</div>
+<div style="position: relative; height: 14px; font-size: 11px; font-weight: 700; color: #5A6382">
+<div style="position: absolute; left: 0">0</div>
+<div style="position: absolute; left: 55.6%; transform: translateX(-50%); color: #1B2440; white-space: nowrap"><span lang="ja">合格点</span> 100</div>
+<div style="position: absolute; right: 0">180</div>
+</div>
+</div>
+<div aria-hidden="true" style="display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #5A6382">
+<div style="flex-grow: 1; white-space: nowrap">Each section, out of 60</div>
+<div style="width: 2px; height: 12px; background: #1B2440"></div>
+<div style="white-space: nowrap"><span lang="ja">基準点</span> 19</div>
+</div>
+<sc-for list="{{ est.rows }}" as="e" hint-placeholder-count="3">
+<div role="img" aria-label="{{ e.aria }}" style="display: flex; flex-direction: column; gap: 3px">
+<div style="display: flex; align-items: baseline; gap: 4px; line-height: 19px">
+<div style="flex-grow: 1; min-width: 0; font-size: 13px; font-weight: 700; white-space: nowrap"><span lang="ja">{{ e.ja }}</span> <span style="font-weight: 500; color: #5A6382">{{ e.en }}</span></div>
+<div style="font-size: 15px; font-weight: 800; color: {{ e.ink }}">{{ e.score }}</div>
+<div style="font-size: 11px; font-weight: 700; color: #5A6382; white-space: nowrap">/ 60</div>
+</div>
+<div style="position: relative; height: 8px">
+<div style="height: 8px; border-radius: 4px; background: #D9E0F8; overflow: hidden"><div style="height: 8px; border-radius: 0 4px 4px 0; background: {{ e.bar }}; width: {{ e.w }}"></div></div>
+<div style="position: absolute; left: calc(31.7% - 1px); top: -3px; width: 2px; height: 14px; background: #1B2440"></div>
+</div>
+<div style="font-size: 12px; font-weight: 700; color: #5A6382; line-height: 1.35">{{ e.basis }}</div>
+</div>
+</sc-for>
+<div style="font-size: 13px; font-weight: 700; line-height: 1.45"><sc-if value="{{ est.hasJa }}" hint-placeholder-val="{{ false }}"><span lang="ja">{{ est.vJa }}</span></sc-if>{{ est.vEn }}</div>
+<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.45">An estimate, not a score: in each section, your share of right answers × 60. The real paper scales its scores, and a week test asks what you have just learnt, so <span lang="ja">言語知識</span> may read high.</div>
+</sc-if>
+</div>
+
+<div style="flex-shrink: 0; padding: 10px 16px 14px; border-radius: 20px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 8px">
 <div style="flex-grow: 1; font-size: 14px; font-weight: 800; white-space: nowrap"><span lang="ja">進み具合</span>　Progress</div>
 <div style="font-size: 11px; font-weight: 700; color: #5A6382; white-space: nowrap">done / in your plan</div>
 </div>
@@ -124,7 +174,7 @@ a:hover{color:#1B2440}
 <div role="img" aria-label="{{ weeksLabel }}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
 <sc-for list="{{ weeks }}" as="c" hint-placeholder-count="6">
 <div style="height: 42px; box-sizing: border-box; border-radius: 10px; border: {{ c.border }}; background: {{ c.bg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0">
-<div style="font-size: 10px; font-weight: 700; white-space: nowrap; color: {{ c.lab2 }}">{{ c.lab }}</div>
+<div style="font-size: 11px; font-weight: 700; white-space: nowrap; color: {{ c.lab2 }}">{{ c.lab }}</div>
 <div lang="{{ c.lang }}" style="font-size: 12px; font-weight: 800; white-space: nowrap; color: {{ c.ink }}">{{ c.val }}</div>
 </div>
 </sc-for>
@@ -140,12 +190,14 @@ a:hover{color:#1B2440}
 <div style="font-size: 11px; font-weight: 700; color: #5A6382; white-space: nowrap">{{ mocksCount }}</div>
 </div>
 <sc-if value="{{ hasMocks }}" hint-placeholder-val="{{ false }}">
-<div role="img" aria-label="{{ mocksLabel }}" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<div role="img" aria-label="{{ mocksLabel }}" style="display: grid; grid-template-columns: 26px repeat(4, minmax(0, 1fr)) 42px; gap: 5px 4px; align-items: center">
+<div lang="ja" style="font-size: 11px; font-weight: 700; color: #5A6382; white-space: nowrap">模試</div>
+<sc-for list="{{ mockHeads }}" as="h" hint-placeholder-count="4"><div lang="ja" style="min-width: 0; font-size: 11px; font-weight: 700; color: #5A6382; text-align: center; white-space: nowrap">{{ h.ja }}</div></sc-for>
+<div lang="ja" style="font-size: 11px; font-weight: 700; color: #5A6382; text-align: center; white-space: nowrap">計</div>
 <sc-for list="{{ mocks }}" as="c" hint-placeholder-count="2">
-<div style="height: 42px; box-sizing: border-box; border-radius: 10px; border: {{ c.border }}; background: {{ c.bg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0">
-<div lang="ja" style="font-size: 10px; font-weight: 700; color: #5A6382; white-space: nowrap">{{ c.lab }}</div>
-<div style="font-size: 12px; font-weight: 800; white-space: nowrap; color: {{ c.ink }}">{{ c.val }}</div>
-</div>
+<div style="width: 26px; height: 26px; border-radius: 8px; background: #1B2440; color: #FFFFFF; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{ c.n }}</div>
+<sc-for list="{{ c.cells }}" as="x" hint-placeholder-count="4"><div style="min-width: 0; height: 26px; border-radius: 8px; background: {{ x.bg }}; color: {{ x.ink }}; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; white-space: nowrap">{{ x.val }}</div></sc-for>
+<div style="height: 26px; box-sizing: border-box; border-radius: 8px; border: {{ c.border }}; background: {{ c.bg }}; color: {{ c.ink }}; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; white-space: nowrap">{{ c.val }}</div>
 </sc-for>
 </div>
 </sc-if>
@@ -153,14 +205,14 @@ a:hover{color:#1B2440}
 </div>
 
 <div style="flex-shrink: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-<a href="Notebook.dc.html" onClick="{{ toNotebook }}" aria-label="{{ nbLabel }}" style="height: 50px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; display: flex; align-items: center; gap: 10px; min-width: 0; background: {{ nbBg }}; color: {{ nbInk }}">
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" aria-label="{{ nbLabel }}" data-press style="height: 50px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; display: flex; align-items: center; gap: 10px; min-width: 0; background: {{ nbBg }}; color: {{ nbInk }}">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
 <div style="font-size: 15px; font-weight: 800; white-space: nowrap">Notebook</div>
 <div style="font-size: 11px; font-weight: 700; white-space: nowrap; opacity: 0.85">{{ nbLine }}</div>
 </div>
 </a>
-<a href="Mock.dc.html" onClick="{{ toMock }}" aria-label="{{ mockAria }}" style="height: 50px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; background: #FFFFFF; color: #1B2440; display: flex; align-items: center; gap: 10px; min-width: 0">
+<a href="Mock.dc.html" onClick="{{ toMock }}" aria-label="{{ mockAria }}" data-press style="height: 50px; box-sizing: border-box; padding: 0 12px; border-radius: 14px; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; background: #FFFFFF; color: #1B2440; display: flex; align-items: center; gap: 10px; min-width: 0">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
 <div style="font-size: 15px; font-weight: 800; white-space: nowrap">Mock exam</div>
@@ -171,11 +223,12 @@ a:hover{color:#1B2440}
 
 </div>
 
-<nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC">
+<nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC">
 <a href="Main.dc.html" onClick="{{ toMain }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19h9a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15.5"/><circle cx="18" cy="5" r="2.5"/></svg>Path</a>
-<a href="Notebook.dc.html" onClick="{{ toNotebook }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook</a>
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" aria-label="{{ nbTab.aria }}" style="position: relative; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook<sc-if value="{{ nbTab.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 50%; top: 1px; margin-left: 3px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; border: 2px solid #FFFFFF; background: #C7361E; color: #FFFFFF; font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; white-space: nowrap">{{ nbTab.n }}</span></sc-if></a>
 <a href="Mock.dc.html" onClick="{{ toMock }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Mock exam</a>
 <a href="Readiness.dc.html" onClick="{{ toReadiness }}" aria-current="page" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2F4FD0; font-size: 11px; font-weight: 800"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Readiness</a>
+<a href="Games.dc.html" onClick="{{ toGames }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 8 4 8 9 0 5-3.5 9-8 9s-8-4-8-9c0-5 3-9 8-9z"/><ellipse cx="12" cy="10.5" rx="5" ry="4"/></svg>Games</a>
 </nav>
 
 </div>
@@ -201,6 +254,33 @@ const LOW = { border: '2px solid #E2452B', bg: '#FDEBE6', ink: '#C7361E' };
 const TODAY = { border: '2px solid #1B2440', bg: '#F2B43A', ink: '#1B2440', lab: '#1B2440' };
 const MISSED = { border: '2px solid #DDE1EC', bg: '#FFFFFF', ink: '#5A6382' };
 const AHEAD = { border: '2px dashed #DDE1EC', bg: 'transparent', ink: '#5A6382' };
+/* the four areas of the N1 paper, as a mini mock keeps its score in each (plan.mocks[id].by) */
+const AREAS = [{ k: 'v', ja: '文字・語彙', en: 'vocabulary' }, { k: 'g', ja: '文法', en: 'grammar' }, { k: 'r', ja: '読解', en: 'reading' }, { k: 'l', ja: '聴解', en: 'listening' }];
+/* the paper's three scored sections, each out of 60, and its pass marks: 19 at least in each, 100 of 180 in all.
+   言語知識 is the week tests (kanji, words, grammar and the earlier levels: no reading or listening) and the mocks'
+   vocabulary and grammar; reading and listening come from the mini mocks only */
+const SECTIONS = [
+{ ja: '言語知識', en: 'Vocabulary, grammar', name: 'vocabulary and grammar', areas: ['v', 'g'], tests: true },
+{ ja: '読解', en: 'Reading', name: 'reading', areas: ['r'], tests: false },
+{ ja: '聴解', en: 'Listening', name: 'listening', areas: ['l'], tests: false },
+];
+const FLOOR = 19;
+const PASS = 100;
+/* a section estimated from fewer questions than this is called rough */
+const FEW = 10;
+/* a list in words: a, b and c */
+const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join(''));
+/* a mock's score in each area: kept with its result (by), or worked out from its answers, as the Mock tab does */
+const byOf = (f, r) => {
+if (r && r.by && typeof r.by === 'object') return r.by;
+const by = {};
+const items = ((f && f.sections) || []).reduce((all, s) => all.concat(s.items || []), []).map((x, k) => ({ ...x, n: k + 1 }));
+if (r && r.a && typeof r.a === 'object') AREAS.forEach((ar) => {
+const of = items.filter((x) => x.area === ar.k);
+if (of.length) by[ar.k] = { score: of.filter((x) => r.a[x.n] === x.answer).length, of: of.length };
+});
+return by;
+};
 class Component extends DCLogic {
 /* how much of a part a study day holds: a count for kanji and words, one item for the others */
 size(x, key) {
@@ -215,10 +295,10 @@ if (key === 'g') return p.g >= 3;
 if (key === 'k' || key === 'w') return p.k >= 1;
 return p[key] >= 1;
 }
-/* a week test that was a mixed review (a week with nothing new, as N.testFor decides); a plan saved against a larger
-   bank can name a kanji the bank no longer holds, and then the week counts as an ordinary test */
-mixedWeek(plan, wk) {
-try { return window.ykN1.weekTest(plan, wk).length < 6; } catch (e) { return false; }
+/* how many questions of the earlier levels a day asks (N.reviewCount: two in a study day's quiz, four in a week test,
+   six in a mixed review); a plan saved against a larger bank can name a kanji the bank no longer holds */
+reviewCount(plan, i) {
+try { return Math.max(0, +window.ykN1.reviewCount(plan, i) || 0); } catch (e) { return 0; }
 }
 /* due today, as the notebook counts it: an entry the bank can rebuild, not cleared, and back today or before */
 dueCount(list) {
@@ -243,8 +323,9 @@ const over = toExam < 0;
 /* where today falls: -1 before the plan's first day */
 const ti = N.todayIndex(plan, t);
 const first = N.current(plan);
-/* every day done; a day a new plan emptied (a missed day) is never done, and is passed over */
-const allDone = days.every((x) => N.done(x) || N.empty(x));
+/* every day done; a day a new plan emptied (a missed day) is never done, and is passed over, as is a week test or
+   review day a new plan left behind (N.passed: dated before the plan was made again, and not done) */
+const allDone = days.every((x, i) => N.done(x) || N.empty(x) || N.passed(plan, i));
 /* the first day not done against today: above 0 behind (as Main counts it), 0 today's day to do, -1 today's day done */
 const late = allDone || over ? 0 : N.diff(days[first].d, t);
 const ahead = ti < 0 ? first : -late - 1;
@@ -378,11 +459,18 @@ const r = results[id];
 if (r && typeof r === 'object' && r.score != null) return r;
 return lastRun && String(lastId) === String(id) ? lastRun : null;
 };
-const took = bank.map((m, i) => ({ id: m.id, n: i + 1, r: keptOf(m.id) })).filter((m) => m.r);
+const took = bank.map((m, i) => ({ id: m.id, n: i + 1, f: m, r: keptOf(m.id) })).filter((m) => m.r).map((m) => ({ ...m, by: byOf(m.f, m.r) }));
+/* one row a mock: its score in each area of the paper, and in all; under 60% in red */
 const mocks = took.map((m) => {
 const s = scoreOf(m.r);
 const look = s.of && s.score / s.of < 0.6 ? LOW : TAKEN;
-return { key: 'm' + m.id, lab: '模試 ' + m.n, val: s.of ? s.score + '/' + s.of : String(s.score), border: look.border, bg: look.bg, ink: look.ink, aria: 'Mini mock ' + m.n + ': ' + s.score + (s.of ? ' of ' + s.of : '') };
+const cells = AREAS.map((ar) => {
+const x = scoreOf(m.by[ar.k]);
+const low = x.of > 0 && x.score / x.of < 0.6;
+return { key: ar.k, val: x.of ? Math.min(x.score, x.of) + '/' + x.of : '—', bg: !x.of ? '#F4F5F9' : low ? '#FDEBE6' : '#E8ECFB', ink: !x.of ? '#5A6382' : low ? '#C7361E' : '#1B2440', aria: x.of ? ar.en + ' ' + Math.min(x.score, x.of) + ' of ' + x.of : '' };
+});
+const areas = cells.filter((x) => x.aria).map((x) => x.aria).join(', ');
+return { key: 'm' + m.id, n: m.n, cells, val: s.of ? s.score + '/' + s.of : String(s.score), border: look.border, bg: look.bg, ink: look.ink, aria: 'Mini mock ' + m.n + ': ' + s.score + (s.of ? ' of ' + s.of : '') + (areas ? '; ' + areas : '') };
 });
 const inBank = took.length;
 const mocksRight = took.reduce((a, m) => { const s = scoreOf(m.r); return [a[0] + Math.min(s.score, s.of), a[1] + s.of]; }, [0, 0]);
@@ -390,20 +478,111 @@ let mocksLine;
 if (!mocks.length) mocksLine = 'No mini mock taken yet.' + (bank.length ? ' ' + bank.length + (bank.length === 1 ? ' is' : ' are') + ' ready under Mock exam.' : ' A timed mock shows how the exam feels.');
 else mocksLine = mocks.length + ' taken' + (mocksRight[1] ? ' · ' + num(mocksRight[0]) + ' of ' + num(mocksRight[1]) + ' right (' + Math.round((mocksRight[0] / mocksRight[1]) * 100) + '%)' : '') + (bank.length > inBank ? ' · ' + (bank.length - inBank) + ' still to take' : '') + '.';
 
+/* the estimate against the paper's pass marks (journey-7): each section is the share of its questions answered right
+   in the week tests, mixed reviews and mini mocks taken, × 60, as the full mock's result counts it. It says how many
+   questions it rests on; under FEW it is rough. The total, and a judgement, only once every section has one */
+const src = SECTIONS.map(() => ({ right: 0, asked: 0, tests: 0, mixed: 0, mocks: 0 }));
+testWeeks.forEach((w) => {
+const s = scoreOf(resOf(w));
+if (s.of) { src[0].right += Math.min(s.score, s.of); src[0].asked += s.of; src[0].tests++; }
+});
+mixed.forEach((s) => { if (s.of) { src[0].right += Math.min(s.score, s.of); src[0].asked += s.of; src[0].mixed++; } });
+took.forEach((m) => SECTIONS.forEach((S, k) => {
+let right = 0;
+let asked = 0;
+S.areas.forEach((a) => { const x = scoreOf(m.by[a]); if (x.of) { right += Math.min(x.score, x.of); asked += x.of; } });
+if (asked) { src[k].right += right; src[k].asked += asked; src[k].mocks++; }
+}));
+const estRows = SECTIONS.map((S, k) => {
+const x = src[k];
+const has = x.asked > 0;
+const score = has ? Math.round((x.right / x.asked) * 60) : 0;
+const rough = has && x.asked < FEW;
+const from = [];
+if (x.tests) from.push(x.tests + (x.tests === 1 ? ' week test' : ' week tests'));
+if (x.mixed) from.push(x.mixed + (x.mixed === 1 ? ' mixed review' : ' mixed reviews'));
+if (x.mocks) from.push(x.mocks + (x.mocks === 1 ? ' mini mock' : ' mini mocks'));
+const asked = num(x.asked) + (x.asked === 1 ? ' question' : ' questions');
+const under = has && score < FLOOR;
+return {
+key: S.en,
+ja: S.ja,
+en: S.en,
+name: S.name,
+has,
+rough,
+est: score,
+score: has ? String(score) : '—',
+ink: under ? '#C7361E' : has ? '#1B2440' : '#5A6382',
+bar: under ? '#E2452B' : '#2F4FD0',
+w: pct(score, 60),
+basis: has ? asked + ' in ' + and(from) + (rough ? ' · rough: few questions yet' : '') : S.tests ? 'Not yet: it comes from your week tests and mini mocks.' : 'Not yet: it comes from the mini mocks only.',
+aria: S.name[0].toUpperCase() + S.name.slice(1) + ': ' + (has ? 'about ' + score + ' of 60, from ' + asked + ' in ' + and(from) + (rough ? ', rough: few questions yet' : '') + '. The pass mark for a section is 19.' : 'no estimate yet.'),
+};
+});
+const estAll = estRows.every((r) => r.has);
+const estSome = estRows.some((r) => r.has);
+const estTotal = estAll ? estRows.reduce((a, r) => a + r.est, 0) : 0;
+const estUnder = estRows.filter((r) => r.has && r.est < FLOOR);
+const estRough = estRows.filter((r) => r.rough);
+let chip = '';
+let chipLook = PACE.good;
+let vJa = '';
+let vEn = '';
+if (estAll && estUnder.length) {
+chip = '基準点未満';
+chipLook = PACE.late;
+vJa = estUnder.map((r) => r.ja).join('・');
+vEn = (estUnder.length === 1 ? ' is' : ' are') + ' under 19 on these results: a section under 19 fails the paper, whatever the total.' + (estTotal < PASS ? ' The total is ' + (PASS - estTotal) + ' short of 100 as well.' : '');
+} else if (estAll && estTotal < PASS) {
+chip = '合格点未満';
+chipLook = PACE.late;
+vEn = 'On these results the total is ' + (PASS - estTotal) + (PASS - estTotal === 1 ? ' point' : ' points') + ' short of the 100 needed.';
+} else if (estAll) {
+chip = '合格圏';
+vEn = 'On these results you clear both marks: 100 in all and 19 in each section.';
+} else if (estSome) {
+const missing = estRows.filter((r) => !r.has);
+vEn = 'The total needs all three sections: ' + and(missing.map((r) => r.name)) + (missing.length === 1 ? ' comes' : ' come') + ' from the mini mocks' + (bank.length > inBank ? ', so take one.' : '.');
+}
+if (estAll && estRough.length) vEn += ' ' + and(estRough.map((r) => r.name)).replace(/^./, (c) => c.toUpperCase()) + (estRough.length === 1 ? ' rests' : ' rest') + ' on few questions so far: more mini mocks make it surer.';
+const est = {
+none: !estSome,
+some: estSome,
+noneLine: (bank.length ? 'Your week tests give the estimate for vocabulary and grammar, and the mini mocks one for each section.' : 'Your week tests give the estimate for vocabulary and grammar.'),
+total: estAll ? String(estTotal) : '—',
+totalW: pct(estTotal, 180),
+totalBar: estAll && (estUnder.length || estTotal < PASS) ? '#E2452B' : '#2F4FD0',
+totalAria: estAll ? 'Estimated total: ' + estTotal + ' of 180. The pass mark is 100.' : 'Estimated total: not yet, it needs all three sections.',
+hasChip: !!chip,
+chip,
+chipBg: chipLook[0],
+chipInk: chipLook[1],
+rows: estRows,
+hasJa: !!vJa,
+vJa,
+vEn,
+};
+
 /* the notebook: what is due today */
 const mistakes = Array.isArray(app.mistakes) ? app.mistakes : [];
+/* the Notebook tab's badge (and its accessible name): the mistakes due today, counted as the Notebook screen counts
+   them (one the bank cannot rebuild is left out; one whose date N.due() cannot read is due); nothing when none are */
+const nbDue = (Array.isArray(app.mistakes) ? app.mistakes : []).filter((m) => {
+if (!m || typeof m.src !== 'string' || m.cleared || !N.item(m.src)) return false;
+try { return N.due(m); } catch (e) { return true; }
+}).length;
 const due = this.dueCount(mistakes);
 
-/* the review of the earlier levels: the questions met so far (two in each study day's quiz, four in a week test,
-   six on a review day or in a week test that was a mixed review, as N.dayReview gives them) of the pool, and the
-   review mistakes (x.…) due in the notebook */
+/* the review of the earlier levels: the questions met so far of the pool, and the review mistakes (x.…) due in the
+   notebook. Each day asks its own places of the pool (N.reviewAt, N.reviewCount: two in a study day's quiz, four in
+   a week test, six on a review day or in a week test that was a mixed review), so no two days share a question
+   (engine-8), and what has been met is the sum of the counts of the days whose part with them is done */
 const pool = (N.reviewPool || []).length;
 let met = 0;
 days.forEach((x, i) => {
 const p = x.p || {};
-if (x.t === 0 && p.k >= 1 && (this.size(x, 'k') || this.size(x, 'w'))) met += 2;
-else if (x.t === 1 && p.t >= 1) met += this.mixedWeek(plan, Math.floor(i / 7) + 1) ? 6 : 4;
-else if (x.t === 2 && p.v >= 1) met += 6;
+if (x.t === 0 ? p.k >= 1 : x.t === 1 ? p.t >= 1 : p.v >= 1) met += this.reviewCount(plan, i);
 });
 met = Math.min(met, pool);
 const rvDue = this.dueCount(mistakes.filter((m) => m && typeof m.src === 'string' && m.src.indexOf('x.') === 0));
@@ -432,6 +611,7 @@ paceBg: PACE[pace][0],
 paceInk: PACE[pace][1],
 shape,
 shapeLabel: weeksN + (weeksN === 1 ? ' week' : ' weeks') + ' at ' + (plan.pace || 0) + ' minutes a day; ' + stamps + ' of ' + dayCount + ' days stamped done',
+est,
 fresh: !anyDone,
 parts,
 partial,
@@ -450,6 +630,7 @@ hasMixed: mixed.length > 0,
 mixedLine: 'Mixed reviews: ' + mixed.length + ' done' + (mixedOf ? ' · ' + num(mixedRight) + ' of ' + num(mixedOf) + ' right (' + Math.round((mixedRight / mixedOf) * 100) + '%)' : '') + '.',
 mocksCount: bank.length ? inBank + ' of ' + bank.length + ' taken' : '',
 hasMocks: mocks.length > 0,
+mockHeads: AREAS,
 mocks,
 mocksLabel: mocks.map((c) => c.aria).join('. '),
 mocksLine,
@@ -470,6 +651,8 @@ toMain: nav('Main'),
 toNotebook: nav('Notebook'),
 toMock: nav('Mock'),
 toReadiness: nav('Readiness'),
+toGames: nav('Games'),
+nbTab: { on: nbDue > 0, n: nbDue > 99 ? '99+' : String(nbDue), aria: nbDue ? 'Notebook, ' + nbDue + ' due' : 'Notebook' },
 };
 }
 }

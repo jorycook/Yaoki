@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
-const { openBoard, inspect, site, out } = require('./rt-check.js');
+const { openBoard, inspect, site, out, APP } = require('./rt-check.js');
 
 const SEED = 11;
 const NOW = Date.UTC(2026, 10, 18, 15);
@@ -32,8 +32,17 @@ const TESTS = encodeURIComponent(JSON.stringify({ u01t: { id: 'u01t', score: 20,
     console.log(`${name}` + (bad ? ' PROBLEMS ' + JSON.stringify({ e: info.errors, i: info.issues.slice(0, 4), u: info.unresolved }) : ''));
     ok(!bad, name + ': layout or runtime problems');
   };
-  /* a tap as a finger makes it, even on a card that is falling (Playwright would wait for it to stop) */
-  const tap = async (sel, n = 0) => { const el = page.locator(sel).nth(n); await el.waitFor({ timeout: 5000 }); await el.evaluate((e) => e.click()); };
+  /* a tap as a finger makes it, even on a card that is falling (Playwright would wait for it to stop). In the app a tap
+     that changes the screen guards its place for 350 ms (the Shell's second-tap guard, K4), and a tap made this way has
+     no place of its own (0, 0): after one that changed the screen, the next waits the guard out */
+  const screenNow = () => page.evaluate(() => { const w = document.querySelector('#yk-stage > .sc-host > div > div'); if (!w) return 0; w.__ykTap = w.__ykTap || Math.random(); return w.__ykTap; });
+  const tap = async (sel, n = 0) => {
+    const el = page.locator(sel).nth(n);
+    await el.waitFor({ timeout: 5000 });
+    const was = APP ? await screenNow() : 0;
+    await el.evaluate((e) => e.click());
+    if (APP && (await screenNow()) !== was) await page.waitForTimeout(400);
+  };
   const open = async (q) => {
     if (page) await page.close();
     ({ page, logs } = await openBoard(browser, 'TShell.dc.html?' + q, fontsCss, async (p) => { await p.addInitScript((s) => { window.__ykSeed = s; }, SEED); }));

@@ -23,7 +23,7 @@ a:hover{color:#1B2440}
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 
 <div style="display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 44px; flex-shrink: 0">
-<h1 style="margin: 0; flex-grow: 1; font-size: 22px; font-weight: 800; white-space: nowrap">模擬試験 <span style="font-size: 14px; font-weight: 700; color: #5A6382">Mock exam · N1</span></h1>
+<h1 style="margin: 0; flex-grow: 1; font-size: 22px; font-weight: 800; white-space: nowrap"><span lang="ja">模擬試験</span> <span style="font-size: 14px; font-weight: 700; color: #5A6382">Mock exam · N1</span></h1>
 <sc-if value="{{ hasDays }}" hint-placeholder-val="{{ true }}">
 <div role="img" aria-label="{{ daysAria }}" style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; background: #FFFFFF; border: 2px solid #DDE1EC; flex-shrink: 0">
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F4FD0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
@@ -56,13 +56,13 @@ a:hover{color:#1B2440}
 </div>
 <sc-if value="{{ m.fresh }}" hint-placeholder-val="{{ true }}">
 <div style="font-size: 13px; font-weight: 500; line-height: 1.5"><strong lang="ja" style="font-weight: 800">{{ m.aboutJa }}</strong> {{ m.aboutEn }}</div>
-<a href="MockRun.dc.html" onClick="{{ m.start }}" style="height: 50px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center">はじめる　Start</a>
+<a href="MockRun.dc.html" onClick="{{ m.start }}" data-press style="height: 50px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center"><span lang="ja">はじめる</span>　Start</a>
 </sc-if>
 <sc-if value="{{ m.taken }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; align-items: center; gap: 12px">
 <div aria-hidden="true" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 3px solid #E2452B; color: #C7361E; font-size: 19px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transform: rotate(-9deg)">済</div>
 <div style="flex-grow: 1; display: flex; flex-direction: column">
-<div style="font-size: 12px; font-weight: 700; color: #5A6382">{{ m.lastLabel }}</div>
+<div style="font-size: 12px; font-weight: 700; color: #5A6382"><span lang="ja">前回の結果</span>　{{ m.lastLabel }}</div>
 <div style="display: flex; align-items: baseline; gap: 6px"><div style="font-size: 28px; font-weight: 800; line-height: 1.15">{{ m.score }}</div><div style="font-size: 14px; font-weight: 700; color: #5A6382">/ {{ m.of }}</div></div>
 </div>
 </div>
@@ -77,8 +77,8 @@ a:hover{color:#1B2440}
 </div>
 </sc-if>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-<a href="MockRun.dc.html" onClick="{{ m.result }}" style="height: 50px; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; white-space: nowrap">結果を見る　Result</a>
-<a href="MockRun.dc.html" onClick="{{ m.again }}" style="height: 50px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; white-space: nowrap">もう一度　Again</a>
+<a href="MockRun.dc.html" onClick="{{ m.result }}" data-press style="height: 50px; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; white-space: nowrap"><span lang="ja">結果を見る</span>　Result</a>
+<a href="MockRun.dc.html" onClick="{{ m.again }}" data-press style="height: 50px; border-radius: 14px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #FFFFFF; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; white-space: nowrap"><span lang="ja">もう一度</span>　Again</a>
 </div>
 </sc-if>
 </div>
@@ -107,11 +107,12 @@ a:hover{color:#1B2440}
 </div>
 
 <div style="flex-grow: 1"></div>
-<nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC">
+<nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC">
 <a href="Main.dc.html" onClick="{{ toMain }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19h9a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15.5"/><circle cx="18" cy="5" r="2.5"/></svg>Path</a>
-<a href="Notebook.dc.html" onClick="{{ toNotebook }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook</a>
+<a href="Notebook.dc.html" onClick="{{ toNotebook }}" aria-label="{{ nbTab.aria }}" style="position: relative; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>Notebook<sc-if value="{{ nbTab.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position: absolute; left: 50%; top: 1px; margin-left: 3px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; border: 2px solid #FFFFFF; background: #C7361E; color: #FFFFFF; font-size: 11px; font-weight: 800; line-height: 16px; text-align: center; white-space: nowrap">{{ nbTab.n }}</span></sc-if></a>
 <a href="Mock.dc.html" onClick="{{ toMock }}" aria-current="page" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #2F4FD0; font-size: 11px; font-weight: 800"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>Mock exam</a>
 <a href="Readiness.dc.html" onClick="{{ toReadiness }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Readiness</a>
+<a href="Games.dc.html" onClick="{{ toGames }}" style="height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #5A6382; font-size: 11px; font-weight: 700"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c5 0 8 4 8 9 0 5-3.5 9-8 9s-8-4-8-9c0-5 3-9 8-9z"/><ellipse cx="12" cy="10.5" rx="5" ry="4"/></svg>Games</a>
 </nav>
 
 </div>
@@ -120,7 +121,7 @@ a:hover{color:#1B2440}
 const N = window.ykN1;
 const same = (a, b) => String(a) === String(b);
 /* the four areas of the N1 paper, in its order */
-const AREAS = [{ k: 'v', ja: '文字・語彙' }, { k: 'g', ja: '文法' }, { k: 'r', ja: '読解' }, { k: 'l', ja: '聴解' }];
+const AREAS = [{ k: 'v', ja: '文字・語彙', en: 'vocabulary' }, { k: 'g', ja: '文法', en: 'grammar' }, { k: 'r', ja: '読解', en: 'reading' }, { k: 'l', ja: '聴解', en: 'listening' }];
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 /* a mock's questions in paper order, numbered as MockRun numbers them (n: the place in the whole paper) */
 const itemsOf = (f) => (f.sections || []).reduce((all, s) => all.concat(s.items || []), []).map((x, k) => ({ ...x, n: k + 1 }));
@@ -214,7 +215,7 @@ const place = placeOf(plan, f.after);
 const wait = place ? N.diff(today, place.d) : 0;
 const r = this.kept(f.id);
 const by = r ? byOf(items, r) : null;
-const areas = by ? AREAS.filter((ar) => by[ar.k]).map((ar) => ({ ja: ar.ja, score: by[ar.k].score + '/' + by[ar.k].of })) : [];
+const areas = by ? AREAS.filter((ar) => by[ar.k]).map((ar) => ({ ja: ar.ja, en: ar.en, score: by[ar.k].score + '/' + by[ar.k].of, aria: ar.en + ' ' + by[ar.k].score + ' of ' + by[ar.k].of })) : [];
 const about = f.about || {};
 return {
 id: f.id,
@@ -222,7 +223,8 @@ title: f.title || 'ミニ模試',
 en: f.en || 'Mini mock',
 size: items.length + '問 · 約' + minutesOf(f) + '分',
 whenJa: place ? '第' + place.wk + '週のあとがおすすめ' : 'いつでも受けられます',
-whenEn: place ? 'Best after week ' + place.wk + ' · ' + N.fmt.md(place.d) : 'Any time',
+/* the date in an English line is written in English (a11y-6); the Japanese line above it says the week */
+whenEn: place ? 'Best after week ' + place.wk + ' · ' + N.fmt.short(place.d) : 'Any time',
 taken: !!r,
 at: r ? r.at : '',
 fresh: !r,
@@ -230,13 +232,14 @@ ready: !r && wait <= 0,
 wait,
 aboutJa: about.ja || '',
 aboutEn: about.en || '',
-lastLabel: '前回の結果　Last result' + (r && r.at ? ' · ' + N.fmt.short(r.at) : ''),
+lastLabel: 'Last result' + (r && r.at ? ' · ' + N.fmt.short(r.at) : ''),
 score: r ? r.score : 0,
 of: r ? r.of || items.length : items.length,
 hasAreas: areas.length > 0,
 areas,
 areaCols: 'repeat(' + Math.max(1, areas.length) + ', minmax(0, 1fr))',
-areasAria: areas.map((x) => x.ja + ' ' + x.score).join(', '),
+/* the names a screen reader reads are English, so they are not read with an English voice in Japanese (a11y-6) */
+areasAria: areas.map((x) => x.aria).join(', ').replace(/^./, (c) => c.toUpperCase()),
 chipDone: !!r,
 chipScore: r ? r.score + '/' + (r.of || items.length) : '',
 chipReady: !r && wait <= 0,
@@ -258,8 +261,14 @@ const mocks = rows.map((x) => ({
 ...x,
 open: x === open,
 shut: x !== open,
-aria: x.title + ', ' + x.whenEn + ', ' + (x.taken ? 'last result ' + x.chipScore : x.ready ? 'ready to take' : 'best in ' + x.wait + ' days'),
+aria: x.en + ', ' + x.whenEn.replace(/^./, (c) => c.toLowerCase()) + ', ' + (x.taken ? 'last result ' + x.score + ' of ' + x.of : x.ready ? 'ready to take' : 'best in ' + x.wait + ' days'),
 }));
+/* the Notebook tab's badge (and its accessible name): the mistakes due today, counted as the Notebook screen counts
+   them (one the bank cannot rebuild is left out; one whose date N.due() cannot read is due); nothing when none are */
+const nbDue = (Array.isArray(app.mistakes) ? app.mistakes : []).filter((m) => {
+if (!m || typeof m.src !== 'string' || m.cleared || !N.item(m.src)) return false;
+try { return N.due(m); } catch (e) { return true; }
+}).length;
 const left = plan.exam ? N.diff(today, plan.exam) : -1;
 const most = rows.length ? Math.max.apply(null, files.map(minutesOf)) : 0;
 return {
@@ -274,6 +283,8 @@ toMain: nav('Main'),
 toNotebook: nav('Notebook'),
 toMock: nav('Mock'),
 toReadiness: nav('Readiness'),
+toGames: nav('Games'),
+nbTab: { on: nbDue > 0, n: nbDue > 99 ? '99+' : String(nbDue), aria: nbDue ? 'Notebook, ' + nbDue + ' due' : 'Notebook' },
 };
 }
 }
