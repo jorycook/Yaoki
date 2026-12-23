@@ -47,7 +47,7 @@ const TODAY = '2026-12-22';
       const box = (e) => e.getBoundingClientRect();
       const shows = (e) => { const b = box(e); const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return b.top >= 0 && b.bottom <= 844 - 20 && !!at && (at === e || e.contains(at)); };
       const scroller = (e) => { for (let p = e.parentElement; p && p !== stage; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p; return null; };
-      const bad = []; let n = 0; let long = 0;
+      const bad = []; let n = 0; let long = 0; let cut = 0;
       for (const lv of lvs) {
         C.setLevel(lv);
         const sets = C.sessions().map((s) => (s.kind === 'test' ? { id: s.id, set: 'test', list: C.unit(s.unit).test } : { id: s.id, set: 'day', list: ((C.day(s.id) || {}).grammar || {}).exam || [] })).filter((s) => s.list.length);
@@ -64,6 +64,12 @@ const TODAY = '2026-12-22';
             if (choices.length !== (list[i].options || list[i].tiles).length) say(choices.length + ' choices');
             if (!shows(next) || box(next).height < 44) say('its button is at ' + Math.round(box(next).top) + ' to ' + Math.round(box(next).bottom));
             choices.forEach((c, k) => { const b = box(c); const w = box(c.lastElementChild); if (w.top < b.top || w.bottom > b.bottom - 2 || w.right > b.right - 4) say('choice ' + (k + 1) + ' is larger than its box'); });
+            /* a passage longer than its box ends in the middle of a line, so that it is seen to go on */
+            const text = stage.querySelector('[data-yk-passage]');
+            if (text && text.scrollHeight - text.clientHeight > 4) {
+              const cs = getComputedStyle(text); const seen = ((text.clientHeight - parseFloat(cs.paddingTop)) / parseFloat(cs.lineHeight)) % 1; cut += 1;
+              if (!(seen > 0.25 && seen < 0.7)) say('its passage goes on, and its box ends between two lines (' + seen.toFixed(2) + ')');
+            }
             const list2 = scroller(choices[0]);
             if (list2 && list2.scrollTop) say('it does not start at its top');
             /* what is not in view can be scrolled to, and the screen says that there is more */
@@ -79,10 +85,10 @@ const TODAY = '2026-12-22';
           }
         }
       }
-      return { n, long, bad };
+      return { n, long, cut, bad };
     }, levels);
     ok(r.n > 200 && !r.bad.length, levels + ': ' + r.bad.length + ' faults in ' + r.n + ' questions, such as ' + J(r.bad.slice(0, 6)));
-    ok(levels[0] === 'KANA' || r.long > 20, levels + ': the long questions were seen, got ' + r.long);
+    ok(levels[0] === 'KANA' || (r.long > 20 && r.cut > 20), levels + ': the long questions were seen, got ' + r.long + ', ' + r.cut + ' with a passage longer than its box');
     await page.context().close();
   });
 
@@ -171,7 +177,14 @@ const TODAY = '2026-12-22';
       await take();
       t = await text(page);
       ok(/(20:00|19:5\d)/.test(t) && !t.includes('Time is up'), 'and it can be taken again from the start, got: ' + t.slice(0, 160));
-      await later(25);
+      /* a tap on its way to the question's つぎへ as the answers come up in its place does not count them */
+      await tap(page, 'button[aria-pressed]', 100);
+      const at = await page.locator('#yk-stage button').last().boundingBox();
+      await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 25 * 60e3; });
+      await page.waitForFunction(() => /Time is up/.test(document.getElementById('yk-stage').textContent), null, { timeout: 5000 });
+      await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+      await page.waitForTimeout(800);
+      ok((await text(page)).includes('Time is up') && !(await saved(page)).tests.n5u01t, 'a tap already on its way leaves the answers up and the test open, got: ' + (await text(page)).slice(0, 160));
       await tap(page, 'a:has-text("Next")', 700);
       s = await saved(page);
       ok(s.tests.n5u01t && s.tests.n5u01t.score === 0 && s.tests.n5u01t.of === 24 && s.mistakes.length === 24 && /正解数 Correct answers0\/ 24/.test(await text(page)), 'つぎへ counts it, got ' + J([s.tests, s.mistakes.length]) + ' ' + (await text(page)).slice(0, 160));

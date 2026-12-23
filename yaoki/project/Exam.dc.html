@@ -42,7 +42,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <sc-if value="{{ asking }}" hint-placeholder-val="{{ true }}">
 <div data-yk-ask="1" onScroll="{{ look }}" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -16px; padding: 0 16px">
 <div style="margin-top: 16px; font-size: 12px; font-weight: 800; color: #5A6382">{{ q.kind }}</div>
-<sc-if value="{{ q.hasPassage }}" hint-placeholder-val="{{ false }}"><div data-yk-passage="1" lang="ja" style="margin-top: 8px; max-height: 260px; overflow-y: auto; overscroll-behavior: auto; flex-shrink: 0; padding: 12px 14px; border-radius: 16px; background: #FFFFFF; border: 2px solid #DDE1EC; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.85; white-space: pre-line">{{ q.passageText }}</div></sc-if>
+<sc-if value="{{ q.hasPassage }}" hint-placeholder-val="{{ false }}"><div data-yk-passage="1" lang="ja" style="margin-top: 8px; max-height: 280px; overflow-y: auto; overscroll-behavior: auto; flex-shrink: 0; padding: 12px 14px; border-radius: 16px; background: #FFFFFF; border: 2px solid #DDE1EC; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.85; white-space: pre-line">{{ q.passageText }}</div></sc-if>
 <div lang="ja" style="margin-top: 8px; padding: 14px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; line-height: 1.9; font-size: {{ q.size }}; text-align: {{ q.align }}"><sc-for list="{{ q.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="white-space: {{ g.ws }}; border-radius: 4px; background: {{ g.bg }}; padding: {{ g.pad }}">{{ g.t }}</span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if><sc-if value="{{ g.star }}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if></sc-for></div>
 <div lang="ja" style="margin-top: 14px; display: flex; flex-direction: column; gap: 10px">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
@@ -95,6 +95,7 @@ const SETS = {
 day: { seconds: 150, title: '本番　EXAM-STYLE', note: 'No hints, no furigana. Answers come at the end.', leave: 'Leave the exam-style step' },
 test: { seconds: 1200, title: '週テスト　WEEK TEST', note: 'Exam format, one clock for the whole test. Answers come at the end.', leave: 'Leave the week test' },
 };
+const WAKE_MS = 700;
 /* a star question is asked as on the paper: the four tiles numbered, and the number for the star is the answer */
 function asAsked(it) {
 if (it.kind !== 'star') return it;
@@ -131,7 +132,7 @@ if (now < this.last - 1000) this.ends -= this.last - now;
 const away = document.hidden || now - this.last > 5000;
 this.last = now;
 const t = Math.max(0, Math.ceil((this.ends - now) / 1000));
-if (t <= 0) this.finish(0, away);
+if (t <= 0) { this.cameUp = performance.now(); this.finish(0, away); }
 else if (t !== this.state.t) this.setState({ t });
 }, 200);
 }
@@ -146,7 +147,7 @@ const more = !!ask && ask.scrollHeight - ask.clientHeight - ask.scrollTop > 12;
 if (more !== !!this.state.more) this.setState({ more });
 }
 /* the next question is shown from its top; the passage, which scrolls in its own box too, keeps its place for a second
-   question on it. At its end a finger on it scrolls the question on (overscroll-behavior; app.css keeps the other lists'
+   question on it. The box is ten lines and a half high: the half line says that a longer passage goes on. At its end a finger on it scrolls the question on (overscroll-behavior; app.css keeps the other lists'
    scrolling to themselves) */
 toTop(fresh) {
 const ask = document.querySelector('[data-yk-ask]');
@@ -278,7 +279,8 @@ waitsLine: 'The time ran out while the app was put aside. Tap Next to count this
 anyWrong: wrongCount > 0 && !waits,
 savedLine: wrongCount === 1 ? '1 mistake saved to your notebook. It comes back tomorrow.' : wrongCount + ' mistakes saved to your notebook. They come back tomorrow.',
 toToday: leave(app.set === 'test' ? 'Main' : 'Today'),
-toDone: (e) => { if (s.done && this.props.go) this.count(s.t); leave(app.set === 'test' ? 'WeekTest' : 'Today')(e); },
+/* answers that came up by themselves, the time being up, take no tap for a moment: one on its way was meant for the question */
+toDone: (e) => { if (this.cameUp && performance.now() - this.cameUp < WAKE_MS) { e.preventDefault(); return; } if (s.done && this.props.go) this.count(s.t); leave(app.set === 'test' ? 'WeekTest' : 'Today')(e); },
 };
 }
 /* right answers per exam area, for the week test's result */
