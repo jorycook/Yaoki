@@ -200,12 +200,12 @@ this.lifted = 0;
 const x = e.clientX || 0;
 const y = e.clientY || 0;
 const again = (tap) => !!tap && now < tap.t + SHIELD_MS && Math.abs(x - tap.x) <= NEAR && Math.abs(y - tap.y) <= NEAR;
-if ((e.detail || x || y) && (again(this.shield) || (again(this.tap) && fresh(this.tap, e.target)))) {
+if ((e.detail || x || y) && (again(this.shield) || (again(this.tap) && fresh(this.tap.seen, e.target)))) {
 e.stopPropagation();
 e.preventDefault();
 return;
 }
-this.tap = { x, y, t: now, near: around(x, y) };
+this.tap = { x, y, t: now, seen: around(x, y, e.target) };
 };
 if (this.stage) { this.stage.addEventListener('pointerup', this.onLift, true); this.stage.addEventListener('click', this.onTap, true); }
 /* a phone keeps the app open underneath for days: taken up again on another day, it says that day's things (today's
@@ -440,24 +440,41 @@ const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Extras'];
 const WHY = { 'not-backup': 'That file is not a backup of Yaoki.', 'other-app': 'That backup is from Yaoki N1, not from this app (N5 to N2).', unread: 'That file could not be read.' };
 /* the day it is, as the course counts it */
 const today = () => window.ykCourse.today(window.ykCourse.now());
-/* K4: the button or link a point of the screen belongs to; those that show around a tap (none that a sheet covers), each
-   with what it says; and whether a second tap there is on one that has come, or changed, since */
+/* K4: the button or link a point of the screen belongs to; what it says (its words, its name, and whether it is pressed);
+   the one a tap was on and those that show around it (none that a sheet covers), as they were; and whether a second tap
+   there is on another one than it seems: one that has come since, or slid under the finger (a tile moves by a row, a card
+   that falls does not); the same one, once it says something else; or one beside it that now has other words (a mark
+   added to them is not that: the choice of a moment ago, or a word just read, can be gone back to at once) */
 const control = (e) => (e && e.closest ? e.closest('button,a,[role="button"]') : null);
-const around = (x, y) => {
+const says = (on) => [on.innerText, on.getAttribute('aria-label'), on.getAttribute('aria-pressed')].join('|');
+const around = (x, y, target) => {
 const near = new Map();
 [-1, -0.5, 0, 0.5, 1].forEach((a) => [-1, -0.5, 0, 0.5, 1].forEach((b) => {
 const on = control(document.elementFromPoint(x + a * NEAR, y + b * NEAR));
-if (on && !near.has(on)) near.set(on, on.innerText);
+if (on && !near.has(on)) near.set(on, { says: says(on), words: on.innerText, at: on.getBoundingClientRect() });
 }));
-return near;
+return { on: control(target), near };
 };
-const fresh = (tap, target) => { const on = control(target); return !!on && tap.near.get(on) !== on.innerText; };
+const fresh = (seen, target) => {
+const on = control(target);
+if (!on) return false;
+const was = seen.near.get(on);
+if (!was) return true;
+const at = on.getBoundingClientRect();
+if (Math.abs(at.left - was.at.left) > SLID || Math.abs(at.top - was.at.top) > SLID) return true;
+if (on === seen.on) return was.says !== says(on);
+return !on.innerText.includes(was.words) && !was.words.includes(on.innerText);
+};
 /* #end */
 /* how long the erasing and replacing buttons stay asleep, in milliseconds */
 const ARM_MS = 1200;
 /* K4: how long a tap that changed the stage guards its place (ms), and how near a second tap must land to be stopped (px) */
 const SHIELD_MS = 350;
 const NEAR = 40;
+/* #if !N1 */
+/* K4: a button that moved further than this between two taps (px) is another one under the finger; a falling card moves 24 */
+const SLID = 24;
+/* #end */
 </script>
 </body>
 </html>

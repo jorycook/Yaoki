@@ -249,7 +249,62 @@ const TODAY = '2026-12-22';
         on('screen=Drill&level=N5&cur=n5u01d1', async (page) => { await tap(page, 'button[aria-pressed]', 200); await tapTwice(page, 'button:has-text("こたえる")'); await showing(page, 'こたえる in the drill', '解説'); }),
         on('screen=Reading&level=N5&cur=n5u01d6', async (page) => { await tap(page, 'button[aria-pressed]', 200); await tapTwice(page, 'button:has-text("こたえる")'); await showing(page, 'こたえる in the reading', '解説'); }),
         on('screen=Teach&level=N5&cur=n5u01d1', async (page) => { const form = await page.evaluate(() => window.ykCourse.day('n5u01d1').grammar.points[1].form); await tapTwice(page, 'a:has-text("Next: ")'); ok((await page.locator('#yk-stage h1').first().innerText()).replace(/\s/g, '').includes(form.replace(/\s/g, '')), 'つぎへ in a lesson: a second tap does not pass the second form over, got ' + (await page.locator('#yk-stage h1').first().innerText())); }),
+        // a button that says the same, and has been pressed, or leads somewhere else since: the first tap stands
+        on('screen=MockRun&level=N5', async (page) => {
+          await tap(page, 'button:has-text("Start section 1")', 600);
+          const at = async () => ((await text(page)).match(/(\d+) \/ 9/) || [])[1];
+          const marked = () => page.locator('button[aria-pressed="true"]:not(:has-text("見直す"))').count();
+          await tapTwice(page, 'button[aria-pressed] >> nth=1');
+          ok((await marked()) === 1, 'an answer of the mock tapped twice stays marked');
+          await tapTwice(page, 'button:has-text("見直す")');
+          ok((await page.locator('button:has-text("見直す")').getAttribute('aria-pressed')) === 'true', 'the flag tapped twice stays up');
+          await tapTwice(page, 'button:has-text("つぎへ")');
+          ok((await at()) === '2', 'つぎへ on the mock\'s paper tapped twice goes one question on, got ' + (await at()));
+          await tap(page, 'button:has-text("つぎへ")');
+          await tapTwice(page, 'button:has-text("まえへ")');
+          ok((await at()) === '2', 'and まえへ one back, got ' + (await at()));
+          await tap(page, 'button:has-text("まえへ")');
+          ok((await at()) === '1' && (await marked()) === 1, 'the answer is still there');
+          await tap(page, 'button[aria-pressed] >> nth=1');
+          ok((await marked()) === 0, 'and a tap of its own, later, rubs it out');
+        }),
+        on('screen=Teach&level=N5&cur=n5u01d1', async (page) => {
+          const n = await page.evaluate(() => { const x = window.ykCourse.day('n5u01d1').grammar.points[0].examples.map((e) => window.ykCourse.plain(e.ja).length); return x.indexOf(Math.max(...x)) + 1; });
+          const play = 'button[aria-label="Play example ' + n + '"]';
+          await tapTwice(page, play);
+          ok((await page.locator(play).getAttribute('aria-pressed')) === 'true', 'an example tapped twice plays on');
+          await tap(page, play, 100);
+          ok((await page.locator(play).getAttribute('aria-pressed')) === 'false', 'and a tap of its own, later, stops it');
+        }),
+        // a tile placed on a second row moves the others down, and another one under the finger
+        on('screen=Drill&level=N5&cur=n5u04d5', async (page) => {
+          await page.evaluate(async () => {
+            const stage = document.getElementById('yk-stage'); const wait = () => new Promise((go) => setTimeout(go, 20)); const C = window.ykCourse;
+            const press = (re) => [...stage.querySelectorAll('a,button')].filter((b) => re.test(b.textContent)).pop().click();
+            for (const it of C.day('n5u04d5').grammar.drill.slice(0, 5)) {
+              if (it.kind === 'star') for (const t of it.tiles) { stage.querySelector('button[aria-label="' + C.plain(t) + '"]').click(); await wait(); } else stage.querySelector('button[aria-pressed]').click();
+              await wait(); press(/こたえる/); await wait(); press(/つぎへ/); await wait();
+            }
+          });
+          await page.waitForTimeout(400);
+          await tapTwice(page, 'button[aria-label="たいです"]');
+          const placed = await page.locator('button[aria-label$="Tap to take it back"]').evaluateAll((all) => all.map((b) => b.getAttribute('aria-label')));
+          ok(placed.length === 1 && placed[0].includes('たいです'), 'a tile tapped twice is placed alone, got ' + J(placed));
+        }),
       ]);
+      // a card that falls is the same card: the finger that just missed it catches it with a second tap at the same place
+      const falling = await open(TODAY, N5(4));
+      await tap(falling, 'nav a:has-text("Games")');
+      await tap(falling, 'a:has-text("キャッチ")', 700);
+      await tap(falling, 'button:has-text("Start")', 1500);
+      const card = falling.locator('#yk-stage button[aria-label]:has(span[lang="ja"])').last();
+      const missed = await card.boundingBox();
+      const [mx, my] = [missed.x + missed.width / 2, missed.y + missed.height + 14];
+      const inks = () => falling.evaluate(() => [...document.querySelectorAll('#yk-stage button')].map((b) => getComputedStyle(b).borderTopColor).filter((c) => c === 'rgb(199, 54, 30)' || c === 'rgb(11, 122, 107)').length);
+      await falling.mouse.click(mx, my); const none = await inks();
+      await falling.waitForTimeout(280); await falling.mouse.click(mx, my); await falling.waitForTimeout(200);
+      ok(!none && (await inks()) === 1, 'a card that has fallen under the finger is caught by the second tap, got ' + J([none, await inks()]));
+      await falling.context().close();
       // the menu: opened by the level chip, it stays; closed, nothing under とじる is pressed
       for (const [what, state, day] of [['a finished week', N5(7, { cur: 'n5u01t' })], ['the exam over', save({ ...doneDays(4) })], ['the end of the kana course', save({ level: 'KANA', plan: { start: '2026-11-11', exam: null, pace: 'steady', minutes: 30 }, ...doneDays(28, 'kana') })], ['day 5', N5(4)]]) {
         const page = await open(day || TODAY, state);
@@ -260,7 +315,31 @@ const TODAY = '2026-12-22';
         ok((await text(page)) === before && J(await saved(page)) === was, what + ': a second tap on とじる presses nothing under it, got: ' + (await text(page)).slice(0, 200));
         await page.context().close();
       }
-      // two different buttons, tapped quickly one after the other: both count; and so does the same one, a moment later
+      // two buttons side by side, tapped quickly one after the other: both count, though the first tap changes the second
+      // one's mark or name: a choice gone back to, a word read and gone back to, a week and then its game
+      const pair = async (page, a, b, what, then) => {
+        const [p, q] = await Promise.all([a, b].map((sel) => page.locator(sel).first().boundingBox()));
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+        const at = (r, to) => [clamp(to.x + to.width / 2, r.x + 8, r.x + r.width - 8), clamp(to.y + to.height / 2, r.y + 8, r.y + r.height - 8)];
+        const from = at(p, q); const to = at(q, { x: from[0], y: from[1], width: 0, height: 0 });
+        await page.waitForTimeout(400);
+        await page.mouse.click(...from); await page.waitForTimeout(150); await page.mouse.click(...to); await page.waitForTimeout(500);
+        ok(Math.abs(from[0] - to[0]) <= 40 && Math.abs(from[1] - to[1]) <= 40, what + ': the two are near enough for this check, got ' + J([from, to]));
+        ok(await then(page), what + ': the second tap counts, got: ' + (await text(page)).slice(0, 240));
+      };
+      const on1 = (page, sel) => page.locator(sel).first().getAttribute('aria-pressed').then((v) => v === 'true');
+      const goal = await open(TODAY, null, { query: 'yktest&screen=Goal' });
+      await pair(goal, 'button[aria-pressed]:has-text("N3")', 'button[aria-pressed]:has-text("N2")', 'N3, then N2 again', (p) => on1(p, 'button[aria-pressed]:has-text("N2")'));
+      await pair(goal, 'button[aria-pressed]:has-text("20分")', 'button[aria-pressed]:has-text("30分")', '20 minutes, then 30 again', (p) => on1(p, 'button[aria-pressed]:has-text("30分")'));
+      await goal.context().close();
+      const words = await open(TODAY, null, { query: 'yktest&screen=Scene&level=N5&cur=n5u01d1' });
+      await pair(words, 'button[aria-pressed]:has-text("国")', 'button[aria-pressed]:has-text("名前")', 'a word, then the one before again', (p) => on1(p, 'button[aria-pressed]:has-text("名前")'));
+      await words.context().close();
+      const games = await open(TODAY, N5(16));
+      await tap(games, 'nav a:has-text("Games")');
+      await pair(games, 'button[aria-label="Week 1"]', 'a[aria-label^="漢字マッチ"]', 'a week, then its game', async (p) => (await text(p)).includes('はじめる') && !(await p.locator('button[aria-label="Week 1"]').count()));
+      await games.context().close();
+      // two different places, tapped quickly one after the other: both count; and so does the same one, a moment later
       const page = await open(TODAY, N5(4));
       const middle = async (sel) => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
       const [a, b] = [await middle('nav a:has-text("Notebook")'), await middle('nav a:has-text("Games")')];

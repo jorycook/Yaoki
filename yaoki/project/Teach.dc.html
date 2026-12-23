@@ -60,7 +60,7 @@ a{color:#2F4FD0;text-decoration:none}a:hover{color:#1B2440}
 <div style="font-size: 12px; font-weight: 800; color: #5A6382">例文　Examples</div>
 <sc-for list="{{ examples }}" as="x" hint-placeholder-count="2">
 <div style="display: flex; align-items: flex-start; gap: 10px">
-<button aria-label="{{ x.aria }}" onClick="{{ x.play }}" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid #1B2440; background: {{ x.bg }}; transition: background 150ms; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg></button>
+<button aria-label="{{ x.aria }}" aria-pressed="{{ x.on }}" onClick="{{ x.play }}" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid #1B2440; background: {{ x.bg }}; transition: background 150ms; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg></button>
 <div style="display: flex; flex-direction: column; gap: 2px">
 <div lang="ja" style="font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 16px; font-weight: 600; line-height: 1.8"><sc-for list="{{ x.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.ruby }}" hint-placeholder-val="{{ false }}"><ruby style="background: {{ g.bg }}; border-radius: 4px">{{ g.t }}<rt>{{ g.r }}</rt></ruby></sc-if><sc-if value="{{ g.plain }}" hint-placeholder-val="{{ true }}"><span style="background: {{ g.bg }}; border-radius: 4px; padding: {{ g.pad }}; white-space: {{ g.ws }}; border-bottom: {{ g.line }}">{{ g.t }}</span></sc-if></sc-for></div>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.4">{{ x.en }}</div>
@@ -141,6 +141,7 @@ examples: (pt.examples || []).map((x, n) => ({
 segs: C.rich(x.ja),
 en: x.en,
 aria: 'Play example ' + (n + 1),
+on: s.playing === n,
 bg: s.playing === n ? '#F2B43A' : '#E8ECFB',
 play: play(n, x.clip, x.ja),
 })),
