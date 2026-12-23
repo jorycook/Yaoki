@@ -618,9 +618,17 @@ async function offline(browser) {
   for (const [p, app] of [[main, APPS.main], [n1, APPS.n1]]) {
     await p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
     const now = versionOf(app.dir());
-    await p.waitForFunction(([pre, v]) => caches.keys().then((k) => k.includes(pre + v)), [app.store, now], { timeout: 60000 }).catch(() => {});
-    /* the new worker first copies over every clip that did not change: seconds here, but over half a minute on a busy machine */
-    await p.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r.active && !r.installing && !r.waiting), null, { timeout: 240000 }).catch(() => {});
+    /* the new worker first copies over every clip that did not change: about a second here, more on a busy machine. It is
+       in once it is the active one and the old build's store is gone (asked with evaluate, again and again: waitForFunction
+       takes a promise for a yes and returns at once) */
+    const over = () => p.evaluate(async ([pre, v, old]) => {
+      const keys = await caches.keys();
+      const r = await navigator.serviceWorker.getRegistration();
+      return keys.includes(pre + v) && !keys.includes(pre + old) && !!r.active && r.active.state === 'activated' && !r.installing && !r.waiting;
+    }, [app.store, now, was[app.key]]);
+    let tookOver = false;
+    for (const end = Date.now() + 120000; !tookOver && Date.now() < end;) { tookOver = await over(); if (!tookOver) await p.waitForTimeout(200); }
+    ok(tookOver, app.key + ': the new build\'s worker should take over');
     await p.waitForTimeout(800);
     const sums = listOf(app.dir(), 'SUMS');
     const changed = Object.keys(sums).filter((f) => sums[f] !== oldFiles[app.key][f]).map((f) => app.at + f.slice(2));
