@@ -1,7 +1,8 @@
 // A finger's pace for the main app's checks. The app takes two quick taps at one place for a double tap, and lets the
-// second go when another button has come there since the first (Shell.dc.html, K4). A check taps faster than anyone means
-// to: with this loaded (run-app.sh and run.sh do it), a locator's click() at the place of the click before it waits until
-// that moment has passed. page.mouse and page.touchscreen keep their own pace: the checks of double taps use them.
+// second go when another button has come there since the first, a row scrolled there too (Shell.dc.html, K4). A check
+// taps faster than anyone means to: with this loaded (run-app.sh and run.sh do it), a locator's click() at the place of
+// the click before it waits until that moment has passed. page.mouse and page.touchscreen keep their own pace: the checks
+// of double taps use them.
 const { chromium } = require('playwright');
 const MS = 380;
 const NEAR = 45;
@@ -19,6 +20,8 @@ chromium.launch = async (...args) => {
   proto.click = async function (options) {
     const on = this.page();
     const was = last.get(on);
+    /* scrolled into view first, as click() would do it, so that its place is the one the click will land on */
+    await this.first().scrollIntoViewIfNeeded({ timeout: 300 }).catch(() => {});
     const b = await this.first().boundingBox({ timeout: 300 }).catch(() => null);
     const at = (options && options.position) || (b && { x: b.width / 2, y: b.height / 2 });
     /* not on the screen yet (it will be scrolled to): its place is not known, and counts as the same */
