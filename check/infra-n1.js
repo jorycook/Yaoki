@@ -619,7 +619,8 @@ async function offline(browser) {
     await p.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
     const now = versionOf(app.dir());
     await p.waitForFunction(([pre, v]) => caches.keys().then((k) => k.includes(pre + v)), [app.store, now], { timeout: 60000 }).catch(() => {});
-    await p.waitForFunction(([pre, v]) => navigator.serviceWorker.getRegistration().then((r) => !!r.active && !r.installing && !r.waiting), [app.store, now], { timeout: 30000 }).catch(() => {});
+    /* the new worker first copies over every clip that did not change: seconds here, but over half a minute on a busy machine */
+    await p.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r.active && !r.installing && !r.waiting), null, { timeout: 240000 }).catch(() => {});
     await p.waitForTimeout(800);
     const sums = listOf(app.dir(), 'SUMS');
     const changed = Object.keys(sums).filter((f) => sums[f] !== oldFiles[app.key][f]).map((f) => app.at + f.slice(2));

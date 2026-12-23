@@ -69,6 +69,7 @@ The goal screen offers the next three exams, worked out from today's date and ne
 ## Tests, taps and another day (main app)
 
 - **A long question** in a week test (a passage, its question and four choices) scrolls above つぎへ, which always stays in view; ↓ つづき More below shows while its last choice is still under it. The next question starts at its top, in the mocks as well.
+- **Today fits the screen.** Nothing on it scrolls, so a long title is set smaller, and a finished day, which has the day's game under its stamp, no longer says what there is to do. A scene's English title should be short: four lines of it are too many.
 - **When a test counts.** A week test, an exam-style step and the kana check count as soon as they are finished, however their answers are left. A week test or an exam-style step whose time ran out with the app put aside counts only when つぎへ is tapped: left by the ✕, it is there to be taken again.
 - **Double taps.** A second quick tap at the same place counts only on a button that was already showing there, saying the same. On a new screen, on what a closing sheet uncovers, or on the つぎへ that takes the place of こたえる, it does nothing (`onTap` in `Shell.dc.html`).
 - **Taken up again on another day.** A phone can keep the app open underneath for days; when it comes back to the front on another day, the path, the days left and what is due are that day's.
@@ -159,6 +160,7 @@ NOSOUND=1 bash run-app.sh kana-sweep.js   # every kana day and week test, every 
 bash run-app.sh kana-sound.js    # every kana sound of every day: tapped, heard and started (about ten minutes)
 bash run-app.sh exam-date-test.js   # the exam dates and plans, a next exam with nothing lost, a goal screen left, and the week path in every week (about half a minute)
 bash run-app.sh week-test.js     # every question of every week test and exam-style step can be read, answered and left with a finger; a test put aside; double taps (about a minute)
+bash run-app.sh today-pages.js   # the page of every study day at every level fits above the strip a phone keeps for its bar, not begun, part-way and done (half a minute)
 bash run-app.sh extras-test.js   # the Games tab's Speaking and Reader: opened from the app, the way back, offline
 bash run-app.sh games-test.js    # the games: today's game from Today's spread, the Games tab, each game played through, the marks kept (bash run.sh: on the canvas)
 NOSOUND=1 bash run.sh full-mock.js   # a whole N2 full mock on the canvas, briefing to result (about nine minutes; MOCK=2)

@@ -39,8 +39,8 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 
 <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 4px">
 <div style="font-size: 12px; font-weight: 800; color: #2F4FD0">今日の見開き　TODAY'S SPREAD</div>
-<h1 style="margin: 0; font-size: 26px; font-weight: 800; line-height: 1.25">{{ title }}</h1>
-<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ lede }}</div>
+<h1 style="margin: 0; font-size: {{ titleSize }}; font-weight: 800; line-height: 1.25">{{ title }}</h1>
+<sc-if value="{{ open }}" hint-placeholder-val="{{ true }}"><div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ lede }}</div></sc-if>
 </div>
 
 <div style="position: relative; margin-top: 16px; padding: 14px; border-radius: 20px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; border: {{ c1.border }}; box-shadow: {{ c1.shadow }}">
@@ -48,7 +48,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="width: 46px; height: 46px; border-radius: 14px; background: #E8ECFB; color: #2F4FD0; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0" aria-hidden="true">{{ c1Icon }}</div>
 <div style="flex-grow: 1; display: flex; flex-direction: column">
 <div style="font-size: 12px; font-weight: 700; color: #5A6382">{{ grammarLine }}</div>
-<div style="font-size: 16px; font-weight: 800">{{ title }}</div>
+<div style="font-size: 16px; font-weight: 800; line-height: 1.3">{{ title }}</div>
 </div>
 <sc-if value="{{ c1.done }}" hint-placeholder-val="{{ false }}">
 <div role="img" aria-label="Lesson done" style="width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #E2452B; color: #C7361E; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: absolute; top: 12px; right: 12px; transform: rotate(-9deg)">済</div>
@@ -75,7 +75,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="width: 46px; height: 46px; border-radius: 14px; background: #FDEBE6; color: #C7361E; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0" aria-hidden="true">{{ c2Icon }}</div>
 <div style="flex-grow: 1; display: flex; flex-direction: column">
 <div style="font-size: 12px; font-weight: 700; color: #5A6382">{{ c2Line }}</div>
-<div style="font-size: 16px; font-weight: 800">{{ sceneTitle }}</div>
+<div style="font-size: 16px; font-weight: 800; line-height: 1.3">{{ sceneTitle }}</div>
 </div>
 <sc-if value="{{ c2.done }}" hint-placeholder-val="{{ false }}">
 <div role="img" aria-label="Lesson done" style="width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #E2452B; color: #C7361E; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: absolute; top: 12px; right: 12px; transform: rotate(7deg)">済</div>
@@ -93,7 +93,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="width: 46px; height: 46px; border-radius: 14px; background: #FFF4D6; color: #1B2440; font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0" aria-hidden="true">{{ skillIcon }}</div>
 <div style="flex-grow: 1; display: flex; flex-direction: column">
 <div style="font-size: 12px; font-weight: 700; color: #5A6382">{{ skillKind }}</div>
-<div style="font-size: 16px; font-weight: 800">{{ skillTitle }}</div>
+<div style="font-size: 16px; font-weight: 800; line-height: 1.3">{{ skillTitle }}</div>
 </div>
 <sc-if value="{{ c3.done }}" hint-placeholder-val="{{ false }}">
 <div role="img" aria-label="Lesson done" style="width: 34px; height: 34px; box-sizing: border-box; border-radius: 50%; border: 2.5px solid #E2452B; color: #C7361E; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; position: absolute; top: 12px; right: 12px; transform: rotate(-5deg)">済</div>
@@ -111,7 +111,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #FDEBE6">
 <div style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; border: 2.5px dashed #C7361E; color: #C7361E; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0" aria-hidden="true">済</div>
 <div style="display: flex; flex-direction: column; gap: 2px">
-<div style="font-size: 13px; font-weight: 700; line-height: 1.45">Finish all three lessons to stamp day {{ dayN }} on your card.</div>
+<div style="font-size: 13px; font-weight: 700; line-height: 1.45">Finish all three to stamp day {{ dayN }}.</div>
 <div style="font-size: 12px; font-weight: 500; color: #5A6382">Then today's game: <span lang="ja" style="font-weight: 800; color: #1B2440">{{ gameJa }}</span> · {{ gameEn }}</div>
 </div>
 </div>
@@ -201,6 +201,8 @@ const all = ['done', 'done', 'done'];
 const none = ['todo', 'todo', 'todo'];
 const gStates = g >= 3 ? all : g === 2 ? ['done', 'done', 'now'] : g === 1 ? ['done', 'now', 'todo'] : ['now', 'todo', 'todo'];
 const allDone = next === 0;
+/* everything fits the screen: a long title is set smaller, and a finished day no longer says what there is to do */
+const titleSize = Array.from(day.title || '').length > 13 ? '22px' : '26px';
 const listening = day.skill && day.skill.kind === 'listening';
 const scene = day.scene || { words: [] };
 /* a day of the kana course: its three lessons are the new kana (Kana), writing them (KanaWrite) and reading words (KanaWords) */
@@ -221,6 +223,7 @@ return {
 dayLabel: '第' + at.unit + '週 · ' + at.day + '日目',
 dayN: at.day,
 title: day.title,
+titleSize,
 lede: at.day === 6 ? 'Sort out the kana that look alike, write words you hear, then read words made of the kana so far.'
   : sentences ? 'See how は, を and へ are read in a sentence, write words you hear, then read sentences.'
   : wk ? 'Meet the new kana and hear them, write each one three times, then read words made of them.'
@@ -258,6 +261,7 @@ return {
 dayLabel: '第' + at.unit + '週 · ' + at.day + '日目',
 dayN: at.day,
 title: day.title,
+titleSize,
 lede: 'Learn the page, drill it with hints, then answer exam-style with the clock on.',
 c1Icon: '文',
 c1Aria: 'Grammar: open the teach page',
