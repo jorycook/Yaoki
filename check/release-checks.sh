@@ -11,6 +11,7 @@ run "app: level switch"      timeout 400 bash run-app.sh level-test.js
 run "app: exam dates"        timeout 300 bash run-app.sh exam-date-test.js
 run "app: week tests"        timeout 300 bash run-app.sh week-test.js
 run "app: every Today page"  timeout 300 bash run-app.sh today-pages.js
+run "app: every page, N5 to N2" timeout 1200 bash run-app.sh quick-sweep.js
 run "app: N5 mini mock"      timeout 400 bash run-app.sh n5-mock.js
 run "app: N4 mini mock"      timeout 400 bash run-app.sh n4-mock.js
 run "app: N3 mini mock"      timeout 400 bash run-app.sh n3-mock.js
