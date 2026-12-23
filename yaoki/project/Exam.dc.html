@@ -25,7 +25,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding: 50px 16px 34px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 
 <div style="display: flex; align-items: center; gap: 10px; height: 44px">
-<a href="Today.dc.html" onClick="{{ toToday }}" aria-label="Leave the exam-style step" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+<a href="Today.dc.html" onClick="{{ toToday }}" aria-label="{{ leaveLabel }}" style="width: 44px; height: 44px; margin-left: -10px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
 <div role="img" aria-label="{{ dotsLabel }}" style="flex-grow: 1; display: grid; gap: {{ dotGap }}; grid-template-columns: {{ dotCols }}">
 <sc-for list="{{ dots }}" as="d" hint-placeholder-count="3">
 <div style="height: 10px; border-radius: 5px; background: {{ d.bg }}"></div>
@@ -40,16 +40,18 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 
 <sc-if value="{{ asking }}" hint-placeholder-val="{{ true }}">
+<div data-yk-ask="1" onScroll="{{ look }}" style="flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -16px; padding: 0 16px">
 <div style="margin-top: 16px; font-size: 12px; font-weight: 800; color: #5A6382">{{ q.kind }}</div>
-<sc-if value="{{ q.hasPassage }}" hint-placeholder-val="{{ false }}"><div lang="ja" style="margin-top: 8px; max-height: 260px; overflow-y: auto; flex-shrink: 0; padding: 12px 14px; border-radius: 16px; background: #FFFFFF; border: 2px solid #DDE1EC; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.85; white-space: pre-line">{{ q.passageText }}</div></sc-if>
+<sc-if value="{{ q.hasPassage }}" hint-placeholder-val="{{ false }}"><div data-yk-passage="1" lang="ja" style="margin-top: 8px; max-height: 280px; overflow-y: auto; overscroll-behavior: auto; flex-shrink: 0; padding: 12px 14px; border-radius: 16px; background: #FFFFFF; border: 2px solid #DDE1EC; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-size: 15px; font-weight: 600; line-height: 1.85; white-space: pre-line">{{ q.passageText }}</div></sc-if>
 <div lang="ja" style="margin-top: 8px; padding: 14px 16px; border-radius: 18px; background: #FFFFFF; border: 2px solid #1B2440; font-family: 'Klee One', 'Hiragino Mincho ProN', serif; font-weight: 600; line-height: 1.9; font-size: {{ q.size }}; text-align: {{ q.align }}"><sc-for list="{{ q.segs }}" as="g" hint-placeholder-count="3"><sc-if value="{{ g.text }}" hint-placeholder-val="{{ true }}"><span style="white-space: {{ g.ws }}; border-radius: 4px; background: {{ g.bg }}; padding: {{ g.pad }}">{{ g.t }}</span></sc-if><sc-if value="{{ g.blank }}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom"></span></sc-if><sc-if value="{{ g.star }}" hint-placeholder-val="{{ false }}"><span style="display: inline-block; width: 40px; height: 22px; margin: 0 3px; border-bottom: 2px solid #1B2440; vertical-align: text-bottom; text-align: center; line-height: 22px; font-size: 15px">★</span></sc-if></sc-for></div>
 <div lang="ja" style="margin-top: 14px; display: flex; flex-direction: column; gap: 10px">
 <sc-for list="{{ opts }}" as="o" hint-placeholder-count="4">
-<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="height: 50px; padding: 0 14px; border-radius: 14px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="font-size: 12px; font-weight: 800; color: {{ o.numColor }}">{{ o.n }}</span><span>{{ o.label }}</span></button>
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="min-height: 50px; padding: 4px 14px; border-radius: 14px; display: flex; align-items: center; gap: 10px; font-size: 16px; text-align: left; border: {{ o.border }}; background: {{ o.bg }}; box-shadow: {{ o.shadow }}; font-weight: {{ o.weight }}; transform: {{ o.press }}"><span style="font-size: 12px; font-weight: 800; color: {{ o.numColor }}">{{ o.n }}</span><span>{{ o.label }}</span></button>
 </sc-for>
 </div>
-<div style="flex-grow: 1"></div>
-<button disabled="{{ noPick }}" onClick="{{ next }}" style="height: 54px; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}">{{ nextLabel }}</button>
+<div aria-hidden="true" style="position: sticky; bottom: 0; height: 32px; box-sizing: border-box; padding-bottom: 6px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; background: linear-gradient(rgba(244, 245, 249, 0), #F4F5F9 45%); font-size: 12px; font-weight: 800; line-height: 1; color: #2F4FD0">{{ moreLine }}</div>
+</div>
+<button disabled="{{ noPick }}" onClick="{{ next }}" style="flex-shrink: 0; height: 54px; border-radius: 16px; font-weight: 800; font-size: 17px; border: {{ ck.border }}; background: {{ ck.bg }}; color: {{ ck.color }}; box-shadow: {{ ck.shadow }}">{{ nextLabel }}</button>
 </sc-if>
 
 <sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
@@ -74,6 +76,7 @@ rt{font-size:9px;font-weight:400;color:#5A6382}
 </div>
 </sc-for>
 </div>
+<sc-if value="{{ waits }}" hint-placeholder-val="{{ false }}"><div style="margin-top: 10px; font-size: 12px; font-weight: 700; line-height: 1.45">{{ waitsLine }}</div></sc-if>
 <sc-if value="{{ anyWrong }}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg>
@@ -92,6 +95,7 @@ const SETS = {
 day: { seconds: 150, title: '本番　EXAM-STYLE', note: 'No hints, no furigana. Answers come at the end.', leave: 'Leave the exam-style step' },
 test: { seconds: 1200, title: '週テスト　WEEK TEST', note: 'Exam format, one clock for the whole test. Answers come at the end.', leave: 'Leave the week test' },
 };
+const WAKE_MS = 700;
 /* a star question is asked as on the paper: the four tiles numbered, and the number for the star is the answer */
 function asAsked(it) {
 if (it.kind !== 'star') return it;
@@ -112,7 +116,9 @@ const app = (props && props.app) || { sid: 'u03d4', day: C.day('u03d4'), set: 'd
 const raw = app.set === 'test' ? (app.unit && app.unit.test) || [] : (app.day && app.day.grammar && app.day.grammar.exam) || [];
 return raw.map(asAsked);
 }
+componentDidUpdate() { this.look(); }
 componentDidMount() {
+this.look();
 if (!this.props.go) return;
 /* the clock follows real time, so it keeps running when the app is put aside */
 this.ends = Date.now() + this.state.t * 1000;
@@ -122,16 +128,44 @@ if (this.state.done) return;
 const now = Date.now();
 /* the phone's clock was set back: the deadline goes back with it */
 if (now < this.last - 1000) this.ends -= this.last - now;
+/* the app was put aside since the last look at the clock (a phone call, the screen locked) */
+const away = document.hidden || now - this.last > 5000;
 this.last = now;
 const t = Math.max(0, Math.ceil((this.ends - now) / 1000));
-if (t <= 0) this.finish(0);
+if (t <= 0) { this.cameUp = performance.now(); this.finish(0, away); }
 else if (t !== this.state.t) this.setState({ t });
 }, 200);
 }
 componentWillUnmount() {
 clearInterval(this.timer);
 }
-finish(t) {
+/* a long question (a passage, its question and four choices) scrolls above the button, which always stays in view. While
+   any of its last choice is still below, but for its edge, the foot of the box says so */
+look() {
+const ask = document.querySelector('[data-yk-ask]');
+const more = !!ask && ask.scrollHeight - ask.clientHeight - ask.scrollTop > 12;
+if (more !== !!this.state.more) this.setState({ more });
+}
+/* the next question is shown from its top; the passage, which scrolls in its own box too, keeps its place for a second
+   question on it. The box is ten lines and a half high: the half line says that a longer passage goes on. At its end a finger on it scrolls the question on (overscroll-behavior; app.css keeps the other lists'
+   scrolling to themselves) */
+toTop(fresh) {
+const ask = document.querySelector('[data-yk-ask]');
+const text = document.querySelector('[data-yk-passage]');
+if (ask) ask.scrollTop = 0;
+if (text && fresh) text.scrollTop = 0;
+}
+/* done: it counts from here on, however the answers are left (by つぎへ, by the ✕, or with the app closed on them). Only
+   when the time ran out with the app put aside does it wait for つぎへ: the ✕ then leaves it open, to be taken again */
+finish(t, away) {
+clearInterval(this.timer);
+this.setState({ done: true, t });
+if (!away) this.count(t);
+}
+/* the result, and the mistakes for the notebook */
+count(t) {
+if (this.counted) return;
+this.counted = true;
 const C = window.ykCourse;
 const list = this.list(this.props);
 const answers = this.state.answers;
@@ -140,8 +174,11 @@ list.forEach((q, n) => {
 if (answers[n] !== q.answer) this.props.miss({ src: q.id, wrong: answers[n] ? C.plain(q.options[answers[n] - 1]) : '無解答' });
 });
 }
-clearInterval(this.timer);
-this.setState({ done: true, t });
+if (this.props.save) {
+const app = this.props.app || {};
+if (app.set === 'test') this.props.save({ result: { id: app.sid, score: list.filter((q, n) => answers[n] === q.answer).length, of: list.length, used: this.set(this.props).seconds - t, areas: this.areas(list, answers), at: Date.now() } });
+else this.props.save({ prog: { g: 3 } });
+}
 }
 renderVals() {
 const C = window.ykCourse;
@@ -194,15 +231,24 @@ why: item.explain || (item.why ? item.why[item.answer - 1] : ''),
 };
 });
 const wrongCount = rows.filter((r) => r.bad).length;
+/* leaving the answers: a day or a week this finished is stamped in when the path comes back, however long they were read */
+const leave = (to) => (e) => {
+if (s.done && this.props.save && app.stamped && app.stamped.id === app.sid) this.props.save({ stamped: { id: app.sid, at: C.now() } });
+nav(to)(e);
+};
+const waits = s.done && !!this.props.go && !this.counted;
 const low = !s.done && s.t <= 30;
 const many = list.length > 6;
 return {
 q: { ...q, kind: q.type + '　' + (q.label || ''), segs, hasPassage: !!q.passage, passageText: C.plain(q.passage || ''), size: big ? (short <= 2 ? '64px' : '36px') : /ぶん/.test(q.type || '') ? '24px' : '18px', align: big || /ぶん/.test(q.type || '') ? 'center' : 'left' },
 opts,
 asking: !s.done,
+look: () => this.look(),
+moreLine: s.more ? '↓ つづき　More below' : '',
 done: s.done,
 bandTitle: set.title,
 bandNote: set.note,
+leaveLabel: set.leave,
 dots: list.map((_, n) => ({ bg: s.done || n < s.i ? '#2F4FD0' : n === s.i ? '#1B2440' : '#DDE1EC' })),
 dotCols: 'repeat(' + Math.max(1, list.length) + ', minmax(0, 1fr))',
 dotGap: many ? '2px' : '6px',
@@ -219,24 +265,22 @@ ck: picked
 : { border: '2px solid #C9D0E3', bg: '#DDE1EC', color: '#5A6382', shadow: 'none' },
 next: () => {
 if (!picked) return;
-if (last) this.finish(s.t);
-else this.setState({ i: s.i + 1 });
+if (!last) { this.setState({ i: s.i + 1 }); this.toTop(list[s.i + 1].passage !== q.passage); return; }
+this.finish(s.t);
 },
 score: rows.length - wrongCount,
 total: '/ ' + rows.length,
 used: fmt(set.seconds - s.t),
 totalLabel: fmt(set.seconds),
 rows,
-anyWrong: wrongCount > 0,
+/* the time ran out while the app was put aside: nothing is kept until the learner says so */
+waits,
+waitsLine: 'The time ran out while the app was put aside. Tap Next to count this result, or the ✕ to take ' + (app.set === 'test' ? 'the test' : 'this step') + ' again later.',
+anyWrong: wrongCount > 0 && !waits,
 savedLine: wrongCount === 1 ? '1 mistake saved to your notebook. It comes back tomorrow.' : wrongCount + ' mistakes saved to your notebook. They come back tomorrow.',
-toToday: nav(app.set === 'test' ? 'Main' : 'Today'),
-toDone: (e) => {
-if (this.props.save) {
-if (app.set === 'test') this.props.save({ result: { id: app.sid, score: rows.length - wrongCount, of: rows.length, used: set.seconds - s.t, areas: this.areas(list, s.answers), at: Date.now() } });
-else this.props.save({ prog: { g: 3 } });
-}
-nav(app.set === 'test' ? 'WeekTest' : 'Today')(e);
-},
+toToday: leave(app.set === 'test' ? 'Main' : 'Today'),
+/* answers that came up by themselves, the time being up, take no tap for a moment: one on its way was meant for the question */
+toDone: (e) => { if (this.cameUp && performance.now() - this.cameUp < WAKE_MS) { e.preventDefault(); return; } if (s.done && this.props.go) this.count(s.t); leave(app.set === 'test' ? 'WeekTest' : 'Today')(e); },
 };
 }
 /* right answers per exam area, for the week test's result */

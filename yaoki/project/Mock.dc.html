@@ -203,8 +203,8 @@ again: (e) => { save({ run: f.n, full: { ...full, [f.n]: { ...r, again: true } }
 return {
 level: lv,
 hasExam: left != null,
-daysLeft: 'あと' + (left == null ? 0 : Math.max(0, left)) + '日',
-lede: n2 ? 'Two full papers at real length: one halfway through the course, one when it is done, about a week before the exam.' : 'The mini mock shows the ' + lv + ' paper in miniature. Full ' + lv + ' papers come later.',
+daysLeft: left == null ? '' : left > 0 ? 'あと' + left + '日' : left === 0 ? '今日が試験' : '試験後',
+lede: n2 ? 'Two full papers at real length: one halfway through the course, one when it is done.' : 'The mini mock shows the ' + lv + ' paper in miniature. Full ' + lv + ' papers come later.',
 fullMocks: n2 && fullCards.length > 0,
 fullCards,
 readyOff: !n2,

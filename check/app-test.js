@@ -8,6 +8,7 @@ const { execFileSync } = require('child_process');
 const { chromium, devices } = require('playwright');
 // the level the app was built for (YK_LEVEL=N1 for the N1 app): its name, its menu chip and a few words of its lessons
 const LV = require('./level.js');
+const { firstFor, today } = require('./exam-dates.js');
 
 const BASE = 'http://localhost:' + (process.env.PORT || '8765') + '/';
 const out = path.join(__dirname, 'out');
@@ -104,7 +105,7 @@ const placed = (page) => page.evaluate(() => {
     ok((await text(page)).includes('Saved to your mistake notebook'), 'the drill should record the mistake');
     const s1 = await saved(page);
     // the main app also keeps its plan and the day's progress (the first drill done); the N1 app keeps its plan of days
-    const kept = LV.LEVEL === 'N1' ? !!(s1 && s1.plan && Array.isArray(s1.plan.days)) : !!(s1 && s1.plan && s1.plan.exam === '2026-12-06' && s1.done[LV.drillSrc.split('.')[0]] && s1.done[LV.drillSrc.split('.')[0]].g === 1);
+    const kept = LV.LEVEL === 'N1' ? !!(s1 && s1.plan && Array.isArray(s1.plan.days)) : !!(s1 && s1.plan && s1.plan.exam === firstFor(today(), 84) && s1.done[LV.drillSrc.split('.')[0]] && s1.done[LV.drillSrc.split('.')[0]].g === 1);
     ok(s1 && s1.started === true && kept && s1.mistakes.length === 1 && s1.mistakes[0].src === LV.drillSrc, 'saved state should hold the goal and one mistake, got ' + JSON.stringify(s1).slice(0, 200));
     await page.reload();
     await ready(page);
@@ -443,9 +444,22 @@ const placed = (page) => page.evaluate(() => {
     // another app kept in a different folder of the same site must not lose its store when this one updates
     await page.evaluate(() => caches.open('yaoki:/n1/:abc').then((c) => c.put('/n1/x', new Response('x'))));
     rebuild({ YK_APP_VERSION: '0.1-test-update-3', YK_BUILD_DATE: 'update test' });
-    await page.reload();
+    if (LV.LEVEL === 'N1') await page.reload();
+    else {
+      // the main app: found while its menu is open on the week path, the new build waits, so the next tap does what it
+      // says (Change the plan opens the goal screen); the return to the week path switches to it, with the plan as it was
+      const planWas = JSON.stringify((await saved(page)).plan);
+      await click(page, 'button[aria-label^="Level "]', 400);
+      await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+      await page.waitForTimeout(2500);
+      await click(page, 'button:has-text("Change the plan")', 1500);
+      ok((await text(page)).includes('プランを変える') && (await page.evaluate(() => window.__ykBuild)) === v3, 'with a new build waiting, Change the plan should open at the first tap, got "' + (await text(page)).slice(0, 80) + '" in ' + (await page.evaluate(() => window.__ykBuild)));
+      await click(page, 'button[aria-label^="Back to the week path"]', 300);
+      ok(JSON.stringify((await saved(page)).plan) === planWas, 'left without a change, the plan should be as it was');
+    }
     await page.waitForFunction((old) => window.__ykBuild && window.__ykBuild !== old, v3, { timeout: 15000 }).catch(() => {});
     await ready(page);
+    ok(/0\.1-test-update-3/.test(await page.evaluate(() => window.__ykBuild)), 'the app should have switched to the third new build, got ' + (await page.evaluate(() => window.__ykBuild)));
     const caches3 = await page.evaluate(() => caches.keys());
     ok(caches3.includes('yaoki:/n1/:abc') && caches3.filter((k) => k.startsWith('yaoki:/:')).length === 1, 'an update should replace only its own store, got ' + JSON.stringify(caches3));
     ok(logs.filter((l) => !/Failed to load resource/.test(l)).length === 0, 'console problems during updates: ' + JSON.stringify(logs.slice(0, 5)));

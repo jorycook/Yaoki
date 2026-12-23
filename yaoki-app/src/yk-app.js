@@ -290,34 +290,50 @@
       s.screen = query.get('screen') || 'Goal';
       from = { started: s.screen !== 'Goal', plan: json('plan', null), done: json('done', {}), tests: json('tests', {}), mistakes: json('m', []), mock: json('mock', null), full: json('full', {}), run: query.get('run'), level: query.get('level'), plans: json('plans', {}), cur: query.get('cur'), tp: +(query.get('tp') || 0), set: query.get('set') || 'day', wrote: query.get('wrote') || '', wroteWords: json('words', []), play: json('play', {}), game: json('game', null), fx: query.get('fx') !== '0' };
       if (query.get('seed')) window.__ykSeed = +query.get('seed');
-      if (from.started && !from.plan) from.plan = { start: C.today(C.now()), exam: '2026-12-06', pace: 'fit' };
       if (query.get('now')) window.__ykNow = +query.get('now');
+      if (from.started && !from.plan) from.plan = { start: C.today(C.now()), exam: C.examDates()[0].date, pace: 'fit' };
     } else {
       from = load();
       if (from && from.started) s.screen = 'Main';
     }
     if (from) clean(from, s);
+    /* a level with no plan yet (its goal screen was left without setting one) opens on its goal screen again: the app
+       never makes a plan of its own */
+    if (s.started && !s.plan) s.screen = 'Goal';
     if (!window.YK.has(s.screen)) s.screen = s.started ? 'Main' : 'Goal';
     return s;
   }
   /* a backup's state, read through the same checks as a save; it opens on the week path, or the goal screen */
   function fromBackup(x) {
     var s = clean(x, C.fresh());
-    s.screen = s.started ? 'Main' : 'Goal';
+    s.screen = s.started && s.plan ? 'Main' : 'Goal';
     return s;
   }
   /* what was saved on this device, or read from a backup, put into the state s part by part, each part checked */
   function clean(from, s) {
     s.started = !!from.started;
-    /* a plan has its start, and its exam date unless it has none (the kana level has no exam: one session a day) */
-    var planOk = function (p) { p = obj(p); return p && dateOk(p.start) && (dateOk(p.exam) || p.exam == null) ? { start: p.start, exam: p.exam || null, pace: p.pace === 'steady' || !p.exam ? 'steady' : 'fit', minutes: p.minutes || 30 } : null; };
-    s.plan = planOk(from.plan);
+    /* a plan has its start, and its exam date unless it has none. The kana level never has one (one session a day): up to
+       0.14 the app could give it one, by making a plan itself when its goal screen was left */
+    var isSession = function (id) { return typeof id === 'string' && /^(n\d|kana)?u\d\d(d\d|t)$/.test(id); };
+    var planOk = function (p, lv) {
+      p = obj(p);
+      if (!p || !dateOk(p.start) || !(dateOk(p.exam) || p.exam == null)) return null;
+      var exam = lv === 'KANA' ? null : p.exam || null;
+      var plan = { start: p.start, exam: exam, pace: p.pace === 'steady' || !exam ? 'steady' : 'fit', minutes: p.minutes || 30 };
+      /* a plan changed part-way: the session it takes over from, those done ahead of it, and the full mocks that were open
+         (course.js, C.plan) */
+      if (isSession(p.from)) plan.from = p.from;
+      if (Array.isArray(p.ahead) && p.ahead.some(isSession)) plan.ahead = p.ahead.filter(isSession);
+      if (Array.isArray(p.opened)) { var opened = [1, 2].filter(function (n) { return p.opened.indexOf(n) >= 0; }); if (opened.length) plan.opened = opened; }
+      return plan;
+    };
     /* the level the learner is on (saves from before there were several levels are N2), and the plans of the others */
     var levels = {};
     C.levels().forEach(function (x) { levels[x.level] = x.ready; });
     s.level = typeof from.level === 'string' && levels[from.level] ? from.level : s.started ? 'N2' : null;
+    s.plan = planOk(from.plan, s.level);
     s.plans = {};
-    Object.keys(obj(from.plans) || {}).forEach(function (k) { if (levels[k] && planOk(from.plans[k])) s.plans[k] = planOk(from.plans[k]); });
+    Object.keys(obj(from.plans) || {}).forEach(function (k) { var p = levels[k] && planOk(from.plans[k], k); if (p) s.plans[k] = p; });
     C.setLevel(s.level || 'N2');
     s.done = obj(from.done) || {};
     s.tests = obj(from.tests) || {};
@@ -345,8 +361,7 @@
     s.fx = from.fx !== false;
     var g = obj(from.game);
     if (g && /^(match|catch|build|parts)$/.test(g.kind) && levels[g.level] && +g.unit > 0) s.game = { kind: g.kind, level: g.level, unit: +g.unit, day: +g.day || 0, from: g.from === 'Today' ? 'Today' : 'Extras', seed: +g.seed || 0 };
-    /* version 0.1 kept one sample day as g, k, r and had no plan */
-    if (s.started && !s.plan) s.plan = { start: C.today(C.now()), exam: '2026-12-06', pace: 'fit', minutes: 30 };
+    /* version 0.1 kept one sample day as g, k, r and had no plan: it opens on the goal screen */
     if (from.g != null && !obj(from.done)) s.done = { u03d4: { g: +from.g || 0, k: +from.k || 0, r: +from.r || 0 } };
     return s;
   }
@@ -623,12 +638,12 @@
   document.addEventListener('keydown', function () { touched = true; }, true);
   /* an iPhone shows a button's pressed look (:active, app.css data-press) only where something listens for touchstart */
   document.addEventListener('touchstart', function () {}, { passive: true });
-  /* Switch to a newer stored copy at a quiet moment only: on the week path or the goal screen, never in a
-     lesson or a mock. Just after opening it may happen before anything was tapped; later it waits for the
-     next return to the week path, and not at all if progress could not be saved across the restart. */
+  /* Switch to a newer stored copy at a quiet moment only: just after opening, on the week path or the goal screen,
+     before anything was tapped; later at the next return to the week path (never on arriving at the goal screen, where
+     it would swallow the tap that opened it), and not at all if progress could not be saved across the restart. */
   function restartIfUpdated(justOpened) {
     if (!updateReady || restarting) return;
-    if (screenNow !== 'Main' && screenNow !== 'Goal' && screenNow !== '') return;
+    if (screenNow !== 'Main' && screenNow !== '' && !(justOpened && screenNow === 'Goal')) return;
     if (justOpened ? touched : !canSave) return;
     restarting = true;
     location.reload();

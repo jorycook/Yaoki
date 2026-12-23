@@ -181,8 +181,11 @@ const C = window.ykCourse;
 const s = this.state;
 const day = this.day();
 const K = day.kana || { cards: [], drill: [], check: [] };
+const app = this.props.app || {};
 const nav = (to) => (e) => { const go = this.props.go; if (go) { e.preventDefault(); go(to); } };
 const save = (patch) => { if (this.props.save) this.props.save(patch); };
+/* leaving the check's answers: a day this finished is stamped in when the path comes back, however long they were read */
+const leave = (e) => { if (s.done && app.stamped && app.stamped.id === app.sid) save({ stamped: { id: app.sid, at: C.now() } }); nav('Today')(e); };
 const at = STEPS.indexOf(s.step);
 const goStep = (n, then) => {
 this.hush();
@@ -206,7 +209,7 @@ atQuiz: (s.step === 'quiz' || s.step === 'check') && !s.done,
 atResult: s.step === 'check' && s.done,
 title: day.title,
 intro: K.intro || '',
-toToday: nav('Today'),
+toToday: leave,
 };
 
 /* ---------- learn: the cards ---------- */
@@ -369,6 +372,8 @@ return;
 if (!check) { save({ prog: { g: 2 } }); goStep(2, () => this.sayItem(0, 'check')); return; }
 this.hush();
 this.setState({ done: true });
+/* it counts from here on, however the answers are left: by つぎへ, by the ✕, or with the app closed on them */
+save({ prog: { g: 3 } });
 };
 
 /* ---------- the check's result ---------- */
@@ -393,7 +398,7 @@ rows,
 anyWrong: wrongN > 0,
 saved: wrongN === 1 ? '1 mistake went into your notebook. It comes back tomorrow.' : wrongN + ' mistakes went into your notebook. They come back tomorrow.',
 };
-out.toDone = (e) => { save({ prog: { g: 3 } }); nav('Today')(e); };
+out.toDone = leave;
 return out;
 }
 /* open a card: it counts as seen, and its first sound is heard (inside the tap that opened it) */

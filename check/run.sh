@@ -8,7 +8,9 @@ export PORT="${PORT:-8765}"
 python3 -m http.server "$PORT" --directory site >/dev/null 2>&1 &
 SERVER=$!
 sleep 0.8
-NODE_PATH=/opt/npm-tools/node_modules node "$@"
+# the main app's checks tap at a finger's pace (finger.js)
+[ "$YK_LEVEL" = "N1" ] || PACE="-r $HERE/finger.js"
+NODE_PATH=/opt/npm-tools/node_modules node $PACE "$@"
 STATUS=$?
 kill $SERVER 2>/dev/null
 exit $STATUS

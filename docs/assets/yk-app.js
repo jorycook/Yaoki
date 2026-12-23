@@ -22,6 +22,12 @@
   /* saved data is kept per copy of the app: two copies under one web address must not share or delete each other's */
   var HOME = location.pathname.replace(/[^/]*$/, '');
   var KEY = 'yaoki.v1:' + HOME;
+  /* this copy's offline store is named after its folder too (sw.js): 'yaoki:<folder>:<version>' */
+  var STORE = 'yaoki:' + HOME + ':';
+  /* is this offline worker this copy's own (sw.js in this folder), not the main app's in the folder above? */
+  function own(w) {
+    try { return !!w && w.scriptURL.split('?')[0] === new URL('sw.js', location.href).href; } catch (e) { return false; }
+  }
 
   /* the first screen appears once its typeface is in (so the text does not jump), or after a moment at the latest */
   var shown = false;
@@ -53,7 +59,6 @@
   }
   var C = window.ykCourse;
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : null; }
-  function dateOk(d) { return typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d); }
   /* a mistake from version 0.1, saved under the name of the screen it came from */
   var OLD = { drill: 'u03d4.d1', star: 'u03d4.d2', exam1: 'u03d4.e1', exam2: 'u03d4.e2', exam3: 'u03d4.e3', scene: 'u03d4.k1', reading: 'u03d4.r1' };
   function start() {
@@ -64,65 +69,119 @@
       s.screen = query.get('screen') || 'Goal';
       from = { started: s.screen !== 'Goal', plan: json('plan', null), done: json('done', {}), tests: json('tests', {}), mistakes: json('m', []), mock: json('mock', null), full: json('full', {}), run: query.get('run'), level: query.get('level'), plans: json('plans', {}), cur: query.get('cur'), tp: +(query.get('tp') || 0), set: query.get('set') || 'day', wrote: query.get('wrote') || '', wroteWords: json('words', []), play: json('play', {}), game: json('game', null), fx: query.get('fx') !== '0' };
       if (query.get('seed')) window.__ykSeed = +query.get('seed');
-      if (from.started && !from.plan) from.plan = { start: C.today(C.now()), exam: '2026-12-06', pace: 'fit' };
       if (query.get('now')) window.__ykNow = +query.get('now');
+      if (from.started && !from.plan) from.plan = { start: C.today(C.now()), exam: C.examDates()[0].date, pace: 'fit' };
     } else {
       from = load();
       if (from && from.started) s.screen = 'Main';
     }
-    if (from) {
-      s.started = !!from.started;
-      /* a plan has its start, and its exam date unless it has none (the kana level has no exam: one session a day) */
-      var planOk = function (p) { p = obj(p); return p && dateOk(p.start) && (dateOk(p.exam) || p.exam == null) ? { start: p.start, exam: p.exam || null, pace: p.pace === 'steady' || !p.exam ? 'steady' : 'fit', minutes: p.minutes || 30 } : null; };
-      s.plan = planOk(from.plan);
-      /* the level the learner is on (saves from before there were several levels are N2), and the plans of the others */
-      var levels = {};
-      C.levels().forEach(function (x) { levels[x.level] = x.ready; });
-      s.level = typeof from.level === 'string' && levels[from.level] ? from.level : s.started ? 'N2' : null;
-      s.plans = {};
-      Object.keys(obj(from.plans) || {}).forEach(function (k) { if (levels[k] && planOk(from.plans[k])) s.plans[k] = planOk(from.plans[k]); });
-      C.setLevel(s.level || 'N2');
-      s.done = obj(from.done) || {};
-      s.tests = obj(from.tests) || {};
-      s.mistakes = (Array.isArray(from.mistakes) ? from.mistakes : []).map(function (m) {
-        if (!m || typeof m.src !== 'string') return null;
-        var src = OLD[m.src] || m.src;
-        if (!C.item(src)) return null;
-        return { src: src, wrong: String(m.wrong || ''), at: +m.at || C.now(), step: +m.step || 0, due: dateOk(m.due) ? m.due : C.today(C.now()), cleared: !!m.cleared, last: m.last || '' };
-      }).filter(Boolean);
-      s.mock = obj(from.mock) && from.mock.done ? from.mock : null;
-      s.mocks = {};
-      Object.keys(obj(from.mocks) || {}).forEach(function (k) { var m = from.mocks[k]; if (levels[k] && obj(m) && m.done) s.mocks[k] = m; });
-      /* the full mocks' results (N2), by number, and the mock the run screen was last on */
-      s.full = {};
-      Object.keys(obj(from.full) || {}).forEach(function (k) { var r = from.full[k]; if (/^[12]$/.test(k) && obj(r) && r.done && obj(r.a)) s.full[k] = { a: r.a, used: Array.isArray(r.used) ? r.used : [null], timeUp: Array.isArray(r.timeUp) ? r.timeUp : [], done: true, at: dateOk(r.at) ? r.at : '' }; });
-      s.run = from.run === 1 || from.run === '1' ? 1 : from.run === 2 || from.run === '2' ? 2 : 'mini';
-      if (typeof from.cur === 'string' && C.session(from.cur)) s.cur = from.cur;
-      s.tp = from.tp === 1 ? 1 : 0;
-      s.set = from.set === 'test' ? 'test' : 'day';
-      s.wrote = wroteOk(from.wrote);
-      s.wroteWords = wordsOk(from.wroteWords);
-      /* the games: the record of rounds played (each week's marks, each day's game), whether they make sounds, and in
-         test mode the round to open */
-      s.play = playOk(from.play);
-      s.fx = from.fx !== false;
-      var g = obj(from.game);
-      if (g && /^(match|catch|build|parts)$/.test(g.kind) && levels[g.level] && +g.unit > 0) s.game = { kind: g.kind, level: g.level, unit: +g.unit, day: +g.day || 0, from: g.from === 'Today' ? 'Today' : 'Extras', seed: +g.seed || 0 };
-      /* version 0.1 kept one sample day as g, k, r and had no plan */
-      if (s.started && !s.plan) s.plan = { start: C.today(C.now()), exam: '2026-12-06', pace: 'fit', minutes: 30 };
-      if (from.g != null && !obj(from.done)) s.done = { u03d4: { g: +from.g || 0, k: +from.k || 0, r: +from.r || 0 } };
-    }
+    if (from) clean(from, s);
+    /* a level with no plan yet (its goal screen was left without setting one) opens on its goal screen again: the app
+       never makes a plan of its own */
+    if (s.started && !s.plan) s.screen = 'Goal';
     if (!window.YK.has(s.screen)) s.screen = s.started ? 'Main' : 'Goal';
     return s;
   }
+  /* a backup's state, read through the same checks as a save; it opens on the week path, or the goal screen */
+  function fromBackup(x) {
+    var s = clean(x, C.fresh());
+    s.screen = s.started && s.plan ? 'Main' : 'Goal';
+    return s;
+  }
+  /* what was saved on this device, or read from a backup, put into the state s part by part, each part checked */
+  function clean(from, s) {
+    s.started = !!from.started;
+    /* a plan has its start, and its exam date unless it has none. The kana level never has one (one session a day): up to
+       0.14 the app could give it one, by making a plan itself when its goal screen was left */
+    var isSession = function (id) { return typeof id === 'string' && /^(n\d|kana)?u\d\d(d\d|t)$/.test(id); };
+    var planOk = function (p, lv) {
+      p = obj(p);
+      if (!p || !dateOk(p.start) || !(dateOk(p.exam) || p.exam == null)) return null;
+      var exam = lv === 'KANA' ? null : p.exam || null;
+      var plan = { start: p.start, exam: exam, pace: p.pace === 'steady' || !exam ? 'steady' : 'fit', minutes: p.minutes || 30 };
+      /* a plan changed part-way: the session it takes over from, those done ahead of it, and the full mocks that were open
+         (course.js, C.plan) */
+      if (isSession(p.from)) plan.from = p.from;
+      if (Array.isArray(p.ahead) && p.ahead.some(isSession)) plan.ahead = p.ahead.filter(isSession);
+      if (Array.isArray(p.opened)) { var opened = [1, 2].filter(function (n) { return p.opened.indexOf(n) >= 0; }); if (opened.length) plan.opened = opened; }
+      return plan;
+    };
+    /* the level the learner is on (saves from before there were several levels are N2), and the plans of the others */
+    var levels = {};
+    C.levels().forEach(function (x) { levels[x.level] = x.ready; });
+    s.level = typeof from.level === 'string' && levels[from.level] ? from.level : s.started ? 'N2' : null;
+    s.plan = planOk(from.plan, s.level);
+    s.plans = {};
+    Object.keys(obj(from.plans) || {}).forEach(function (k) { var p = levels[k] && planOk(from.plans[k], k); if (p) s.plans[k] = p; });
+    C.setLevel(s.level || 'N2');
+    s.done = obj(from.done) || {};
+    s.tests = obj(from.tests) || {};
+    s.mistakes = (Array.isArray(from.mistakes) ? from.mistakes : []).map(function (m) {
+      if (!m || typeof m.src !== 'string') return null;
+      var src = OLD[m.src] || m.src;
+      if (!C.item(src)) return null;
+      return { src: src, wrong: String(m.wrong || ''), at: +m.at || C.now(), step: +m.step || 0, due: dateOk(m.due) ? m.due : C.today(C.now()), cleared: !!m.cleared, last: m.last || '' };
+    }).filter(Boolean);
+    s.mock = obj(from.mock) && from.mock.done ? from.mock : null;
+    s.mocks = {};
+    Object.keys(obj(from.mocks) || {}).forEach(function (k) { var m = from.mocks[k]; if (levels[k] && obj(m) && m.done) s.mocks[k] = m; });
+    /* the full mocks' results (N2), by number, and the mock the run screen was last on */
+    s.full = {};
+    Object.keys(obj(from.full) || {}).forEach(function (k) { var r = from.full[k]; if (/^[12]$/.test(k) && obj(r) && r.done && obj(r.a)) s.full[k] = { a: r.a, used: Array.isArray(r.used) ? r.used : [null], timeUp: Array.isArray(r.timeUp) ? r.timeUp : [], done: true, at: dateOk(r.at) ? r.at : '' }; });
+    s.run = from.run === 1 || from.run === '1' ? 1 : from.run === 2 || from.run === '2' ? 2 : 'mini';
+    if (typeof from.cur === 'string' && C.session(from.cur)) s.cur = from.cur;
+    s.tp = from.tp === 1 ? 1 : 0;
+    s.set = from.set === 'test' ? 'test' : 'day';
+    s.wrote = wroteOk(from.wrote);
+    s.wroteWords = wordsOk(from.wroteWords);
+    /* the games: the record of rounds played (each week's marks, each day's game), whether they make sounds, and in
+       test mode the round to open */
+    s.play = playOk(from.play);
+    s.fx = from.fx !== false;
+    var g = obj(from.game);
+    if (g && /^(match|catch|build|parts)$/.test(g.kind) && levels[g.level] && +g.unit > 0) s.game = { kind: g.kind, level: g.level, unit: +g.unit, day: +g.day || 0, from: g.from === 'Today' ? 'Today' : 'Extras', seed: +g.seed || 0 };
+    /* version 0.1 kept one sample day as g, k, r and had no plan: it opens on the goal screen */
+    if (from.g != null && !obj(from.done)) s.done = { u03d4: { g: +from.g || 0, k: +from.k || 0, r: +from.r || 0 } };
+    return s;
+  }
+  /* what is saved: the state's own parts, never the screen or the menu's */
+  function kept(s) {
+    /* a second attempt at the mini mock that is still open is not a result yet */
+    return { v: 2, started: !!s.started, level: s.level || null, plans: s.plans || {}, mocks: s.mocks || {}, plan: s.plan, cur: s.cur, done: s.done, tests: s.tests, mistakes: s.mistakes, mock: s.mock && s.mock.again ? Object.assign({}, s.mock, { again: false }) : s.mock, full: fullKept(s.full), run: s.run || 'mini', wrote: s.wrote || '', wroteWords: s.wroteWords || [], play: s.play || {}, fx: s.fx !== false };
+  }
   function remember(s) {
     if (TEST || !canSave) return;
-    /* a second attempt at the mini mock that is still open is not a result yet */
-    var keep = { v: 2, started: !!s.started, level: s.level || null, plans: s.plans || {}, mocks: s.mocks || {}, plan: s.plan, cur: s.cur, done: s.done, tests: s.tests, mistakes: s.mistakes, mock: s.mock && s.mock.again ? Object.assign({}, s.mock, { again: false }) : s.mock, full: fullKept(s.full), run: s.run || 'mini', wrote: s.wrote || '', wroteWords: s.wroteWords || [], play: s.play || {}, fx: s.fx !== false };
-    var text = JSON.stringify(keep);
+    var text = JSON.stringify(kept(s));
     keepLevelSound(s.level);
     if (text === lastSaved) return;
     try { localStorage.setItem(KEY, text); lastSaved = text; } catch (e) { canSave = false; }
+  }
+  /* what a state holds, in a few lines (Start over says what it erases, Load a backup what it brings back): every
+     level's plan and the days done in it (a day is done with its three parts, a week test with its result, as
+     course.js counts them), the mocks, the notebook, the writing and the games' marks */
+  var LEVEL_ORDER = ['KANA', 'N5', 'N4', 'N3', 'N2'];
+  function summary(s) {
+    var out = [];
+    var has = {};
+    if (s.plan) has[s.level || 'N2'] = true;
+    Object.keys(obj(s.plans) || {}).forEach(function (k) { if (s.plans[k]) has[k] = true; });
+    var levels = LEVEL_ORDER.filter(function (k) { return has[k]; }).map(function (k) { return C.levelName(k); });
+    var done = obj(s.done) || {};
+    var days = Object.keys(done).filter(function (k) { var p = obj(done[k]) || {}; return p.g >= 3 && p.k >= 1 && p.r >= 1; }).length;
+    var tests = Object.keys(obj(s.tests) || {}).length;
+    var did = and([count(days, 'day done', 'days done'), count(tests, 'week test', 'week tests')]);
+    if (levels.length) out.push((levels.length > 1 ? 'your plans for ' + and(levels) : 'your ' + levels[0] + ' plan') + (did ? ', with ' + did : ', with nothing done yet'));
+    else if (did) out.push(did);
+    var minis = {};
+    if (s.mock) minis[s.level || 'N2'] = true;
+    Object.keys(obj(s.mocks) || {}).forEach(function (k) { if (s.mocks[k] && s.mocks[k].done) minis[k] = true; });
+    var mocks = and([count(Object.keys(minis).length, 'mini mock result', 'mini mock results'), count(Object.keys(obj(s.full) || {}).length, 'full mock result', 'full mock results')]);
+    if (mocks) out.push(mocks);
+    if ((s.mistakes || []).length) out.push(count(s.mistakes.length, 'mistake', 'mistakes') + ' in the notebook');
+    var writing = and([count(Array.from(s.wrote || '').length, 'kanji', 'kanji'), count((s.wroteWords || []).length, 'word', 'words')]);
+    if (writing) out.push(writing + ' written by hand');
+    if (Object.keys(obj(s.play) || {}).length) out.push('the games\' marks');
+    return out;
   }
   /* the games' record: { u03: { match: { h, n, at } … }, u03d4: { k, h, at } … }, by week and by day of each level */
   function playOk(p) {
@@ -156,6 +215,106 @@
   function forget() {
     lastSaved = '';
     try { localStorage.removeItem(KEY); } catch (e) {}
+  }
+  function dateOk(d) { return typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d); }
+  /* "141 days stamped", "1 mistake"; nothing for none */
+  function count(n, one, many) { return n > 0 ? n.toLocaleString('en-GB') + ' ' + (n === 1 ? one : many) : ''; }
+  /* "a, b and c", leaving out the empty ones */
+  function and(list) {
+    var xs = list.filter(Boolean);
+    return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join('');
+  }
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  /* "6 December 2026" */
+  function dayName(d) { var p = d.split('-'); return +p[2] + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0]; }
+  function localDate(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+
+  /* ---------- a backup of the progress ----------
+     The menu's Save a backup puts what this copy keeps on the device into a file: on an iPhone or iPad through the share
+     sheet (Save to Files, AirDrop, Mail), elsewhere as a download. Load a backup reads such a file back through the same
+     checks as a save (clean() above), so a damaged or foreign file can bring in nothing a save could not, and a backup
+     of the other app is refused: the two apps keep different things. */
+  var KIND = 'main';
+  var FILE = KIND === 'n1' ? 'yaoki-n1-backup-' : 'yaoki-backup-';
+  function saveBackup(s) {
+    var name = FILE + localDate(Date.now()) + '.json';
+    var text = JSON.stringify({ yaoki: 'backup', app: KIND, name: 'Yaoki', build: window.ykApp.version, saved: new Date().toISOString(), state: kept(s) });
+    var blob = new Blob([text], { type: 'application/json' });
+    var download = function () {
+      try {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+        return { how: 'downloaded', name: name };
+      } catch (e) { return { how: 'failed', name: name }; }
+    };
+    /* a phone: an app on the Home Screen has nowhere to put a download, the share sheet has Save to Files.
+       share() must start inside the tap, so nothing waits before it */
+    var file = null;
+    try {
+      if ((iPhone || iPad) && navigator.share && navigator.canShare) {
+        /* the same file as plain text where a share sheet takes no JSON */
+        file = [new File([blob], name, { type: 'application/json' }), new File([text], name, { type: 'text/plain' })].filter(function (f) { return navigator.canShare({ files: [f] }); })[0] || null;
+      }
+    } catch (e) { file = null; }
+    if (file) {
+      return navigator.share({ files: [file] }).then(function () { return { how: 'shared', name: name }; }, function (e) {
+        return e && e.name === 'AbortError' ? { how: 'cancelled', name: name } : download();
+      });
+    }
+    return Promise.resolve(download());
+  }
+  /* a backup file's text: { ok, state, saved } with the state ready to use and the day it was made ("22 November 2026"),
+     or { ok: false, why } */
+  function readBackup(text) {
+    var b = null;
+    try { b = JSON.parse(text); } catch (e) { b = null; }
+    if (!b || typeof b !== 'object' || b.yaoki !== 'backup' || !b.state || typeof b.state !== 'object' || Array.isArray(b.state)) return { ok: false, why: 'not-backup' };
+    if (b.app !== KIND) return { ok: false, why: 'other-app' };
+    var s = null;
+    var lost = {};
+    try { s = fromBackup(b.state, lost); } catch (e) { s = null; }
+    if (!s) return { ok: false, why: 'not-backup' };
+    /* a plan this copy cannot read at all is refused, not loaded without it: that would put no plan in place of the one
+       on this phone (p-day-1). What the plan names that this copy does not have is left out, and the backup says so */
+    if (lost.plan) return { ok: false, why: 'damaged' };
+    return { ok: true, state: s, saved: typeof b.saved === 'string' && !isNaN(Date.parse(b.saved)) ? dayName(localDate(Date.parse(b.saved))) : '', lost: lostLine(lost) };
+  }
+  /* what a backup's plan named that this copy does not have, left out, as a line of what it holds (none: no line) */
+  function lostLine(lost) {
+    var what = and([count(lost.g || 0, 'lesson', 'lessons'), count(lost.k || 0, 'kanji', 'kanji'), count(lost.w || 0, 'word', 'words'), count(lost.r || 0, 'reading', 'readings'), count(lost.l || 0, 'listening item', 'listening items')]);
+    return what ? ['left out: ' + what + ' that this version of the app does not have'] : [];
+  }
+  /* the file picker; done(readBackup's answer) once a file is read. Nothing happens when the learner picks none */
+  function pickBackup(done) {
+    var old = document.getElementById('yk-backup-file');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.id = 'yk-backup-file';
+    input.setAttribute('aria-hidden', 'true');
+    input.tabIndex = -1;
+    input.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    var gone = function () { if (input.parentNode) input.parentNode.removeChild(input); };
+    input.addEventListener('change', function () {
+      var f = input.files && input.files[0];
+      gone();
+      if (!f) return;
+      /* a backup is tens of kilobytes; anything far larger is something else */
+      if (f.size > 4000000) { done({ ok: false, why: 'not-backup' }); return; }
+      var r = new FileReader();
+      r.onload = function () { done(readBackup(String(r.result || ''))); };
+      r.onerror = function () { done({ ok: false, why: 'unread' }); };
+      r.readAsText(f);
+    });
+    input.addEventListener('cancel', gone);
+    document.body.appendChild(input);
+    input.click();
   }
 
   /* ---------- fit the design to the screen ---------- */
@@ -251,12 +410,14 @@
   var touched = false;
   document.addEventListener('pointerdown', function () { touched = true; }, true);
   document.addEventListener('keydown', function () { touched = true; }, true);
-  /* Switch to a newer stored copy at a quiet moment only: on the week path or the goal screen, never in a
-     lesson or a mock. Just after opening it may happen before anything was tapped; later it waits for the
-     next return to the week path, and not at all if progress could not be saved across the restart. */
+  /* an iPhone shows a button's pressed look (:active, app.css data-press) only where something listens for touchstart */
+  document.addEventListener('touchstart', function () {}, { passive: true });
+  /* Switch to a newer stored copy at a quiet moment only: just after opening, on the week path or the goal screen,
+     before anything was tapped; later at the next return to the week path (never on arriving at the goal screen, where
+     it would swallow the tap that opened it), and not at all if progress could not be saved across the restart. */
   function restartIfUpdated(justOpened) {
     if (!updateReady || restarting) return;
-    if (screenNow !== 'Main' && screenNow !== 'Goal' && screenNow !== '') return;
+    if (screenNow !== 'Main' && screenNow !== '' && !(justOpened && screenNow === 'Goal')) return;
     if (justOpened ? touched : !canSave) return;
     restarting = true;
     location.reload();
@@ -309,13 +470,21 @@
     remember: remember,
     forget: forget,
     saving: function () { return canSave && !TEST; },
-    /* 'yes' once every file of the app is stored on the device, 'no' until then, 'never' where that cannot happen */
+    /* 'yes' once every file of the app is stored on the device (by this copy's own worker), 'no' until then, 'never'
+       where that cannot happen */
     offline: function () { return offline; },
     onScreen: onScreen,
     useBrowser: function () {
       try { sessionStorage.setItem(KEY + '.browser', '1'); } catch (e) {}
       show('Shell');
     },
+    /* the menu: what a state holds (summary), a backup made (saveBackup: a promise of { how: shared | downloaded |
+       cancelled | failed, name }) and read back (pickBackup(done), readBackup(text): { ok, state, saved } or { ok: false,
+       why: not-backup | other-app | unread }) */
+    summary: summary,
+    saveBackup: saveBackup,
+    pickBackup: pickBackup,
+    readBackup: readBackup,
   };
 
   try {
@@ -339,9 +508,12 @@
         if (performance.now() < 5000) restartIfUpdated(true);
       }
       hadController = true;
+      if (own(navigator.serviceWorker.controller)) offline = 'yes';
     });
     offline = 'no';
-    navigator.serviceWorker.ready.then(function () { offline = 'yes'; }).catch(function () {});
+    /* stored once this copy's own worker is running: a worker is running only once all the app's files are in its store.
+       On a first visit the N1 app can be held by the main app's worker in the folder above, which stores none of them */
+    navigator.serviceWorker.ready.then(function (reg) { if (own(reg.active) || own(navigator.serviceWorker.controller)) offline = 'yes'; }).catch(function () {});
     var register = function () {
       navigator.serviceWorker.register('./sw.js').then(function (reg) {
         /* look for a newer copy each time the app comes back to the front */
