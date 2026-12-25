@@ -52,12 +52,13 @@ if (LEVEL === 'N1') {
   const d = l.grammar.drills[0];
   const wrong = d.options.filter((o, k) => k + 1 !== d.answer).sort((a, b) => b.length - a.length)[0];
   TEXT = {
-    appName: 'Yaoki N1', tabCount: 'short papers in the real format', weekTheme: N.units[0].ja,
+    appName: 'Yaoki N1', navName: 'Study', tabCount: 'short papers in the real format', weekTheme: N.units[0].ja,
     teachTitle: l.grammar.patterns[0].p, drillWrong: N.plain(wrong), drillLine: N.plain(d.ja).split('（　　）')[0].slice(-5),
     drillSrc: 'g.' + l.id + '.d0', teachClip: 'g.' + l.id + '.0.0',
   };
 } else {
-  TEXT = mainText();
+  /* the website's nav names the main app Study */
+  TEXT = { ...mainText(), navName: 'Study' };
 }
 
 /* the main app (かな, N5 to N2): a new plan starts on day 1 of the first written N2 unit (unit 1, 時・時点, since every

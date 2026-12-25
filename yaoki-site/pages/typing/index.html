@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en" class="site-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yaoki Typing</title>
+<meta name="description" content="Practise typing Japanese on a Japanese (JIS) keyboard: romaji, your course words, the symbol keys and kana input.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F4F5F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12172A" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Yaoki Typing">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<link rel="apple-touch-icon" href="../study/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../study/icons/favicon-32.png">
+<style>
+/* page base (site.css sets no base rules; each page keeps its own) */
+*, *::before, *::after { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: light; }
+body { margin: 0; padding: 0; }
+[hidden]:not([hidden=until-found i]) { display: none !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+:root[data-theme="dark"] { color-scheme: dark; }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Klee+One:wght@400;600&display=swap">
+<link rel="stylesheet" href="../site/site.css">
+<script src="../site/site.js" data-root="../" data-page="typing" data-licences="../study/licenses.txt"></script>
+<style>
+/* Look: Yaoki stamp-card stationery. The tokens and the shared pieces (.btn .card .pill .tag .kicker .hint .notebox .linklike
+   .icon-btn .bar .brand .seg .switch, the site header and footer) come from ../site/site.css; the round is drawn on a canvas that reads the same tokens (game.js, palette()). */
+body { background: var(--ground); color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.45; font-weight: 500; line-break: strict; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; margin: 0; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+rt { font-size: 0.45em; font-weight: 400; color: var(--muted); }
+
+#app { max-width: 1040px; margin: 0 auto; padding: 0 16px 28px; }
+
+/* the page's own pieces */
+h1 { margin: 2px 0 0; font-size: 26px; font-weight: 800; line-height: 1.25; }
+h1.jp { margin-top: 10px; font-family: var(--jp); font-weight: 600; font-size: 30px; line-height: 1.5; }
+#res-title:focus { outline: none; }
+h2 { margin: 0; font-size: 12px; font-weight: 800; color: var(--muted); }
+.lede { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.pair { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; background: var(--note); }
+.pair [lang="ja"] { font-size: 20px; font-weight: 800; }
+.pair span:last-child { font-size: 15px; font-weight: 700; }
+.pair a { color: var(--accent-ink); font-weight: 800; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* menu */
+#menu { display: flex; flex-direction: column; gap: 18px; padding-top: 4px; }
+.hero { display: flex; gap: 14px; align-items: center; }
+.hero svg { flex-shrink: 0; }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.seg button small { font-weight: 700; opacity: 0.85; }
+.seg .tile { display: flex; flex-direction: column; align-items: flex-start; min-width: 104px; padding: 8px 14px; }
+.seg .tile b { font-size: 20px; font-weight: 800; line-height: 1.2; }
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.stage-groups { display: flex; flex-direction: column; gap: 14px; }
+.stage-group { display: flex; flex-direction: column; gap: 6px; }
+.stage-group h3 { margin: 0; font-size: 14px; font-weight: 800; }
+.option { text-align: left; padding: 10px 14px 12px; border-radius: 16px; border: 2px solid var(--line); background: var(--card); display: flex; flex-direction: column; gap: 2px; min-height: 64px; }
+.option[aria-pressed="true"] { border: 2.5px solid var(--accent-ink); background: var(--accent-soft); }
+.option:disabled { color: var(--muted); background: var(--ground); border-style: dashed; border-color: var(--line-strong); }
+.option .o-top { display: flex; align-items: center; gap: 6px; }
+.option .o-kick { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); }
+.option .o-ja { font-size: 16px; font-weight: 800; }
+.option .o-en { font-size: 13px; font-weight: 700; color: var(--muted); }
+.option .o-meta { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* play */
+/* The lines under the game are read at a glance while typing, so they are set large, and
+   larger on taller windows: --u is a pixel at 768px tall, from 0.9 to 1.6 of one. The game
+   window takes the height left by the bar over it, the lines (a row each, and --info-extra
+   when the round's longest word needs more), the keyboard (--kb) and the gaps, and on taller
+   windows grows a little too. */
+#play { display: flex; flex-direction: column; gap: 8px; --u: clamp(0.9px, calc(100svh / 768), 1.6px); --kb: 220px; }
+.hud { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.hud .icon-btn { margin-left: -10px; }
+.segs { flex: 1; min-width: 60px; display: flex; gap: 4px; }
+.segs i { flex: 1; height: 10px; border-radius: 5px; background: var(--line); transition: background 250ms; }
+.segs.many { gap: 2px; }
+.segs i.done { background: var(--accent); }
+.segs i.skip { background: var(--line-strong); }
+.segs i.now { background: var(--ink); }
+.track { flex: 1; min-width: 60px; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.track i { display: block; width: 0%; height: 100%; border-radius: 0 6px 6px 0; background: var(--accent); transition: width 300ms; }
+.chip { flex-shrink: 0; height: 32px; padding: 0 10px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+/* the clean run: a はなまる and the count; gold at 5, 10, 20 and 40 in a row, never red */
+.hm { stroke: var(--stamp); }
+.chip.zero { color: var(--muted); }
+.chip.step { background: var(--gold); border-color: var(--outline); color: #1B2440; box-shadow: 0 2px 0 var(--hard); transition: background 250ms; }
+.chip.step .hm { stroke: #C7361E; }
+.stage-wrap { position: relative; height: clamp(204px, calc(100svh - 118px - var(--kb) - 108 * var(--u) - var(--info-extra, 0px)), calc(200px + 180 * var(--u))); border-radius: 20px; border: 2px solid var(--outline); background: var(--ground); overflow: hidden; }
+body.no-kb .stage-wrap { height: clamp(204px, calc(100svh - 112px - 76 * var(--u) - var(--info-extra, 0px)), calc(240px + 180 * var(--u))); }
+body.playing .bar { display: none; }
+body.playing #app { padding-top: 8px; padding-bottom: 12px; }
+#stage { display: block; width: 100%; height: 100%; }
+.info { display: flex; flex-wrap: wrap; align-items: baseline; align-content: flex-start; gap: 2px 16px; min-height: calc(42 * var(--u)); margin: 0; font-size: calc(23 * var(--u)); font-weight: 700; color: var(--muted); }
+.info .info-ja { font-family: var(--jp); font-size: calc(29 * var(--u)); font-weight: 600; color: var(--ink); }
+/* a kanji card's reading (shown, or its room kept) is set at the meaning's size: it is on the
+   card as furigana too, and so a long sentence's line stays on two rows */
+.info .info-ja + .info-ja { font-size: calc(23 * var(--u)); }
+.status { min-height: calc(34 * var(--u)); margin: 0; font-size: calc(23 * var(--u) * var(--fit, 1)); font-weight: 800; }
+.status.bad { color: var(--bad); }
+.status.warn { color: var(--stamp); }
+
+/* keyboard: quiet keys; the next key is lit like the app's "today" node */
+.kb { display: flex; flex-direction: column; gap: 5px; user-select: none; -webkit-user-select: none; }
+.kb-row { display: flex; gap: 5px; }
+.key { position: relative; flex: 1 1 0; min-width: 0; height: 40px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; transition: background 120ms, border-color 120ms, transform 80ms; }
+.key .sub { position: absolute; top: 2px; right: 6px; font-size: 10px; font-weight: 700; color: var(--muted); }
+.key .main[lang="ja"] { font-family: var(--jp); font-weight: 600; font-size: 16px; }
+.key .sub[lang="ja"] { font-family: var(--jp); font-weight: 600; font-size: 11px; }
+.key.mod .main { font-size: 11px; font-weight: 700; color: var(--muted); }
+.key.bump::after { content: ''; position: absolute; bottom: 5px; left: 50%; width: 12px; height: 2px; margin-left: -6px; border-radius: 1px; background: var(--muted); }
+.key.next { background: var(--accent); border-color: var(--outline); color: var(--on-accent); box-shadow: 0 3px 0 var(--hard); }
+.key.next .main, .key.next .sub { color: var(--on-accent); }
+.key.next.bump::after { background: var(--on-accent); }
+.key.ok, .key.miss { transform: translateY(2px); box-shadow: none; }
+.key.ok { background: var(--good-soft); border-color: var(--good); color: var(--ink); }
+.key.miss { background: var(--bad-soft); border-color: var(--bad); color: var(--ink); }
+.next-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; min-height: calc(32 * var(--u)); margin: 2px 0 0; }
+.next-line .kicker { font-size: calc(19 * var(--u) * var(--fit, 1)); font-variant-numeric: tabular-nums; }
+.next-line .kicker b { font-size: calc(22 * var(--u) * var(--fit, 1)); font-weight: 800; }
+.next-line span:not(.kicker) { font-size: calc(22 * var(--u) * var(--fit, 1)); font-weight: 700; color: var(--muted); }
+
+/* sheets: settings, pause */
+.scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); animation: yk-fade 160ms ease-out; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: min(640px, 100%); max-height: 92svh; overflow-y: auto; border-radius: 26px 26px 0 0; border-top: 2px solid var(--outline); background: var(--ground); padding: 18px 16px calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out; }
+.sheet > h2 { font-size: 18px; color: var(--ink); }
+.sheet > h2 small { font-size: 13px; font-weight: 700; color: var(--muted); }
+/* typing's switch markup is label.switch > span + input: the text takes the room, the knob sits at the right edge */
+label.switch > span { flex: 1; min-width: 0; }
+
+/* result */
+#result { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; max-width: 640px; overflow-x: clip; }
+.result-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.big { display: flex; align-items: baseline; gap: 6px; }
+.big strong { font-size: 56px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.big span { font-size: 20px; font-weight: 700; color: var(--muted); }
+.hanko { position: relative; flex-shrink: 0; width: 124px; height: 124px; border-radius: 50%; border: 4px solid var(--daruma); padding: 5px; transform: rotate(-9deg); display: flex; animation: yk-stamp 550ms ease-out 150ms both; }
+/* the ink ring where the hanko touches, and a stage's はなまる drawn round it */
+.hanko-ink { position: absolute; inset: -8px; border-radius: 50%; border: 3px solid var(--daruma); opacity: 0; pointer-events: none; animation: yk-ring 400ms ease-out 452ms forwards; }
+.hanko.hana { margin: 8px 22px 8px 0; }
+.hana-ring { position: absolute; inset: -22.5%; overflow: visible; pointer-events: none; }
+.hana-ring path { fill: none; stroke: var(--stamp); stroke-width: 2.4; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; animation: yk-draw 900ms ease-out 750ms backwards; }
+.seal-line { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.seal-line p { margin: 0; }
+#res-seal-tag { display: inline-block; animation: yk-stamp 450ms ease-out 750ms both; }
+.rings { display: inline-flex; gap: 3px; vertical-align: -1px; }
+.rings i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--muted); }
+.rings i.on { border: 2px solid var(--daruma); background: radial-gradient(var(--stamp) 0 2px, transparent 2.5px); }
+.option .rings { margin-left: 4px; }
+.option .hana { margin: -4px 0 -4px 2px; vertical-align: middle; }
+.stats .row > span > small.ups { color: var(--ink); }
+.hanko div { flex-grow: 1; border-radius: 50%; border: 2px solid var(--daruma); color: var(--stamp); font-weight: 800; font-size: 17px; line-height: 1.35; display: flex; align-items: center; justify-content: center; text-align: center; }
+.hanko.three div { font-size: 15px; }
+.stats { padding: 4px 16px; }
+.stats .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 2px solid var(--line); }
+.stats .row:first-child { border-top: 0; }
+.stats .row b { flex-shrink: 0; width: 104px; text-align: right; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats .row b small { font-size: 14px; font-weight: 700; color: var(--muted); }
+.stats .row > span { display: flex; flex-direction: column; font-size: 15px; font-weight: 800; }
+.stats .row > span > small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.stats .row small .tag { margin: 0 4px; vertical-align: 1px; }
+.weak { display: flex; flex-wrap: wrap; gap: 8px; }
+.weak span { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; background: var(--note); font-size: 15px; font-weight: 800; }
+.weak span[lang="ja"] { font-family: var(--jp); font-weight: 600; font-size: 17px; }
+
+/* the stamp card: a box for each day the goal was typed, and today's box filling up */
+.daycard { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.day-boxes { display: flex; gap: 6px; padding-bottom: 14px; }
+.day-box { position: relative; flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px; border: 2px dashed var(--line-strong); display: flex; align-items: center; justify-content: center; }
+.day-box small { position: absolute; top: 100%; left: 50%; margin-top: 2px; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.day-box.stamped { border-style: solid; border-color: var(--line); }
+.day-box.stamped i { width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; border: 2.5px solid var(--daruma); background: var(--card); color: var(--stamp); font-style: normal; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; transform: rotate(var(--tilt, -9deg)); }
+.day-box.new i { animation: yk-day 500ms ease-out 750ms both; }
+.day-box.open { border: 2px solid var(--outline); background: linear-gradient(to top, var(--gold) var(--fill, 0%), transparent var(--fill, 0%)); }
+.day-text { flex: 1 1 220px; min-width: 0; }
+.day-line { margin: 2px 0 0; font-size: 14px; font-weight: 700; }
+.day-line b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.daycard .tag { align-self: flex-start; }
+.daycard.mini .day-boxes { gap: 10px; }
+.daycard.mini .day-box { width: 24px; height: 24px; border-radius: 7px; }
+.daycard.mini .day-box.stamped i { width: 19px; height: 19px; border-width: 2px; font-size: 10px; }
+
+/* the desktop layout's columns (below) keep their pieces together in the markup; in the single column (a window under
+   900 px) these wrappers step aside and `order` puts each piece back where the column has always had it */
+.menu-main, .menu-side, .side-go, .coach, .res-main, .res-side, .set-col { display: contents; }
+.menu-main > *, .menu-side > *, .side-go > * { order: 2; }
+.hero, #touch-note, #layout-note { order: 0; }
+#day-card { order: 1; }
+.menu-main > aside.notebox { order: 3; }
+#status { order: 1; }
+#kb { order: 2; }
+#next-line { order: 3; }
+.res-side > .stats { order: 1; }
+#res-best, #res-seal { order: 2; }
+#res-grad-box, #res-weak-box, #res-day { order: 3; }
+.res-main > .actions { order: 4; }
+
+@keyframes yk-up { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes yk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes yk-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes yk-stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-20deg); } 55% { opacity: 1; transform: scale(.92) rotate(-9deg); } 100% { opacity: 1; transform: scale(1) rotate(-9deg); } }
+@keyframes yk-day { 0% { opacity: 0; transform: scale(1.8) rotate(-20deg); } 55% { opacity: 1; transform: scale(.92) rotate(var(--tilt, -9deg)); } 100% { opacity: 1; transform: scale(1) rotate(var(--tilt, -9deg)); } }
+@keyframes yk-ring { from { opacity: .5; transform: scale(.9); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes yk-draw { from { stroke-dashoffset: 1; } }
+.view { animation: yk-in 220ms ease-out; }
+
+@media (max-height: 820px) {
+  #play { --kb: 166px; }
+  .key { height: 30px; font-size: 13px; }
+  .kb, .kb-row { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .btn:active, .key.ok, .key.miss { transform: none; }
+}
+
+/* ---------- a landscape desktop: a window 900 px wide or more ----------
+   The menu in two columns: what to play on the left (the input method, its stages, a course's weeks, then the notes before
+   playing), and on the right the day's stamp card, the round's length and Start, in view as the page scrolls (in a short
+   window, the round's length and Start). A round fills the window: the scene, the line under it and the keyboard are sized
+   to the window's height (in a wide window, beside the keyboard, a panel holds the key to press next and the note on a slip;
+   in a very large one the round grows to 2000 px). The result in two columns: the verdict (the score and the hanko, a best,
+   a ring) with what to do next, in view, beside the details (the stats, the weak spots, the stamp card). Settings (in two
+   columns) and pause are dialogs in the middle of the window. The page is at most 1240 px wide, and the site's footer
+   lines up with it; the header is the site's own (from 1000 px it spans the window, see site.css). Below 900 px everything is
+   the single column it always was. */
+@keyframes yk-pop { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (min-width: 900px) {
+  :root { --page-max: 1288px; --side-w: clamp(320px, 30vw, 392px); }
+  .site-foot .site-wrap { max-width: var(--page-max); padding-inline: 24px; }
+  /* the page fills the window, so a short view (a result) keeps the footer at the bottom */
+  body { display: flex; flex-direction: column; min-height: 100svh; }
+  #app { flex: 1 0 auto; width: 100%; max-width: var(--page-max); padding: 0 24px 40px; }
+
+  /* the menu */
+  #menu { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); column-gap: 32px; align-items: start; padding-top: 4px; }
+  .menu-main, .menu-side, .side-go { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  /* the right column stays in view as the page scrolls. In a short window it could not all stay (at the end of the page it
+     would slide under the header): there the round's length and Start stay, and the stamp card scrolls with the page. */
+  .menu-side { position: sticky; top: calc(var(--site-head) + 16px); }
+  @media (max-height: 799px) {
+    .menu-side { position: static; align-self: stretch; }
+    .side-go { position: sticky; top: calc(var(--site-head) + 16px); }
+  }
+  /* running text keeps a readable measure in the wide column */
+  .lede, #mode-desc, #stage-desc, #course-note { max-width: 66ch; }
+  /* the stages: each group a list of wide choices (the name, then what it holds and its best on one line). The kana (or the
+     keys) with the course under them on the left, so a course's level and weeks come up right under its choice; the kanji on
+     the right. Down the columns, the order is the order of the keyboard's Tab. */
+  .stage-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 16px 20px; align-items: start; }
+  .stage-group:nth-child(1):not(:only-child) { grid-area: 1 / 1; }
+  .stage-group:nth-child(2) { grid-area: 2 / 1; }
+  .stage-group:nth-child(3) { grid-area: 1 / 2 / span 2; }
+  .stage-groups:has(> .stage-group:only-child) { grid-template-rows: auto; }
+  .stage-group:only-child { grid-column: 1 / -1; }
+  .stage-groups .options { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .stage-group:only-child .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-groups .option { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 1px 10px; min-height: 0; padding: 9px 14px 10px; }
+  .stage-groups .option .o-top { display: none; }
+  .stage-groups .option .o-meta { grid-column: 1 / -1; }
+  /* the notes before playing, under the choices: two columns of a readable measure */
+  .menu-main > aside.notebox { padding: 14px 18px 16px; }
+  .menu-main > aside.notebox ul { columns: 2; column-gap: 36px; margin-top: 8px; }
+  .menu-main > aside.notebox li { break-inside: avoid; margin-bottom: 6px; }
+  #units { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+  /* the three lengths alike at any column width: the count, then the name, Japanese over English */
+  .menu-side .seg .tile { flex: 1 1 0; min-width: 0; text-align: left; }
+  .menu-side .seg .tile > small { width: min-content; word-break: keep-all; }
+  .menu-side .actions { flex-direction: column; align-items: stretch; }
+
+  /* a round: the game fills the window, each part sized to the window's height. Under the scene, the line about the card,
+     the note on a slip, the keyboard and the key to press next, as in the single column; in a wide window (below) the note
+     and the next key move to a panel beside the keyboard. */
+  body.playing #app { max-width: none; min-height: 100svh; padding: 0 24px; display: flex; flex-direction: column; justify-content: center; container-type: inline-size; }
+  #play {
+    --rw: min(100cqw, 1600px);
+    --kbw: var(--rw);
+    --kg: 5px;
+    /* a key as tall as the window allows, never taller than it is wide */
+    --kh: clamp(28px, min(4.4svh + 4px, (var(--kbw) - 14 * var(--kg)) / 15.6 * 0.92), 50px);
+    --kbh: calc(5 * var(--kh) + 4 * var(--kg));
+    --gap: 10px;
+    /* the line about the card and the two lines under it at the game's own sizes, which grow with the window (--u) */
+    --info-h: calc(42 * var(--u));
+    --line-h: calc(34 * var(--u));
+    /* the height the scene leaves to the rest: the padding, the bar, the gaps, the lines and the keyboard */
+    --rest: calc(26px + 48px + 5 * var(--gap) + var(--info-h) + 2 * var(--line-h) + var(--kbh));
+    width: var(--rw); margin: 0 auto; padding: 12px 0 14px;
+    display: grid; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "hud" "stage" "info" "status" "kb" "next";
+    gap: var(--gap) 24px;
+  }
+  #play > .hud { grid-area: hud; }
+  #play > .stage-wrap { grid-area: stage; height: clamp(200px, calc(100svh - var(--rest) - var(--info-extra, 0px)), 480px); }
+  #info { grid-area: info; min-height: var(--info-h); }
+  #status { grid-area: status; min-height: var(--line-h); }
+  #kb { grid-area: kb; align-self: start; }
+  #next-line { grid-area: next; min-height: var(--line-h); margin: 0; }
+  .kb, .kb-row { gap: var(--kg); }
+  .key { height: var(--kh); border-radius: calc(var(--kh) * 0.27); font-size: clamp(13px, calc(var(--kh) * 0.4), 18px); }
+  .key .sub { top: 1px; right: 4px; font-size: clamp(10px, calc(var(--kh) * 0.27), 13px); }
+  .key .main[lang="ja"] { font-size: clamp(15px, calc(var(--kh) * 0.44), 21px); }
+  .key .sub[lang="ja"] { font-size: clamp(11px, calc(var(--kh) * 0.3), 14px); }
+  .key.mod .main { font-size: clamp(11px, calc(var(--kh) * 0.29), 14px); }
+  /* with the keyboard hidden: the scene, the line about the card and the note */
+  body.no-kb #play { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hud" "stage" "info" "status"; --rest: calc(26px + 48px + 3 * var(--gap) + var(--info-h) + var(--line-h)); }
+  body.no-kb .coach { display: contents; }
+  body.no-kb #status { min-height: var(--line-h); }
+
+  /* the result */
+  #result { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 40px; align-items: start; max-width: none; padding-top: 8px; }
+  .res-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  /* the verdict, in view as the details scroll: the count, then a best and a ring under it, beside the hanko; under them the
+     next stage (after a top round) and the actions, so all of it fits a laptop's window */
+  .res-main { position: sticky; top: calc(var(--site-head) + 16px); min-width: 0; container: verdict / inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 36px; align-content: start; }
+  .res-main .result-top, #res-seal { display: contents; }
+  .res-main > *, #res-seal > * { grid-column: 1 / -1; }
+  #res-best { order: 0; margin: 10px 0 0; }
+  .result-top > div:first-child, #res-best, #res-seal > p { grid-column: 1; }
+  .result-top > div:first-child { margin-top: 14px; }
+  #res-seal > p { margin-top: 10px; }
+  #res-stamp { grid-column: 2; grid-row: 2 / span 3; align-self: center; margin: 14px 0 0; }
+  /* room for the はなまる drawn round the hanko */
+  #res-stamp.hana { margin: 30px 24px 12px 0; }
+  #res-next { margin-top: 18px; }
+  /* Again across the column, Weak spots and Close side by side under it (one above the other in a column under 490 px,
+     where their labels would not fit side by side) */
+  .res-main > .actions { margin-top: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .res-main:has(#res-seal:not([hidden]) > #res-next:not([hidden])) > .actions { margin-top: 10px; }
+  .res-main .actions .btn { padding-inline: 16px; white-space: nowrap; }
+  #again { grid-column: 1 / -1; }
+  /* with no weak spots to practise, Close across the column too */
+  #again-weak[hidden] + #close { grid-column: 1 / -1; }
+  /* a verdict column too narrow for text beside the hanko (a window under about 1090 px): the best and the ring under it */
+  @container verdict (max-width: 459px) {
+    #res-stamp { grid-row: 2; }
+    #res-best, #res-seal > p { grid-column: 1 / -1; }
+  }
+
+  /* settings and pause: dialogs in the middle of the window */
+  .scrim { align-items: center; padding: 24px; }
+  .sheet { border-radius: var(--r-xl); border: var(--rule); box-shadow: 0 6px 0 var(--hard); max-height: calc(100svh - 48px); padding: 22px 26px 24px; animation: yk-pop 200ms ease-out; }
+  /* settings: what shows and what is said while you play | the game's sound effects and music; under them the day's goal,
+     with Close beside it. The columns come out about as tall as each other, and the dialog fits a laptop's window. */
+  #settings-sheet .sheet { width: min(980px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "head head" "play sound" "goal close"; gap: 18px 32px; align-items: start; }
+  #settings-sheet .sheet > h2 { grid-area: head; }
+  .set-col { display: flex; flex-direction: column; gap: 14px; }
+  .set-play { grid-area: play; }
+  .set-sound { grid-area: sound; }
+  .set-goal { grid-area: goal; }
+  #close-settings { grid-area: close; align-self: end; justify-self: end; width: auto; min-width: 240px; }
+  #pause-sheet .sheet { width: min(600px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  #pause-sheet .btn { white-space: nowrap; padding-inline: 14px; }
+  #pause-sheet .sheet > :not(#pause-settings, #quit) { grid-column: 1 / -1; }
+  /* the key that answers each dialog, shown as Start and the result's buttons show theirs */
+  #resume::after, #close-settings::after { content: 'Esc'; font-size: 12px; font-weight: 700; opacity: 0.8; }
+}
+/* a round in a wide window: beside the keyboard, a panel with the key to press next and the note on a slip (a key stays at
+   least about 53 px wide, so a kana key's small kana keeps clear of its kana) */
+@media (min-width: 1240px) {
+  #play {
+    --side: clamp(250px, calc(var(--rw) * 0.23), 380px);
+    --kbw: calc(var(--rw) - var(--side) - 24px);
+    --rest: calc(26px + 48px + 3 * var(--gap) + var(--info-h) + var(--kbh));
+    grid-template-columns: minmax(0, 1fr) var(--side);
+    grid-template-areas: "hud hud" "stage stage" "info coach" "kb coach";
+  }
+  /* the panel is as tall as the line about the card and the keyboard together, whatever it holds (contain: what it holds
+     never makes those rows taller); the next key and the note stay one under the other, and a long note scrolls down,
+     never sideways */
+  .coach { grid-area: coach; contain: size; display: flex; flex-direction: column; gap: 10px; overflow: hidden auto; padding: 14px 18px; border-radius: var(--r-l); border: 2px solid var(--outline); background: var(--card); box-shadow: var(--shadow-s); }
+  /* with no hint showing, a quiet panel; at the start of a round (until its first card is done) it says what will show there */
+  body:not(.no-kb) .coach:has(> #next-line:empty):has(> #status:empty) { border: 2px dashed var(--line-strong); background: none; box-shadow: none; }
+  body:not(.no-kb) .coach:has(> #next-line:empty):has(> #status:empty)::before {
+    content: 'ヒント　Hints'; white-space: pre-line; color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1.55;
+  }
+  body:not(.no-kb) #play:has(#progress[aria-label^="Card 1 of"]) .coach:has(> #next-line:empty):has(> #status:empty)::before {
+    content: 'ヒント　Hints\A When a hint shows (設定 Settings says when), the key to press lights up on the keyboard and this names the finger that presses it. A note on a slip shows here too.';
+  }
+  .coach > #next-line { order: 0; flex: none; flex-flow: column nowrap; align-items: flex-start; gap: 2px; min-height: 0; }
+  .coach > #next-line span:not(.kicker) { line-height: 1.4; }
+  .coach > #status { order: 1; flex: none; min-height: 0; line-height: 1.4; }
+}
+/* a very large window: the round grows on, up to 2000 px wide, with a taller scene, larger keys and larger lines (the scene's
+   world grows with it, game.js resize(), so the route keeps its length and the cards their time on it) */
+@media (min-width: 2000px) {
+  #play {
+    --rw: min(100cqw, 2000px);
+    --kh: clamp(28px, min(4.4svh + 4px, (var(--kbw) - 14 * var(--kg)) / 15.6 * 0.92), 62px);
+  }
+  #play > .stage-wrap { height: clamp(200px, calc(100svh - var(--rest) - var(--info-extra, 0px)), 600px); }
+  .key { font-size: clamp(13px, calc(var(--kh) * 0.4), 22px); }
+  .key .sub { font-size: clamp(10px, calc(var(--kh) * 0.27), 15px); }
+  .key .main[lang="ja"] { font-size: clamp(15px, calc(var(--kh) * 0.44), 26px); }
+  .key .sub[lang="ja"] { font-size: clamp(11px, calc(var(--kh) * 0.3), 17px); }
+  .key.mod .main { font-size: clamp(11px, calc(var(--kh) * 0.29), 16px); }
+}
+</style>
+</head>
+<body>
+<header class="site-bar" data-site-bar></header>
+<div id="app">
+  <header class="bar">
+    <div class="brand"><span lang="ja">タイピング</span> <small>Yaoki Typing</small></div>
+    <button type="button" class="pill" id="open-settings" aria-haspopup="dialog">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+      <span lang="ja">設定</span>
+    </button>
+  </header>
+
+  <!-- the menu: on a desktop, what to play (menu-main) beside the day's stamp card, the round's length and Start (menu-side) -->
+  <section id="menu" class="view" aria-labelledby="menu-title">
+   <div class="menu-main">
+    <div class="hero">
+      <svg viewBox="0 0 100 100" width="64" height="64" role="img" aria-label="Yaoki, a daruma with one eye painted"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="2.5"/><circle cx="61" cy="42" r="4" fill="#1B2440"/><path d="M28 30c6-5 14-5 19 0M53 30c5-5 13-5 19 0" stroke="#1B2440" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M44 55c4 3 8 3 12 0" stroke="#1B2440" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 74h24M42 82h16" stroke="#F2B43A" stroke-width="3.5" stroke-linecap="round"/></svg>
+      <div>
+        <div class="kicker">タイピング　TYPING · JIS KEYBOARD</div>
+        <h1 id="menu-title" class="jp" lang="ja"><ruby>七転<rt>ななころ</rt></ruby>び<ruby>八起<rt>やお</rt></ruby>き</h1>
+        <p class="lede">Fall down seven times, get up eight (八起き, yaoki). Type what is on each card before it reaches Yaoki. If one gets to him, he falls over, gets up again, and the card comes back later in the round.</p>
+      </div>
+    </div>
+
+    <div id="touch-note" class="pair" hidden><span lang="ja">パソコンとキーボードでどうぞ</span><span>Yaoki Typing is made for a computer with a keyboard, in a window at least 700 pixels wide. On a phone or tablet, <a href="../speaking/">Yaoki Speaking</a> has you say the words out loud instead.</span></div>
+    <p id="layout-note" class="notebox" hidden></p>
+
+    <section class="block" aria-labelledby="mode-h">
+      <h2 id="mode-h"><span lang="ja">入力方法</span>　Input method</h2>
+      <div id="modes" class="seg" role="group" aria-labelledby="mode-h"></div>
+      <p id="mode-desc" class="hint"></p>
+    </section>
+
+    <section id="stage-pick" class="block" aria-labelledby="stage-h">
+      <h2 id="stage-h"><span lang="ja">ステージ</span>　Stage</h2>
+      <div id="stages" class="stage-groups"></div>
+      <p id="stage-desc" class="hint"></p>
+    </section>
+
+    <section id="course-pick" class="block" aria-labelledby="level-h" hidden>
+      <h2 id="level-h"><span lang="ja">レベル</span>　Level</h2>
+      <div id="levels" class="seg" role="group" aria-labelledby="level-h"></div>
+      <h2 id="unit-h"><span lang="ja">週</span>　Week</h2>
+      <div id="units" class="options" role="group" aria-labelledby="unit-h"></div>
+      <p id="course-note" class="hint"></p>
+    </section>
+    <aside class="notebox" aria-labelledby="before-h">
+      <b id="before-h" lang="ja">はじめる前に</b>　Before you play
+      <ul>
+        <li>Yaoki Typing is made for a computer with a keyboard. Set it to a <b>Japanese keyboard layout</b>, so the symbols and kana are where the picture shows them.</li>
+        <li>For romaji and symbol keys, switch the input to <b lang="ja">英数</b> (direct input) while you play. Romaji is checked the way the Japanese input method would read it: <b>nn</b> for <span lang="ja">ん</span> before a vowel, y or n and at the end, <b>wo</b> for <span lang="ja">を</span>. For kana input the input mode does not matter: the game goes by the key you press.</li>
+        <li><b>Esc</b> pauses. <b>Backspace</b> takes back the last romaji letter of the card you are typing. A card that waits in front of Yaoki can be skipped with <b>Tab</b>.</li>
+        <li>A card typed with no miss and no hint gets a <b lang="ja">はなまる</b> on the route, and <b lang="ja">連続</b> counts them in a row. A card that knocked Yaoki over and is typed clean when it comes back is stamped <b lang="ja">起</b>. A gold corner marks a card with one of your weak spots. <span lang="ja">たいへんよくできました</span> on three different days gives a stage its <span lang="ja">はなまる</span>.</li>
+        <li>Cleared cards ride on to Yaoki, and he jumps, spins, ducks or smashes his way past them (with reduced motion they simply settle).</li>
+      </ul>
+    </aside>
+   </div>
+
+   <div class="menu-side">
+    <section id="day-card" class="card daycard" role="group" aria-labelledby="day-kick">
+      <div class="day-boxes" id="day-boxes" aria-hidden="true"></div>
+      <div class="day-text">
+        <div class="kicker" id="day-kick"><span lang="ja">スタンプカード</span>　STAMP CARD · <span id="day-count">0 / 7</span></div>
+        <p class="day-line" id="day-line" aria-hidden="true"></p>
+        <p class="hint" id="day-hint"></p>
+        <p class="sr-only" id="day-sr"></p>
+      </div>
+      <span class="tag gold" id="day-done" aria-hidden="true" hidden></span>
+    </section>
+
+    <!-- the round's length and Start: on a desktop with a short window, these stay in view on their own -->
+    <div class="side-go">
+    <section class="block" aria-labelledby="len-h">
+      <h2 id="len-h"><span lang="ja">ラウンド</span>　Cards per round</h2>
+      <div id="len-seg" class="seg" role="group" aria-labelledby="len-h"></div>
+    </section>
+
+    <div class="actions">
+      <button type="button" id="start" class="btn"><span lang="ja">はじめる</span>　Start <kbd>Enter</kbd></button>
+      <button type="button" id="start-weak" class="btn quiet" hidden><span lang="ja">苦手を練習</span>　Weak spots</button>
+    </div>
+    </div>
+
+   </div>
+  </section>
+
+  <!-- a round -->
+  <section id="play" class="view" aria-label="Round" hidden>
+    <div class="hud">
+      <button type="button" id="pause" class="icon-btn" aria-label="Pause or quit (Esc)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div id="progress" class="segs" role="img" aria-label="Card 1 of 20"></div>
+      <span class="chip run zero" id="hud-run-chip" title="連続　Clean cards in a row">
+        <svg width="18" height="18" viewBox="-13 -13 26 26" aria-hidden="true"><path class="hm" d="M0 -9A3.08 3.08 0 0 1 5.79 -6.89A3.08 3.08 0 0 1 8.86 -1.56A3.08 3.08 0 0 1 7.79 4.5A3.08 3.08 0 0 1 3.08 8.46A3.08 3.08 0 0 1 -3.08 8.46A3.08 3.08 0 0 1 -7.79 4.5A3.08 3.08 0 0 1 -8.86 -1.56A3.08 3.08 0 0 1 -5.79 -6.89A3.08 3.08 0 0 1 0 -9Z" fill="none" stroke-width="2" stroke-linejoin="round"/><circle class="hm" r="3.2" fill="none" stroke-width="2"/></svg>
+        <span id="hud-run">0</span><span class="sr-only">clean in a row</span>
+      </span>
+      <span class="chip" title="ころんだ　Falls">
+        <svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(50 54) rotate(-70) scale(.92) translate(-50 -50)"><path d="M50 6c26 0 40 20 40 46 0 24-16 42-40 42S10 76 10 52C10 26 24 6 50 6z" fill="#E2452B"/><ellipse cx="50" cy="42" rx="27" ry="23" fill="#FFF6EA"/><circle cx="39" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="4"/><circle cx="61" cy="42" r="8" fill="#fff" stroke="#1B2440" stroke-width="4"/><circle cx="61" cy="42" r="4" fill="#1B2440"/></g></svg>
+        <span id="hud-falls">0</span><span class="sr-only">falls</span>
+      </span>
+      <span class="chip">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>
+        <span id="hud-time">0:00</span>
+      </span>
+    </div>
+    <div class="stage-wrap"><canvas id="stage" aria-hidden="true"></canvas></div>
+    <p id="info" class="info"></p>
+    <div id="kb" class="kb" aria-hidden="true"></div>
+    <!-- on a desktop, a panel beside the keyboard: the key to press next and the note on a slip -->
+    <div class="coach">
+      <p id="next-line" class="next-line" aria-hidden="true"></p>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- the result of a round -->
+  <section id="result" class="view" aria-labelledby="res-title" hidden>
+   <!-- on a desktop, the round's verdict and what to do next (res-main) beside its details (res-side) -->
+   <div class="res-main">
+    <div>
+      <div class="kicker red" id="res-kicker"><span lang="ja">結果</span>　RESULT</div>
+      <h1 id="res-title" tabindex="-1" lang="ja">ラウンドおわり</h1>
+    </div>
+    <div class="result-top">
+      <div>
+        <div class="hint"><span lang="ja">ノーミス</span>　Clean cards</div>
+        <div class="big"><strong id="res-clean">0</strong><span id="res-clean-total">/ 0</span></div>
+        <p class="hint" id="res-line"></p>
+      </div>
+      <div class="hanko" id="res-stamp" role="img"><div lang="ja" id="res-stamp-text"></div><i class="hanko-ink" id="res-ink" aria-hidden="true"></i><svg id="res-hana" class="hana-ring" viewBox="-84 -84 168 168" aria-hidden="true" hidden><path pathLength="1" d=""/></svg></div>
+    </div>
+    <p id="res-best" hidden><span class="tag gold" lang="ja">自己ベスト！</span> <span class="hint" id="res-best-text"></span></p>
+    <div id="res-seal" class="seal-line" hidden><p><span id="res-seal-tag" class="tag gold" lang="ja" hidden></span> <span class="hint" id="res-seal-text"></span></p><button type="button" id="res-next" class="btn quiet" hidden></button></div>
+    <div class="actions">
+      <button type="button" id="again" class="btn"><span lang="ja">もう一度</span>　Again <kbd>Enter</kbd></button>
+      <button type="button" id="again-weak" class="btn quiet" hidden><span lang="ja">苦手を練習</span>　Weak spots</button>
+      <button type="button" id="close" class="btn quiet"><span lang="ja">とじる</span>　Close <kbd>Esc</kbd></button>
+    </div>
+   </div>
+   <div class="res-side">
+    <div class="card stats">
+      <div class="row"><b id="res-keys">0</b><span><span lang="ja">正しく打ったキー</span><small>right keys, of all the keys pressed</small></span></div>
+      <div class="row"><b id="res-run">0</b><span><span lang="ja">連続ノーミス</span><small id="res-run-en">longest run of clean cards in a row</small></span></div>
+      <div class="row"><b id="res-falls">0</b><span><span lang="ja">ころんだ</span><small id="res-falls-en">falls</small><small id="res-ups" class="ups" hidden></small></span></div>
+      <div class="row"><b id="res-hints">0</b><span><span lang="ja">ヒント</span><small id="res-hints-en">hints shown when stuck</small></span></div>
+      <div class="row" id="res-wc-row" hidden><b id="res-wc">0</b><span><span lang="ja">苦手カード</span><small>cards with one of your weak spots (gold corner), typed clean</small></span></div>
+    </div>
+    <section id="res-grad-box" class="block" aria-labelledby="grad-h" hidden>
+      <h2 id="grad-h"><span lang="ja">卒業</span>　Off the weak list</h2>
+      <div id="res-grad" class="weak"></div>
+      <p class="hint" id="res-grad-note"></p>
+    </section>
+    <section id="res-weak-box" class="block" aria-labelledby="weak-h" hidden>
+      <h2 id="weak-h"><span lang="ja">苦手</span>　Weak spots</h2>
+      <div id="res-weak" class="weak"></div>
+      <p class="hint">Saved. They come first in a weak-spot round, and leave the list after three clean answers in a row.</p>
+    </section>
+    <section id="res-day" class="card daycard mini" role="group" aria-labelledby="res-day-kick">
+      <div class="day-boxes" id="res-day-boxes" aria-hidden="true"></div>
+      <div class="day-text">
+        <div class="kicker" id="res-day-kick"><span lang="ja">スタンプカード</span>　STAMP CARD · <span id="res-day-count">0 / 7</span></div>
+        <p class="day-line" id="res-day-line"></p>
+      </div>
+    </section>
+   </div>
+  </section>
+
+</div>
+<footer class="site-foot" data-site-foot></footer>
+
+<div id="pause-sheet" class="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pause-h">
+    <h2 id="pause-h"><span lang="ja">一時停止</span>　<small>Paused</small></h2>
+    <p class="hint">Nothing moves while this is open. If you quit, the misses so far stay in your weak spots, and the round does not count for your best (<span lang="ja">自己ベスト</span>). Your typing time so far still counts towards today's stamp.</p>
+    <button type="button" id="resume" class="btn"><span lang="ja">つづける</span>　Continue</button>
+    <button type="button" id="pause-settings" class="btn quiet"><span lang="ja">設定</span>　Settings</button>
+    <button type="button" id="quit" class="btn danger"><span lang="ja">中止する</span>　Quit the round</button>
+  </div>
+</div>
+
+<div id="settings-sheet" class="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-h">
+    <h2 id="settings-h"><span lang="ja">設定</span>　<small>Settings</small></h2>
+    <!-- on a desktop, two columns (what shows and what is said while you play | the sound effects and the music), then the
+         day's goal beside Close; in the single column these wrappers step aside -->
+    <div class="set-col set-play">
+    <div class="block">
+      <h2 id="hint-h"><span lang="ja">ヒント</span>　Romaji and key hints</h2>
+      <div id="hint-seg" class="seg" role="group" aria-labelledby="hint-h"></div>
+      <p class="hint">When stuck: the kana being typed shows after a miss, or after 5 seconds before the first key (3 seconds between keys); a second miss, or as long again, shows the whole spelling. A card where a hint showed is not counted clean, so it gets <span lang="ja">済</span> without a <span lang="ja">はなまる</span>.</p>
+    </div>
+    <label class="switch"><span><span lang="ja">キーボード</span><small>Show the keyboard under the game</small></span><input type="checkbox" id="opt-kb" checked></label>
+    <label class="switch"><span><span lang="ja">音</span><small>Say each course word when it is cleared</small></span><input type="checkbox" id="opt-sound" checked></label>
+    </div>
+    <div class="set-col set-sound">
+    <div class="block">
+      <h2 id="sfx-h"><span lang="ja">効果音</span>　Sound effects</h2>
+      <div id="sfx-seg" class="seg" role="group" aria-labelledby="sfx-h"></div>
+      <p class="hint"><span lang="ja">しずか</span> Quiet: a stamp for each card, a drum when Yaoki falls, a bounce when he gets up, and a sound for each of his tricks. <span lang="ja">ぜんぶ</span> All: also a tick for each right key and a soft buzz for a miss. A course word's own voice is never covered.</p>
+    </div>
+    <div class="block">
+      <h2 id="music-h"><span lang="ja">音楽</span>　Music</h2>
+      <div id="music-seg" class="seg" role="group" aria-labelledby="music-h"></div>
+      <p class="hint">A tune for each scene, made in the browser. It gets livelier as your clean run grows, drops back when Yaoki falls, and dips while a course word is spoken.</p>
+    </div>
+    </div>
+    <div class="block set-goal">
+      <h2 id="goal-h"><span lang="ja">1日の目標</span>　Daily goal</h2>
+      <div id="goal-seg" class="seg" role="group" aria-labelledby="goal-h"></div>
+      <p class="hint">A day's box on the stamp card is stamped once you have typed this long that day. Only typing counts: not pauses, and not more than 8 seconds without a key.</p>
+    </div>
+    <button type="button" id="close-settings" class="btn"><span lang="ja">とじる</span>　Close</button>
+  </div>
+</div>
+
+<!-- what the screen reader hears during a round and at its end; outside the page so it is
+     never hidden or inert while it speaks -->
+<p id="sr-prompt" class="sr-only" aria-live="polite"></p>
+
+<script src="engine.js"></script>
+<script src="sfx.js"></script>
+<script src="music.js"></script>
+<script src="scenes.js"></script>
+<script src="items.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

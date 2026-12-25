@@ -27,6 +27,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
    The few lines of the shared files that belong to one app only are marked (see forLevel below). */
 const LEVELS = {
   N2: { project: '../yaoki/project', out: 'dist', name: 'Yaoki', full: 'Yaoki JLPT', tile: '#F2B43A', about: 'Prototype: the kana, then N5 to N2, planned to your exam date.', credits: '',
+    /* the page's place on the website (site/site.js): the path to the site's root, and its name in the nav */
+    site: { root: '../', page: 'study' },
     screens: ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Write', 'Kana', 'KanaWrite', 'KanaWords', 'Extras', 'MockFull', 'Yaoki', 'GameEnd', 'GameMatch', 'GameCatch', 'GameBuild', 'GameParts'],
     /* run first: the course content, checked and turned into course-kana.js, course-n2.js, course-n5.js, course-n4.js and course-n3.js next to the screens */
     prepare: '../tools/build-course.mjs',
@@ -42,6 +44,7 @@ const LEVELS = {
     unitSound: /^sound-course-(?:n\d|kana)-(?:u\d+|m\d)\.js$/,
     lazy: /^\.\/assets\/sound-course-(?:n\d|kana)-(?:u\d+|m\d)\.js$/ },
   N1: { project: '../yaoki-n1/project', out: 'dist-n1', name: 'Yaoki N1', full: 'Yaoki JLPT N1', tile: '#2F4FD0', about: 'Prototype N1 course, planned to your exam date.', credits: 'Kanji data: KANJIDIC2 and JMdict, by the EDRDG (CC BY-SA 4.0). ',
+    site: { root: '../', page: 'n1' },
     screens: ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Star', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Write', 'Games', 'Round', 'Eyes'],
     /* the content bank and the plan that lays it out (tools/build-content.mjs makes n1-content.js), and the list of the spoken clips;
        strokes.js and yk-write.js are the writing practice (Write, part of Scene): the strokes and the pad.
@@ -70,9 +73,21 @@ const L = LEVELS[LEVEL];
 if (!L) throw new Error('YK_LEVEL must be one of ' + Object.keys(LEVELS).join(', '));
 const PROJECT = path.resolve(HERE, process.env.YK_PROJECT || L.project);
 const FONTS = path.resolve(HERE, process.env.YK_FONTS || '../fonts-src');
+/* the website's shared look (the tokens and pieces, the header and footer script): copied into the app as site/, so the
+   offline copy holds it and the typefaces cover its words */
+const SITE = path.resolve(HERE, process.env.YK_SITE || '../yaoki-site');
 const SRC = path.join(HERE, 'src');
 const OUT = path.join(HERE, process.env.YK_OUT || L.out);
 const APP_VERSION = process.env.YK_APP_VERSION || '0.1';
+/* what the build is for: the phone app at its own address (the default), which a wide window shows in a phone's frame, or, with
+   YK_FOR=site, a page of the desktop website, which a wide window lays out for a desktop. The screens, the course and the saved
+   progress are the same in both; only whether the desktop layout may show differs */
+const FOR = process.env.YK_FOR || 'phone';
+if (!['phone', 'site'].includes(FOR)) throw new Error('YK_FOR must be phone or site');
+/* YK_QUICK=1: a fast rebuild while working on the screens' layout. Only the screens, their styles, the desktop layouts, the page
+   and the app's own scripts and styles are written, into a folder an earlier full build made (YK_OUT). No course check,
+   typefaces, sound, offline worker or preview: never publish a quick build */
+const QUICK = !!process.env.YK_QUICK;
 
 const SCREENS = L.screens;
 const OWN = ['Shell', 'Install'];
@@ -113,7 +128,8 @@ function forLevel(text, file) {
 const tags = (dir, list, attr) => list.map((f) => `\n<script ${attr}src="${dir}${f}"></script>`).join('');
 const fill = (text, file) => forLevel(text, file)
   .replace(/%CREDITS%/g, L.credits || '').replace(/%EXTRA_SCRIPTS%/g, tags('./assets/', SCRIPTS, '')).replace(/%ASYNC_SCRIPTS%/g, tags('./assets/', L.sounds, 'async '))
-  .replace(/%APP_ABOUT%/g, L.about).replace(/%APP_FULL_NAME%/g, L.full).replace(/%APP_NAME%/g, L.name).replace(/%TILE%/g, L.tile);
+  .replace(/%APP_ABOUT%/g, L.about).replace(/%APP_FULL_NAME%/g, L.full).replace(/%APP_NAME%/g, L.name).replace(/%TILE%/g, L.tile)
+  .replace(/%YK_FOR%/g, FOR).replace(/%SITE_ROOT%/g, L.site.root).replace(/%SITE_PAGE%/g, L.site.page);
 /* the app's own text files as this app has them, for the typefaces to read (in a folder of their own, removed after the build) */
 const TEXT = fs.mkdtempSync(path.join(os.tmpdir(), 'yk-text-'));
 process.on('exit', () => fs.rmSync(TEXT, { recursive: true, force: true }));
@@ -123,8 +139,26 @@ const read = (f) => fs.readFileSync(f, 'utf8');
 const write = (rel, data) => { const f = path.join(OUT, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
 const copy = (from, rel) => write(rel, fs.readFileSync(from));
 
+/* The screens are drawn at 390 by 844, a phone's size, with that size written on each screen's root (and on the overlays
+   over it). In the app the root is made fluid: on a phone the stage is exactly 390 by 844, so 100% draws the same thing; on the
+   website the stage is the desktop pane (see app.css, yk-desk), as wide as the column and as tall as the window. The empty
+   zones for the phone's status bar (50 px at the top) and home indicator (34 px at the bottom, 30 under the tab bar) become
+   variables the desktop sets to nothing. The root also gets data-yk="<screen>", a hook for a screen's desktop rules. The
+   canvas's files keep their literal sizes: this is done on the way into the build only. */
+function fluid(template, name) {
+  let t = template.replace(/width: 390px; height: (844px|100%)/g, 'width: 100%; height: 100%');
+  t = t.replace(/padding-top: 50px/g, 'padding-top: var(--yk-top, 50px)');
+  t = t.replace(/padding: 50px (\d+px) 34px/g, 'padding: var(--yk-top, 50px) $1 var(--yk-bottom, 34px)');
+  t = t.replace(/padding: 6px 8px 30px/g, 'padding: 6px 8px var(--yk-nav-bottom, 30px)');
+  /* a footer's own 34 px for the home indicator (the root's was handled above) */
+  t = t.replace(/padding: (\d+px|0) (\d+px) 34px/g, 'padding: $1 $2 var(--yk-bottom, 34px)');
+  /* the status-bar zone written on an inner part (the mock's dark band: padding: 50px 16px 10px) */
+  t = t.replace(/padding: 50px (\d+px) (\d+px)/g, 'padding: var(--yk-top, 50px) $1 $2');
+  return t.replace(/<div ([^>]*?)style="([^"]*?)width: 100%; height: 100%/, `<div data-yk="${name}" $1style="$2width: 100%; height: 100%`);
+}
+
 /* one screen file -> its template, the style rules in its <helmet>, and its logic script */
-function parts(file) {
+function parts(file, name) {
   const text = fill(read(file), file);
   const body = text.match(/<x-dc>([\s\S]*?)<\/x-dc>/);
   const logic = text.match(/<script type="text\/x-dc" data-dc-script[^>]*>([\s\S]*?)<\/script>/);
@@ -143,21 +177,24 @@ function parts(file) {
     if (other) throw new Error(file + ': the build does not know what to do with this in the helmet: ' + other.slice(0, 80));
   }
   if (/<\/script/i.test(logic[1])) throw new Error(file + ': logic contains a closing script tag');
-  return { template: body[1].replace(/<helmet>[\s\S]*?<\/helmet>/, '').trim(), rules, logic: logic[1].trim() };
+  return { template: fluid(body[1].replace(/<helmet>[\s\S]*?<\/helmet>/, '').trim(), name), rules, logic: logic[1].trim() };
 }
 
 /* 0: what the app's scripts are made from (the main app: the course content, checked and turned into course-n2.js,
       course-n5.js, course-n4.js and course-n3.js next to the screens) */
-if (L.prepare) execFileSync('node', [path.join(HERE, L.prepare)], { stdio: 'inherit' });
-/* every kanji the learner is asked to write has its strokes (strokes.js; tools/make-strokes.py makes them) */
-execFileSync('python3', [path.join(HERE, '../tools/make-strokes.py'), '--check'], { stdio: 'inherit' });
-/* the games' data files were made from the bank and clips the app ships (a stale one stops the build: make-games.mjs) */
+if (QUICK) {
+  if (!fs.existsSync(path.join(OUT, 'assets', 'preact.min.js'))) throw new Error('YK_QUICK needs a full build in ' + OUT + ' first');
+} else {
+  if (L.prepare) execFileSync('node', [path.join(HERE, L.prepare)], { stdio: 'inherit' });
+  /* every kanji the learner is asked to write has its strokes (strokes.js; tools/make-strokes.py makes them) */
+  execFileSync('python3', [path.join(HERE, '../tools/make-strokes.py'), '--check'], { stdio: 'inherit' });
+  /* the games' data files were made from the bank and clips the app ships (a stale one stops the build: make-games.mjs) */
 if (L.stamp) execFileSync('node', [path.join(HERE, L.stamp[0]), ...L.stamp.slice(1)], { stdio: 'inherit' });
 /* the kanji parts puzzle has the two parts of each kanji it can ask for (kanji-parts.js; tools/make-parts.py makes it) */
-if (LEVEL !== 'N1') execFileSync('python3', [path.join(HERE, '../tools/make-parts.py'), '--check'], { stdio: 'inherit' });
-
-fs.rmSync(OUT, { recursive: true, force: true });
-fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
+  if (LEVEL !== 'N1') execFileSync('python3', [path.join(HERE, '../tools/make-parts.py'), '--check'], { stdio: 'inherit' });
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(path.join(OUT, 'assets'), { recursive: true });
+}
 
 /* 1 and 2: screens.js and screens.css */
 const rules = new Set();
@@ -169,7 +206,7 @@ const keyframes = new Map();
 const sameRule = (r) => r.replace(/\s+/g, '');
 for (const name of [...SCREENS, ...OWN]) {
   const file = path.join(OWN.includes(name) ? SRC : PROJECT, name + '.dc.html');
-  const p = parts(file);
+  const p = parts(file, name);
   p.rules.forEach((r) => rules.add(r));
   for (const r of p.rules) {
     const k = /^@keyframes\s+([\w-]+)\s*\{/.exec(r);
@@ -185,10 +222,33 @@ write('assets/screens.js', `/* Generated by build.mjs from the design canvas's s
 /* hover colours only where there is a pointer that hovers: after a tap, a phone would leave the link tinted */
 const css = [...rules].map((r) => r.replace(/(a:hover\{[^}]*\})/g, '@media (hover:hover){$1}'));
 write('assets/screens.css', `/* Generated by build.mjs: the style rules the screens declare. */\n${css.join('\n')}\n`);
+/* the desktop layouts (html.yk-desk, see app.css): src/desk/*.css into assets/desk.css, the shared rules (files whose name starts
+   with _) first, then each screen's own file */
+const DESK = path.join(SRC, 'desk');
+const deskFiles = fs.existsSync(DESK) ? fs.readdirSync(DESK).filter((f) => f.endsWith('.css')).sort((a, b) => (a.startsWith('_') ? 0 : 1) - (b.startsWith('_') ? 0 : 1) || a.localeCompare(b)) : [];
+/* a screen with no layout of its own here (one the app gains before it has one) is drawn as the phone draws it: 390 px wide and
+   at most the phone's height, in the middle of the pane, with the page scrolling when the window is shorter than the phone's
+   760 px of content, so nothing of it is out of reach. A screen's layout is the file named after it: a file here that names a
+   screen with no file of its own would lose to this rule without a sign, so the build stops on it */
+const laidOut = deskFiles.filter((f) => !f.startsWith('_')).map((f) => f.replace(/\.css$/, ''));
+for (const f of deskFiles)
+  for (const [, n] of read(path.join(DESK, f)).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\[data-yk="([A-Za-z0-9]+)"\]/g))
+    if (!laidOut.includes(n)) throw new Error(`src/desk/${f} names ${n}, which has no layout file of its own (src/desk/${n}.css): give it one`);
+const unlaidList = `:where(${laidOut.map((n) => `:not([data-yk="${n}"])`).join('')})`;
+const unlaid = `/* ---------- generated: the screens with no file here ---------- */\n@container yk (min-width: 880px) {\n  html.yk-desk .yk-screen > .sc-host > [data-yk]${unlaidList} { max-width: 390px; max-height: 844px; }\n}\nhtml.yk-desk #yk-view:has(> #yk-stage .yk-screen > .sc-host > [data-yk]${unlaidList}) { min-height: 792px; }`;
+write('assets/desk.css', '/* Generated by build.mjs from src/desk/*.css: the screens laid out for a desktop. Do not edit: change src/desk and rebuild. */\n' + deskFiles.map((f) => `/* ---------- ${f} ---------- */\n` + read(path.join(DESK, f)).trim()).join('\n\n') + '\n\n' + unlaid + '\n');
+if (QUICK) {
+  for (const f of ['yk-runtime.js', 'app.css']) copy(path.join(SRC, f), 'assets/' + f);
+  write('assets/yk-app.js', fill(read(path.join(SRC, 'yk-app.js')), 'yk-app.js'));
+  for (const f of fs.readdirSync(SITE).filter((f) => /\.(css|js)$/.test(f))) copy(path.join(SITE, f), 'site/' + f);
+  write('index.html', fill(read(path.join(SRC, 'index.html')), 'index.html'));
+  console.log(`quick build ${LEVEL}: screens, styles, desktop layouts, page and app scripts written to ${path.relative(HERE, OUT)}`);
+  process.exit(0);
+}
 
 /* 3: typefaces and icons */
 /* every file that puts words on the screen: the screens, the app's own code, and the page (its sideways note) */
-const fontLog = execFileSync('python3', [path.join(HERE, 'fonts.py'), FONTS, path.join(OUT, 'assets'), ...textSources, ...WORDS.map((f) => path.join(PROJECT, f)), ownText(path.join(SRC, 'yk-app.js')), ownText(path.join(SRC, 'index.html'))], { encoding: 'utf8' });
+const fontLog = execFileSync('python3', [path.join(HERE, 'fonts.py'), FONTS, path.join(OUT, 'assets'), ...textSources, ...WORDS.map((f) => path.join(PROJECT, f)), ownText(path.join(SRC, 'yk-app.js')), ownText(path.join(SRC, 'index.html')), path.join(SITE, 'site.js'), ...deskFiles.map((f) => path.join(DESK, f))], { encoding: 'utf8' });
 process.stdout.write(fontLog);
 
 const DARUMA = (shadow) => `
@@ -225,6 +285,7 @@ write('assets/yk-app.js', fill(read(path.join(SRC, 'yk-app.js')), 'yk-app.js'));
 for (const f of [...SOUNDS, ...UNIT_SOUND, ...SCRIPTS]) copy(path.join(PROJECT, f), 'assets/' + f);
 /* the spoken clips kept as files (an app with many of them): audio/clips.js names them, sound.js fetches each when it is played */
 if (L.audio && has(L.audio)) for (const f of fs.readdirSync(path.join(PROJECT, L.audio)).filter((f) => /\.mp3$/.test(f))) copy(path.join(PROJECT, L.audio, f), 'assets/' + L.audio + '/' + f);
+for (const f of fs.readdirSync(SITE).filter((f) => /\.(css|js)$/.test(f))) copy(path.join(SITE, f), 'site/' + f);
 write('index.html', fill(read(path.join(SRC, 'index.html')), 'index.html'));
 write('manifest.webmanifest', fill(read(path.join(SRC, 'manifest.webmanifest')), 'manifest.webmanifest'));
 /* the typeface's licence comes with Windows line ends, which git stores as plain ones: the worker's checksum (sw.js) is of the file as it is served */

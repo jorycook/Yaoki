@@ -12,6 +12,12 @@
   var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   /* test hooks, on a developer's machine only: the start state comes from the address, and nothing is saved */
   var TEST = LOCAL && query.has('yktest');
+  /* a link from the site's home page may name a place to open (?open=Notebook: the tab bar's places) and a level to study
+     (?level=N4). They are taken once, and the address is cleaned so a reload does not take them again */
+  var wants = { open: /^(Main|Notebook|Mock|Readiness|Extras)$/.test(query.get('open') || '') ? query.get('open') : '', level: /^(N[2-5]|KANA)$/.test(query.get('level') || '') ? query.get('level') : '' };
+  if ((wants.open || wants.level) && !TEST && window.history && history.replaceState) {
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  }
   var view = document.getElementById('yk-view');
   var stage = document.getElementById('yk-stage');
   var root = document.documentElement;
@@ -23,6 +29,17 @@
   /* "artifact": the same app shown as a page inside Claude, where nothing can be installed or stored for offline use */
   var HOSTED = window.__ykHost === 'artifact';
   if (HOSTED) root.classList.add('yk-hosted');
+  /* installed: opened from the Home Screen, or in the app window a desktop browser gives an installed page. A desktop browser can
+     move the open tab into that window without reloading it, so this is asked each time, and the change is listened for (below) */
+  var modeQuery = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
+  function isStandalone() { return navigator.standalone === true || !!(modeQuery && modeQuery.matches); }
+  var standalone = isStandalone();
+  /* the website: in a browser window of at least 700 by 560 the page is a page of the Yaoki site and the design is laid out
+     for a desktop, fluid in a pane beside the app's sidebar (see index.html and app.css). The same rule is in site/site.js,
+     which applies it before the first paint; from then on fit() owns it. Never when installed, nor as the preview inside Claude */
+  /* a build for the phone app's own address is never a page of the website (build.mjs, YK_FOR) */
+  var SITE_PAGE = '%YK_FOR%' === 'site';
+  function wantDesk() { return SITE_PAGE && !isStandalone() && !HOSTED && window.innerWidth >= 700 && window.innerHeight >= 560; }
   var fluid = false;
   /* saved data is kept per copy of the app: two copies under one web address must not share or delete each other's */
   var HOME = location.pathname.replace(/[^/]*$/, '');
@@ -548,6 +565,21 @@
 
   /* ---------- fit the design to the screen ---------- */
   function fit() {
+    var desk = wantDesk();
+    root.classList.toggle('yk-desk', desk);
+    if (desk) {
+      /* the website: the screens are laid out fluid in the pane (app.css), nothing is scaled */
+      stage.style.transform = 'none';
+      stage.style.width = '100%';
+      stage.style.height = '100%';
+      root.classList.remove('yk-boxed');
+      root.classList.remove('yk-sideways');
+      syncSide();
+      return;
+    }
+    stage.style.width = '';
+    if (sheetOpen) { sheetOpen = null; setInert(false); }
+    if (footBox && sideBox && footBox.parentNode !== sideBox) sideBox.appendChild(footBox);
     var vw = view.clientWidth;
     var vh = Math.min(view.clientHeight, window.innerHeight || view.clientHeight);
     if (!vw || !vh) return;
@@ -595,7 +627,282 @@
     var sideways = !fluid && boxed && vw > vh && vh < 560 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     root.classList.toggle('yk-sideways', !!sideways);
   }
+  /* ---------- the desktop's sidebar ---------- */
+  /* The sidebar (index.html) is a mirror of the tab bar inside the pane: the same places, with the labels, the one that is
+     current and the ones that are not open yet read off the pane's own tab bar, and a click on a sidebar item clicks the pane's
+     one, so the screens' own handlers run. A place the tab bar gains that index.html does not list gets an item made from the
+     tab itself (mirrorTabs). On a screen without the tab bar (a lesson, a mock, the goal) the items wait, as they do
+     on the phone, and the note under them says how to come back. The Menu item opens the app's menu (Shell.dc.html) */
+  var sideNav = document.querySelector('[data-app-nav]');
+  var sideNote = document.querySelector('[data-app-note]');
+  var sideItems = sideNav ? Array.prototype.slice.call(sideNav.querySelectorAll('[data-tab]')) : [];
+  var menuItem = sideNav ? sideNav.querySelector('[data-app-menu]') : null;
+  var sideBox = document.querySelector('.app-side');
+  var mainBox = document.querySelector('.app-main');
+  var footBox = document.querySelector('.app-side .site-foot');
+  /* what the note under the sidebar's places says on a screen without the tab bar */
+  var NOTES = { Install: 'Choose Continue in the browser, below, to use these.', Goal: 'Set your goal first: these open once the plan is made.' };
+  var NOTE = 'Close what is open (at its top) to use these.';
+  function screenRoot() { return stage.querySelector('.yk-screen [data-yk]') || stage.querySelector('.sc-host > [data-yk]:not([data-yk="Shell"])'); }
+  function paneTab(name) {
+    var tabs = stage.querySelector('nav[aria-label="Main"]');
+    return tabs ? tabs.querySelector('a[href="' + name + '.dc.html"]') : null;
+  }
+  /* a place the tab bar has and the sidebar was not written with (a tab the app gains later) gets an item of its own, with the
+     tab's own icon and label, where the tab bar has it: after the item of the tab before it */
+  /* a copied icon gets ids of its own: the copy comes first in the page, so a gradient, clip or mask the tab's icon names by its id
+     (url(#…), href="#…") would otherwise be looked up in the copy, which is hidden whenever the sidebar is, and the tab's own icon
+     would lose it */
+  function ownIds(icon) {
+    var all = [icon].concat(Array.prototype.slice.call(icon.querySelectorAll('*')));
+    all.forEach(function (el) {
+      if (!el.id) return;
+      var o = el.id, n = o + '-yk-side';
+      el.id = n;
+      all.forEach(function (x) {
+        Array.prototype.forEach.call(x.attributes, function (a) {
+          var v = a.value;
+          var w = v === '#' + o ? '#' + n : [['url(#', ')'], ['url("#', '")'], ["url('#", "')"]].reduce(function (t, q) { return t.split(q[0] + o + q[1]).join(q[0] + n + q[1]); }, v);
+          if (w !== v) a.value = w;
+        });
+      });
+    });
+  }
+  function mirrorTabs(tabs) {
+    var prev = null;
+    /* the items as the page has them now */
+    sideItems = Array.prototype.slice.call(sideNav.querySelectorAll('[data-tab]'));
+    Array.prototype.forEach.call(tabs.querySelectorAll('a[href$=".dc.html"]'), function (src) {
+      var name = src.getAttribute('href').replace(/\.dc\.html$/, '');
+      var item = null;
+      for (var i = 0; i < sideItems.length; i++) if (sideItems[i].getAttribute('data-tab') === name) item = sideItems[i];
+      if (!item) {
+        item = document.createElement('button');
+        item.type = 'button';
+        item.setAttribute('data-tab', name);
+        var icon = src.querySelector('svg');
+        if (icon) {
+          icon = icon.cloneNode(true);
+          ['width', 'height', 'style', 'class'].forEach(function (k) { icon.removeAttribute(k); });
+          icon.setAttribute('aria-hidden', 'true');
+          ownIds(icon);
+          item.appendChild(icon);
+        }
+        var label = document.createElement('span');
+        label.textContent = (src.textContent || '').trim() || name;
+        item.appendChild(label);
+        sideNav.insertBefore(item, prev ? prev.nextSibling : sideNav.firstChild);
+        sideItems.push(item);
+      }
+      prev = item;
+    });
+  }
+  /* the tab bar's labels change by their text alone at times (a count on a tab): the stage's observer below watches the screens'
+     structure only, so the tab bar shown is watched for its text, and only a real change of it asks for a sync */
+  var watchedBar = null;
+  var barWatch = window.MutationObserver ? new MutationObserver(function (list) {
+    for (var i = 0; i < list.length; i++) if (list[i].oldValue !== list[i].target.data) { askSync(); return; }
+  }) : null;
+  var syncPending = false;
+  function syncSide() {
+    syncPending = false;
+    holdBack();
+    /* the place a link asked for opens as soon as the tab bar offers it (its own guards apply: a place not open yet is left) */
+    if (wants.open) {
+      var tabs = stage.querySelector('nav[aria-label="Main"]');
+      if (tabs) {
+        var want = paneTab(wants.open);
+        wants.open = '';
+        if (want && want.getAttribute('aria-disabled') !== 'true' && want.getAttribute('aria-current') !== 'page') want.click();
+      }
+    }
+    if (!sideNav || !root.classList.contains('yk-desk')) return;
+    var bar = stage.querySelector('nav[aria-label="Main"]');
+    if (bar) mirrorTabs(bar);
+    if (barWatch && bar !== watchedBar) { barWatch.disconnect(); watchedBar = bar; if (bar) barWatch.observe(bar, { subtree: true, characterData: true, characterDataOldValue: true }); }
+    var any = false;
+    sideItems.forEach(function (a) {
+      var src = paneTab(a.getAttribute('data-tab'));
+      var off = !src || src.getAttribute('aria-disabled') === 'true';
+      if (src) {
+        any = true;
+        var label = (src.textContent || '').trim();
+        var span = a.querySelector('span');
+        if (label && span && span.textContent !== label) span.textContent = label;
+      }
+      a.setAttribute('aria-disabled', off ? 'true' : 'false');
+      a.disabled = off;
+      if (src && src.getAttribute('aria-current') === 'page') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var root0 = screenRoot();
+    var name = root0 ? root0.getAttribute('data-yk') : '';
+    if (sideNote) { sideNote.hidden = any; sideNote.textContent = NOTES[name] || NOTE; }
+    /* the Menu item works once the app's shell is up (not on the Add to Home Screen page) */
+    if (menuItem) { var canMenu = !!(window.ykApp && window.ykApp.openMenu); menuItem.disabled = !canMenu; menuItem.setAttribute('aria-disabled', canMenu ? 'false' : 'true'); }
+    /* under 1000 px there is no sidebar: the site's footer sits under the pane instead */
+    if (footBox && mainBox && sideBox) {
+      var wide = window.innerWidth >= 1000;
+      if (wide && footBox.parentNode !== sideBox) sideBox.appendChild(footBox);
+      else if (!wide && footBox.parentNode !== mainBox) mainBox.appendChild(footBox);
+    }
+    /* the column can be scrolled from the keyboard when it overflows */
+    if (mainBox) mainBox.tabIndex = mainBox.scrollHeight > mainBox.clientHeight + 1 ? 0 : -1;
+    watchSheet();
+  }
+  /* the app's menu is a dialog here: focus goes into it when it opens, the rest of the page waits (inert) while it is open,
+     and focus goes back to what opened it when it closes */
+  var sheetOpen = null;
+  var opener = null;
+  function setInert(on) {
+    var screen = stage.querySelector('.yk-screen');
+    [screen, sideBox, document.querySelector('.site-bar'), footBox].forEach(function (el) { if (el) { if (on) el.setAttribute('inert', ''); else el.removeAttribute('inert'); } });
+  }
+  function watchSheet() {
+    var sheet = stage.querySelector('.yk-sheet');
+    if (sheet && sheet !== sheetOpen) {
+      sheetOpen = sheet;
+      opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+      setInert(true);
+      sheet.tabIndex = -1;
+      try { sheet.focus({ preventScroll: true }); } catch (e) { sheet.focus(); }
+    } else if (!sheet && sheetOpen) {
+      sheetOpen = null;
+      setInert(false);
+      if (opener && document.contains(opener) && !opener.disabled) { try { opener.focus({ preventScroll: true }); } catch (e) {} if (byPointer) clicked = opener; }
+      opener = null;
+    }
+    watchDialog();
+  }
+  /* a screen's own dialogs ([role="dialog"][aria-modal="true"]: the mock's answer sheet, a quit or open-early question) are
+     dialogs here too: focus goes into one when it opens and stays in it (Tab cycles inside), the keys act in it only, Escape
+     closes it through its close control (data-k="close" or data-d="close", else a button named Close), and focus goes back when
+     it closes */
+  var dlgOpen = null;
+  var dlgOpener = null;
+  function openDialog() {
+    var all = stage.querySelectorAll('.yk-screen [role="dialog"][aria-modal="true"]');
+    for (var i = all.length - 1; i >= 0; i--) if (usable(all[i])) return all[i];
+    return null;
+  }
+  function dialogClose(dlg) {
+    var box = dlg.parentNode || dlg;
+    var c = box.querySelectorAll('[data-k="close"], [data-d="close"]');
+    for (var i = 0; i < c.length; i++) if (usable(c[i])) return c[i];
+    c = box.querySelectorAll('button[aria-label^="Close"]');
+    for (var j = 0; j < c.length; j++) if (usable(c[j])) return c[j];
+    return null;
+  }
+  function focusables(dlg) {
+    return Array.prototype.filter.call(dlg.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])'), usable);
+  }
+  function watchDialog() {
+    var dlg = openDialog();
+    if (dlg && dlg !== dlgOpen) {
+      if (!dlgOpen) dlgOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+      dlgOpen = dlg;
+      if (!dlg.hasAttribute('tabindex')) dlg.tabIndex = -1;
+      if (!dlg.contains(document.activeElement)) { try { dlg.focus({ preventScroll: true }); } catch (e) { dlg.focus(); } }
+    } else if (!dlg && dlgOpen) {
+      dlgOpen = null;
+      if (dlgOpener && document.contains(dlgOpener) && !dlgOpener.disabled && usable(dlgOpener)) { try { dlgOpener.focus({ preventScroll: true }); } catch (e) {} if (byPointer) clicked = dlgOpener; }
+      dlgOpener = null;
+    }
+  }
+  function askSync() {
+    if (syncPending) return;
+    syncPending = true;
+    (window.requestAnimationFrame || setTimeout)(syncSide);
+  }
+  if (sideNav) {
+    sideNav.addEventListener('click', function (e) {
+      var a = e.target.closest ? e.target.closest('[data-tab]') : null;
+      if (!a) return;
+      e.preventDefault();
+      var src = paneTab(a.getAttribute('data-tab'));
+      if (src && src.getAttribute('aria-disabled') !== 'true') src.click();
+    });
+    if (menuItem) menuItem.addEventListener('click', function () { if (window.ykApp && window.ykApp.openMenu) window.ykApp.openMenu(); });
+    if (window.MutationObserver) new MutationObserver(askSync).observe(stage, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'aria-disabled'] });
+    window.addEventListener('resize', askSync);
+  }
+  /* on a desktop, Escape closes the app's menu, as a dialog closes */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !root.classList.contains('yk-desk')) return;
+    var close = stage.querySelector('.yk-scrim-close');
+    if (!close) { var dlg = openDialog(); close = dlg && dialogClose(dlg); }
+    /* else a panel the screen docks beside its content (not a modal dialog) that marks its close: data-k="close" */
+    if (!close && !openDialog()) close = marked('close')[0] || null;
+    if (close) { e.preventDefault(); close.click(); }
+  });
+  /* Tab stays in an open dialog of a screen */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || !root.classList.contains('yk-desk') || stage.querySelector('.yk-sheet')) return;
+    var dlg = openDialog();
+    if (!dlg) return;
+    var f = focusables(dlg);
+    if (!f.length) { e.preventDefault(); return; }
+    var at = f.indexOf(document.activeElement);
+    if (e.shiftKey ? at <= 0 : at === f.length - 1 || at < 0) {
+      e.preventDefault();
+      var to = e.shiftKey ? f[f.length - 1] : f[0];
+      try { to.focus({ preventScroll: true }); } catch (x) { to.focus(); }
+    }
+  });
+
+  /* ---------- the keyboard on a desktop ---------- */
+  /* The screens mark what the keyboard may do (src/desk/README.md): data-k="choice" on each answer, in order, which the keys 1 to 9
+     pick; data-k="go" on the main action (Check, Next, Start), which Enter takes; data-k="play" on a sound to play, which Space
+     plays. Only on the desktop layout, never with a modifier key, never while typing in a field, and not while the menu dialog is
+     open; while a screen's dialog is open, in that dialog only. Enter on a control reached with the keyboard does what that control
+     does; on an answer just picked, or on a control a click left the focus on, it goes on (the main action's key). */
+  function usable(el) {
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  }
+  function marked(k) { return Array.prototype.filter.call((openDialog() || stage).querySelectorAll('[data-k="' + k + '"]'), usable); }
+  /* the control a mouse or a finger last pressed: it keeps the focus after the click, but was not chosen with the keyboard (Tab
+     clears it) */
+  var clicked = null;
+  /* whether the last thing the learner did was with the mouse or a finger (then a dialog that closes gives the focus back to its
+     opener as the mouse's, so Enter still takes the main action) or with the keyboard */
+  var byPointer = false;
+  document.addEventListener('pointerdown', function (e) { byPointer = true; clicked = e.target && e.target.closest ? e.target.closest('button, a[href], [tabindex], summary, [role="button"]') : null; }, true);
+  document.addEventListener('keydown', function (e) { if (!/^(Shift|Control|Alt|Meta)$/.test(e.key)) byPointer = false; if (e.key === 'Tab') clicked = null; }, true);
+  document.addEventListener('keydown', function (e) {
+    if (!root.classList.contains('yk-desk') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (stage.querySelector('.yk-sheet')) return;
+    var t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    /* focus on the page itself, the pane or something in it that is not a control counts as no focus; so does a control the mouse
+       left the focus on (a click focuses a button, but the learner did not choose it with the keyboard: Enter is the main action's) */
+    var idle = !t || t === document.body || t === document.documentElement || t === mainBox || t === dlgOpen || t === clicked || !(t.matches && t.matches('button, a[href], [tabindex], summary, [role="button"]'));
+    var onChoice = !!(t && t.getAttribute && t.getAttribute('data-k') === 'choice');
+    if (/^[1-9]$/.test(e.key) && !e.shiftKey) {
+      var c = marked('choice')[+e.key - 1];
+      if (c) { e.preventDefault(); c.click(); }
+      return;
+    }
+    if (e.key === 'Enter' && (idle || onChoice)) {
+      /* the main action; on a screen without one, its way on (data-k="on": the week test's next week when every answer was right) */
+      var go = marked('go');
+      if (!go.length) go = marked('on');
+      if (go.length) {
+        e.preventDefault();
+        /* the answer gives up the focus as the screen goes on: the next question may reuse its button, and Space would press it */
+        if (onChoice && t.blur) t.blur();
+        go[go.length - 1].click();
+      }
+      return;
+    }
+    if (e.key === ' ' && (idle || onChoice)) {
+      var play = marked('play')[0];
+      if (play) { e.preventDefault(); play.click(); }
+    }
+  });
+
   window.addEventListener('resize', fit);
+  if (modeQuery) { if (modeQuery.addEventListener) modeQuery.addEventListener('change', fit); else if (modeQuery.addListener) modeQuery.addListener(fit); }
   window.addEventListener('orientationchange', function () { setTimeout(fit, 60); setTimeout(fit, 400); });
   window.addEventListener('pageshow', fit);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
@@ -656,23 +963,102 @@
   function onScreen(name) {
     var arrived = name !== screenNow;
     screenNow = name;
+    if (arrived) arrive(name);
     wantAwake = !!AWAKE[name];
     syncLock();
     if (theme && arrived) theme.setAttribute('content', name === 'MockRun' ? '#1B2440' : '#F4F5F9');
     if (arrived) restartIfUpdated(false);
   }
 
+  /* ---------- the browser's tab and its Back button ----------
+     The website's tab names the screen the learner is on. The browser's Back button goes back as the app's own controls do: it
+     closes the app's menu, a screen's dialog or a panel docked beside it (as Escape does), else it presses the screen's own close
+     or back button (Close lesson, Back to the week path, Leave the review, Quit the mock: a mock or a test asks first, as its
+     button does), else it goes back to the place the sidebar left (Path after Notebook). While there is such a way back the app
+     keeps one entry of its own on top of the page's history for Back to take, and takes it again if a way back is still there;
+     with none, Back leaves the app as on any page. Off in the checks' test mode (yktest), unless the address asks (ykback). */
+  var TITLES = { Goal: 'Your goal', Main: 'Path', Today: 'Today', Teach: 'Lesson', Compare: 'Compare', Drill: 'Drill', Star: 'Drill', Exam: 'Exam practice', Scene: 'Kanji', Reading: 'Reading', Listening: 'Listening', WeekTest: 'Week test', Notebook: 'Notebook', Review: 'Review', Mock: 'Mock exam', MockRun: 'Mock exam', MockFull: 'Mock exam', Readiness: 'Readiness', Kana: 'Kana', KanaWrite: 'Writing', KanaWords: 'Words', Extras: 'Games', GameMatch: 'Kanji match', GameCatch: 'Listening catch', GameBuild: 'Sentence builder', GameParts: 'Kanji parts', Install: 'Add to Home Screen' };
+  var baseTitle = document.title;
+  var BACK = !!(window.history && history.pushState) && (!TEST || query.has('ykback'));
+  var held = false;
+  var dropping = 0;
+  var backing = false;
+  var curTab = '';
+  var prevTab = '';
+  /* an entry of ours left from before a reload is the page's own entry now (the one under it cannot be taken back safely) */
+  try { if (BACK && history.state && history.state.yk) history.replaceState(null, ''); } catch (e) {}
+  function tabsShown() { return !!stage.querySelector('nav[aria-label="Main"]'); }
+  function exitOf(box) {
+    var b = box ? box.querySelectorAll('button[aria-label], a[aria-label]') : [];
+    for (var i = 0; i < b.length; i++) if (/^(Close|Back|Leave|Quit)\b/.test(b[i].getAttribute('aria-label') || '') && usable(b[i])) return b[i];
+    return null;
+  }
+  function wayBack() {
+    var menu = stage.querySelector('.yk-scrim-close');
+    if (menu) return menu;
+    var dlg = openDialog();
+    if (dlg) return dialogClose(dlg);
+    var docked = marked('close')[0];
+    if (docked) return docked;
+    var own = exitOf(screenRoot());
+    if (own) return own;
+    if (prevTab && prevTab !== curTab && tabsShown()) {
+      var t = paneTab(prevTab);
+      if (t && t.getAttribute('aria-disabled') !== 'true') return t;
+    }
+    return null;
+  }
+  function holdBack() {
+    /* not while the app restarts into a newer copy: going back in the history would cancel the reload */
+    if (!BACK || restarting) return;
+    var want = !!wayBack();
+    if (want && !held) {
+      try { history.pushState({ yk: 1 }, ''); held = true; } catch (e) {}
+    } else if (!want && held) {
+      held = false;
+      dropping++;
+      try { history.back(); } catch (e) { dropping--; }
+    }
+  }
+  function arrive(name) {
+    var t = TITLES[name];
+    /* a place of the tab bar not named above (a tab the app gains later) is called what its tab says */
+    if (!t && tabsShown()) {
+      var here = stage.querySelector('nav[aria-label="Main"] a[aria-current="page"]');
+      if (here && here.getAttribute('href') === name + '.dc.html') t = (here.textContent || '').trim();
+    }
+    document.title = t ? t + ' · ' + baseTitle : baseTitle;
+    if (tabsShown()) {
+      if (curTab && curTab !== name && !backing) prevTab = curTab;
+      curTab = name;
+    }
+    backing = false;
+    setTimeout(holdBack, 0);
+  }
+  window.addEventListener('popstate', function (e) {
+    if (!BACK || restarting) return;
+    if (dropping > 0) { dropping--; return; }
+    /* Forward, onto our own entry: it is ours again (and dropped if there is no way back now) */
+    if (e.state && e.state.yk) { held = true; holdBack(); return; }
+    held = false;
+    var b = wayBack();
+    if (b) {
+      if (prevTab && b === paneTab(prevTab)) { backing = true; prevTab = ''; }
+      b.click();
+    }
+    setTimeout(holdBack, 60);
+  });
+
   /* a link to another screen file means nothing here: if a screen did not handle the tap, swallow it */
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (a && !e.defaultPrevented && /\.dc\.html?([?#].*)?$/.test(a.getAttribute('href') || '')) e.preventDefault();
   });
-  /* no pinch zoom, no double-tap zoom: the design already fills the screen */
+  /* no pinch zoom, no double-tap zoom: the design already fills the screen (on the desktop the page around it may still be selected) */
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-  document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+  view.addEventListener('dblclick', function (e) { e.preventDefault(); });
 
   /* ---------- which page to open ---------- */
-  var standalone = navigator.standalone === true || !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var ua = navigator.userAgent || '';
   var iPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   var iPhone = /iPhone|iPod/.test(ua);
@@ -702,6 +1088,7 @@
     /* 'yes' once every file of the app is stored on the device (by this copy's own worker), 'no' until then, 'never'
        where that cannot happen */
     offline: function () { return offline; },
+    wants: wants,
     onScreen: onScreen,
     useBrowser: function () {
       try { sessionStorage.setItem(KEY + '.browser', '1'); } catch (e) {}

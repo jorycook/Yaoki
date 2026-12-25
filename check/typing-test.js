@@ -6,8 +6,8 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const url = 'file://' + path.resolve(__dirname, '..', 'docs', 'typing', 'index.html');
-// The app's saved state lives under its folder: on this file:// page, docs/.
-const appKey = 'yaoki.v1:' + path.resolve(__dirname, '..', 'docs') + '/';
+// The app's saved state lives under its folder: on this file:// page, docs/study/.
+const appKey = 'yaoki.v1:' + path.resolve(__dirname, '..', 'docs', 'study') + '/';
 const shots = process.env.SHOTS;
 
 let failures = 0;
@@ -106,6 +106,7 @@ async function waitFor(fn, ms = 5000) {
   let page = await open();
   check('page loads with no script errors', errors.length === 0, errors.join('\n'));
   check('brand is タイピング · Yaoki Typing', /タイピング\s*Yaoki Typing/.test(await page.textContent('.brand')));
+  check('the site nav marks Typing', (await page.textContent('.site-nav [aria-current="page"]')) === 'Typing');
   check('three input methods in the app\'s words', (await page.$$eval('#modes button', (b) => b.map((x) => x.textContent))).join('|') === 'ローマ字　Romaji|記号　Symbol keys|かな入力　Kana input');
   check('the heading names them input methods', /入力方法\s*Input method/.test(await page.textContent('#mode-h')));
   check('the Japanese in their description is marked as Japanese', (await page.textContent('#mode-desc [lang="ja"]')) === '英数');
@@ -119,6 +120,7 @@ async function waitFor(fn, ms = 5000) {
   await page.click('#start');
   check('start opens the round', (await state(page)).phase === 'play');
   check('the brand bar is out of the way during a round', !(await page.isVisible('.bar')));
+  check('the site header is out of the way during a round', !(await page.isVisible('.site-bar')));
   for (let i = 0; i < 6; i++) {
     const t = await target(page);
     await page.keyboard.type(t.spell, { delay: 25 });
@@ -506,7 +508,7 @@ async function waitFor(fn, ms = 5000) {
     window.ykSound = { has: () => true, unlock: () => true, play: (clip) => { window.__played = clip; return true; } };
   }, SFX_STUB, MUSIC_STUB]);
   check('the menu opens at the learner\'s course words', (await page.textContent('#modes [aria-pressed="true"]')).includes('ローマ字') && (await page.getAttribute('#stages [aria-pressed="true"]', 'data-stage')) === 'course' && await page.isVisible('#course-pick'));
-  check('the N4 weeks load from ../assets', await waitFor(async () => (await page.$$('#units .option')).length === 10, 10000));
+  check('the N4 weeks load from ../study/assets', await waitFor(async () => (await page.$$('#units .option')).length === 10, 10000));
   check('the learner\'s week is picked and marked 今', /第3週/.test(await page.textContent('#units [aria-pressed="true"]')) && /今/.test(await page.textContent('#units [aria-pressed="true"]')));
   await page.click('#start');
   const w = await target(page);
@@ -979,7 +981,9 @@ async function waitFor(fn, ms = 5000) {
   const fits = () => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
   const underRoute = (st) => {
     const u = st.under;
-    return !!u && u.x >= 10 && u.x + u.w <= st.W - 10 && u.y >= 168 + 10 && u.y + u.h <= u.foot;
+    // its edges are rounded (the game's underBox), so its right edge is held to the room's edge rounded too: on the website the
+    // round's scene is scaled to the window and its width W is not a whole number
+    return !!u && u.x >= 10 && u.x + u.w <= Math.round(st.W - 10) && u.y >= 168 + 10 && u.y + u.h <= u.foot;
   };
   await pick(page, 1, 'kanji:sentences');
   await page.click('#len-seg button:nth-child(3)');

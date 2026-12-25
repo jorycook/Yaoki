@@ -19,9 +19,44 @@
 <link rel="stylesheet" href="./assets/fonts.css">
 <link rel="stylesheet" href="./assets/app.css">
 <link rel="stylesheet" href="./assets/screens.css">
+<link rel="stylesheet" href="./site/site.css">
+<link rel="stylesheet" href="./assets/desk.css">
+<script src="./site/site.js" data-root="%SITE_ROOT%" data-page="%SITE_PAGE%" data-licences="licenses.txt" data-app="%YK_FOR%"></script>
 </head>
 <body>
-<div id="yk-view"><div id="yk-stage"></div></div>
+<!-- In a browser window of at least 700 by 560 this page is a page of the Yaoki website, with the app laid out for a desktop: the
+     site's header, then the app shell: a sidebar with the app's own navigation (from 1000 px wide) and the app's pane, as wide and
+     as tall as the window leaves, where each screen has its landscape layout (src/desk/). The sidebar mirrors the tab bar inside
+     the pane, which it replaces (yk-app.js, syncSide); under 1000 px the site's footer moves from the sidebar to under the pane. On a phone, from the Home Screen and as the preview inside Claude, only #yk-view is laid out: the design owns
+     the whole screen and none of the rest exists (app.css). -->
+<header class="site-bar" data-site-bar></header>
+<div class="app-shell">
+<aside class="app-side" aria-label="%APP_NAME%">
+<div class="app-side-head">
+<div class="kicker"><span lang="ja">やおき</span> · JLPT STUDY</div>
+<p class="app-side-name">%APP_NAME%</p>
+<!-- #if N1 -->
+<span class="hint">The N1 course, planned to your exam date</span>
+<!-- #else -->
+<span class="hint">The kana, then N5 to N2, a level at a time</span>
+<!-- #end -->
+</div>
+<nav class="app-nav" aria-label="In the app" data-app-nav>
+<button type="button" data-tab="Main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><path d="M8.5 19h9a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15.5"/><circle cx="18" cy="5" r="2.5"/></svg><span>Path</span></button>
+<button type="button" data-tab="Notebook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h5"/></svg><span>Notebook</span></button>
+<button type="button" data-tab="Mock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span>Mock exam</span></button>
+<button type="button" data-tab="Readiness"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Readiness</span></button>
+<!-- #if !N1 -->
+<button type="button" data-tab="Extras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7.5h10a5 5 0 0 1 4.9 6l-.5 2.4a2.6 2.6 0 0 1-4.5 1.2L15.2 15H8.8l-1.7 2.1a2.6 2.6 0 0 1-4.5-1.2l-.5-2.4A5 5 0 0 1 7 7.5z"/><path d="M8 10.2v3.4M6.3 11.9h3.4"/><path d="M15.6 10.6h.01M17.6 12.8h.01"/></svg><span>Games</span></button>
+<!-- #end -->
+<button type="button" data-app-menu><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+</nav>
+<p class="hint app-side-note" data-app-note hidden></p>
+<a class="app-side-link" href="%SITE_ROOT%#phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span>Use it on your phone</span></a>
+<footer class="site-foot" data-site-foot></footer>
+</aside>
+<main class="app-main" tabindex="-1"><div id="yk-view"><div id="yk-stage"></div></div></main>
+</div>
 <div id="yk-sideways" role="status"><div lang="ja">縦向きでお使いください</div><div>Turn the phone upright</div></div>
 <noscript>Yaoki needs JavaScript to run.</noscript>
 <script src="./assets/build.js"></script>

@@ -38,8 +38,11 @@ html.yk-hosted #yk-view { position: fixed; left: 0; right: 0; top: env(safe-area
 }
 html.yk-ready #yk-stage { visibility: visible; }
 #yk-stage > .sc-host { width: 390px; height: 100%; }
+/* each screen's root is 100% tall (the build makes the screens fluid): the frame the runtime puts round it, inside the shell's
+   wrapper, passes the height on */
+.yk-screen > .sc-host { height: 100%; }
 
-/* in a wide window the app sits in the middle like a phone */
+/* in a window too wide for a phone and too small for the website (521 to 699 px) the app sits in the middle like a phone */
 html.yk-boxed, html.yk-boxed body, html.yk-boxed #yk-view { background: #C9D0E3; }
 html.yk-boxed #yk-stage { border-radius: 30px; box-shadow: 0 0 0 3px #1B2440, 0 20px 50px rgba(27, 36, 64, 0.28); }
 
@@ -71,6 +74,72 @@ html.yk-sideways #yk-sideways {
 }
 html.yk-sideways #yk-sideways [lang="ja"] { font-size: 20px; font-weight: 800; }
 
+/* ---------- the website: the app as a desktop page ----------
+   In a browser window of at least 700 by 560 (yk-app.js, wantDesk; site.js decides the same before the first paint) the page is a
+   page of the Yaoki website and the design is laid out for a desktop: no scaling, the screens fluid in a pane as wide and as tall as
+   the window leaves under the header, the phone's empty zones gone, the tab bar inside the pane replaced by the sidebar from
+   1000 px wide, and from a pane of 880 px each screen in its landscape layout (src/desk/). Anywhere else (a phone, the installed
+   app, the preview inside Claude) the shell does not exist: it is hidden, and its wrappers are laid out as if they were not there,
+   so #yk-view is body's child and fills the screen exactly as before. */
+html:not(.yk-desk) :is(.site-bar, .site-foot, .app-side) { display: none; }
+/* the wrappers have no box of their own, and hand the design nothing of their own either (site.css gives them a font and a colour,
+   which their children would inherit even without a box): the design inherits from body exactly as it always did */
+html:not(.yk-desk) :is(.app-shell, .app-main) { display: contents; font: inherit; color: inherit; }
+/* the page: no scroll of its own (the pane scrolls inside), the site's ground in light or dark, the chrome's text selectable */
+html.yk-desk, html.yk-desk body { position: static; height: 100%; overflow: hidden; overscroll-behavior: auto; background: var(--ground); color: var(--ink); color-scheme: light dark; -webkit-user-select: text; user-select: text; }
+html.yk-desk[data-theme="light"], html.yk-desk[data-theme="light"] body { color-scheme: light; }
+html.yk-desk[data-theme="dark"], html.yk-desk[data-theme="dark"] body { color-scheme: dark; }
+html.yk-desk body { display: flex; flex-direction: column; }
+html.yk-desk .site-bar { flex-shrink: 0; position: static; }
+html.yk-desk .app-shell { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); font: 500 15px/1.45 var(--ui); color: var(--ink); }
+/* the sidebar: the app's own navigation, a mirror of the tab bar in the pane (yk-app.js keeps them alike), and the site's footer */
+html.yk-desk .app-side { display: none; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 20px 14px 16px; border-right: 2px solid var(--line); }
+html.yk-desk .app-side-head { display: flex; flex-direction: column; gap: 2px; padding: 0 14px 8px; }
+/* the app's name: not a heading, as the screen in the pane carries the page's own (its h1) */
+html.yk-desk .app-side-head .app-side-name { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.2; }
+html.yk-desk .app-nav { display: flex; flex-direction: column; gap: 4px; }
+html.yk-desk .app-nav button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 15px; font-weight: 800; text-align: left; text-decoration: none; cursor: pointer; }
+@media (hover: hover) { html.yk-desk .app-nav button:hover { background: var(--card); color: var(--ink); } }
+html.yk-desk .app-nav [data-tab][aria-current="page"] { background: var(--card); color: var(--accent-ink); border-color: var(--outline); box-shadow: 0 3px 0 var(--hard); }
+html.yk-desk .app-nav [data-tab][aria-disabled="true"], html.yk-desk .app-nav [data-app-menu]:disabled { opacity: 0.45; cursor: default; pointer-events: none; }
+html.yk-desk .app-nav svg { width: 22px; height: 22px; flex-shrink: 0; }
+html.yk-desk .app-nav [data-app-menu] { margin-top: 6px; border-top: 2px solid var(--line); border-radius: 0; padding-top: 6px; min-height: 54px; }
+html.yk-desk .app-side-note { padding: 0 14px; }
+html.yk-desk .app-side-link { display: flex; align-items: center; gap: 10px; margin-top: 4px; padding: 6px 14px; color: var(--accent-ink); font-size: 13px; font-weight: 800; text-decoration: none; }
+html.yk-desk .app-side-link svg { width: 18px; height: 18px; flex-shrink: 0; }
+@media (hover: hover) { html.yk-desk .app-side-link:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+html.yk-desk .app-side .site-foot { margin-top: auto; padding: 14px 0 0; border-top: 2px solid var(--line); font-size: 11px; }
+html.yk-desk .app-side .site-wrap { padding: 0 14px; }
+html.yk-desk .app-side .site-legal { max-width: none; }
+/* the pane: the design, fluid, as wide as the window leaves beside the sidebar. It keeps its own light look in every theme and
+   inherits body's defaults. It is a size container (named yk): each screen has a landscape layout for a pane at least 880 px wide,
+   in src/desk/ (built into assets/desk.css); a narrower pane keeps the single column, which is never squeezed below the 760 px of
+   content it was drawn for (the column scrolls instead). The page itself never scrolls. Under 1000 px, where there is no
+   sidebar, the site's footer sits under the pane (yk-app.js moves it) */
+html.yk-desk .app-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+html.yk-desk .app-main:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: -3px; }
+html.yk-desk .app-main .site-foot { width: 100%; box-sizing: border-box; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+html.yk-desk #yk-view { flex-shrink: 0; width: 100%; height: 100%; min-height: 792px; box-sizing: border-box; container: yk / inline-size; background: #F4F5F9; color-scheme: light; font: 400 16px/normal 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; color: #1B2440; --yk-top: 16px; --yk-bottom: 16px; --yk-nav-bottom: 8px; }
+html.yk-desk #yk-stage { width: 100%; height: 100%; }
+html.yk-desk #yk-stage > .sc-host { width: 100%; }
+html.yk-desk #yk-sideways { display: none; }
+/* the app's menu, a sheet from the bottom on the phone, is a dialog in the middle of the pane here */
+html.yk-desk .yk-scrim { display: grid !important; place-items: center; box-sizing: border-box; padding: 24px; }
+html.yk-desk .yk-scrim-close { position: absolute; inset: 0; }
+html.yk-desk .yk-sheet { position: relative; width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; box-sizing: border-box; border-radius: 26px !important; border: 2px solid #1B2440 !important; box-shadow: 0 8px 0 #1B2440; padding-bottom: 20px !important; }
+/* a short pane scrolls the menu rather than squeezing its buttons (the sheet is a flex column on the phone) */
+html.yk-desk .yk-sheet > * { flex-shrink: 0; }
+@media (min-width: 1000px) {
+  html.yk-desk .app-shell { grid-template-columns: 240px minmax(0, 1fr); }
+  html.yk-desk .app-side { display: flex; }
+  html.yk-desk #yk-stage nav[aria-label="Main"] { display: none !important; }   /* the tab bar is drawn inline; the sidebar takes its place */
+}
+/* a pane of 880 px or more shows the landscape layouts (the window from 1120 px, less the sidebar, or from 880 to 999 px, where
+   there is no sidebar): they fit a window's height down to a 520 px pane (a 1920 x 1080 laptop at 150 % leaves about 540 under
+   the header, 520 with a bookmarks bar), and below that the column scrolls */
+@media (min-width: 1120px), (min-width: 880px) and (max-width: 999.98px) {
+  html.yk-desk #yk-view { min-height: 520px; }
+}
 /* reduced motion: every animation and transition, of every screen, Yaoki and the games, ends at once in its final state
    (the games' scripts read the setting themselves) */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; } }

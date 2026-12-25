@@ -66,7 +66,24 @@ const placed = (page) => page.evaluate(() => {
     if (r.width && r.height && r.top < top) { top = r.top; what = el.tagName.toLowerCase() + ' ' + (el.getAttribute('aria-label') || ''); }
   }
   const cls = document.documentElement.classList;
-  return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom, navBottom: nav ? nav.getBoundingClientRect().bottom : null, top, what, boxed: cls.contains('yk-boxed'), sideways: cls.contains('yk-sideways') };
+  // the website around the design (index.html, site/site.js): in a browser window from 700 by 560 the design is laid out for a desktop,
+  // fluid in a pane beside the app's sidebar; otherwise none of that is laid out at all
+  const rect = (el) => el && getComputedStyle(el).display !== 'none' ? ((r) => ({ x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom }))(el.getBoundingClientRect()) : null;
+  // the pane's inside (on the desktop it has a border on either side)
+  const viewEl = document.querySelector('#yk-view');
+  const vr = viewEl.getBoundingClientRect();
+  const view = { x: vr.x + viewEl.clientLeft, y: vr.y + viewEl.clientTop, width: viewEl.clientWidth, height: viewEl.clientHeight };
+  const paneNav = stage.querySelector('nav[aria-label="Main"]');
+  return { x: b.x, y: b.y, w: b.width, h: b.height, bottom: b.bottom, navBottom: nav ? nav.getBoundingClientRect().bottom : null, top, what, boxed: cls.contains('yk-boxed'), sideways: cls.contains('yk-sideways'),
+    desk: cls.contains('yk-desk'), view: { x: view.x, y: view.y, w: view.width, h: view.height }, bar: rect(document.querySelector('.site-bar')), side: rect(document.querySelector('.app-side')), rail: rect(document.querySelector('.app-rail')),
+    barDisplay: getComputedStyle(document.querySelector('.site-bar')).display, nav: [...document.querySelectorAll('.site-nav a')].map((a) => a.textContent).join('|'),
+    current: (document.querySelector('.site-nav [aria-current="page"]') || {}).textContent || '', cards: document.querySelectorAll('.home-cards .app-card').length,
+    paneNav: paneNav ? getComputedStyle(paneNav).display : null, sideCurrent: (document.querySelector('.app-nav [data-tab][aria-current="page"] span') || {}).textContent || '',
+    sideOff: [...document.querySelectorAll('.app-nav [data-tab][aria-disabled="true"] span')].map((s) => s.textContent).join('|'),
+    rootW: document.querySelector('#yk-stage .yk-screen [data-yk]') ? document.querySelector('#yk-stage .yk-screen [data-yk]').getBoundingClientRect().width : null,
+    footShown: !!(document.querySelector('.site-legal a') && document.querySelector('.site-legal a').getClientRects().length),
+    lastBottom: Math.max(...[...document.querySelectorAll('#yk-stage .yk-screen [data-yk] > *')].map((e) => e.getBoundingClientRect().bottom)),
+    scrollW: document.documentElement.scrollWidth, scrollH: document.documentElement.scrollHeight };
 });
 
 (async () => {
@@ -264,6 +281,7 @@ const placed = (page) => page.evaluate(() => {
       const r = await placed(page);
       ok(Math.abs(r.x) < 0.5 && Math.abs(r.y) < 0.5 && Math.abs(r.w - w) < 0.5 && Math.abs(r.h - h) < 0.5, `${name} ${w}x${h}: the design should fill the screen exactly, got ${JSON.stringify(r)}`);
       ok(Math.abs(r.navBottom - h) < 0.6, `${name}: the tab bar should end at the bottom edge, got ${r.navBottom}`);
+      ok(!r.desk && r.barDisplay === 'none', `${name}: no website chrome on a phone`);
       if (w === 402 || w === 440 || w === 375) await page.screenshot({ path: path.join(out, `app-fit-${w}x${h}.png`) });
       await ctx.close();
     }
@@ -283,7 +301,7 @@ const placed = (page) => page.evaluate(() => {
       ok(r.y < 0 && r.y >= -42 * (w / 390) - 0.5, `${name} under a status bar: only the empty top zone may be left out, got y=${r.y}`);
       ok(squeeze > 0.9695 && squeeze < 1.0005, `${name} under a status bar: proportions should stay within 3%, got ${squeeze.toFixed(4)}`);
       ok(r.top >= 0, `${name} under a status bar: nothing a learner sees may be cut off at the top, "${r.what}" is at ${r.top}`);
-      ok(!r.boxed && !r.sideways, `${name} under a status bar: no frame and no sideways note`);
+      ok(!r.boxed && !r.sideways && !r.desk, `${name} under a status bar: no frame, no sideways note, no website chrome`);
       if (w === 393 || w === 375 || w === 420) await page.screenshot({ path: path.join(out, `app-strip-${w}x${h}.png`) });
       await ctx.close();
     }
@@ -314,7 +332,7 @@ const placed = (page) => page.evaluate(() => {
       ok(Math.abs(r.bottom - h) < 0.6 && Math.abs(r.navBottom - h) < 0.6 && Math.abs(r.y + 42 * k) < 0.6, `${name}: only the empty top zone may be left out, and the tab bar should end at the bottom edge, got ${JSON.stringify(r)}`);
       ok(r.x >= -0.5 && Math.abs((r.x * 2 + r.w) - w) < 1, `${name}: the design should be centred sideways, got ${JSON.stringify(r)}`);
       ok(r.top >= 0, `${name}: nothing a learner sees may be cut off at the top, "${r.what}" is at ${r.top}`);
-      ok(!r.boxed && !r.sideways, `${name}: no frame and no sideways note`);
+      ok(!r.boxed && !r.sideways && !r.desk, `${name}: no frame, no sideways note, no website chrome`);
       if (w === 375 && h === 647) await page.screenshot({ path: path.join(out, `app-fit-${w}x${h}.png`) });
       await page.locator('nav a:has-text("Notebook")').first().tap({ timeout: 4000 });
       await page.waitForTimeout(500);
@@ -322,29 +340,91 @@ const placed = (page) => page.evaluate(() => {
       await ctx.close();
     }
 
-    // wide windows show the whole design in proportion, centred, in a phone frame
-    for (const [name, w, h] of [['laptop', 1280, 800], ['wide window', 844, 390], ['tablet upright', 810, 1080]]) {
+    // wide windows: from 700 by 560 the page is a page of the Yaoki website and the design is laid out for a desktop: fluid in a
+    // pane under the site header, as wide and as tall as the window leaves; from 1000 px wide the app's sidebar replaces the tab
+    // bar inside the pane, and from a pane of 880 px each screen has its landscape layout. A window too wide for a phone but
+    // smaller than that keeps the plain grey frame with the design centred
+    for (const [name, w, h] of [['laptop', 1280, 800], ['wide window', 844, 390], ['tablet upright', 810, 1080], ['narrow laptop window', 640, 800], ['short window', 1024, 600], ['wide desktop', 1600, 1000], ['laptop with a browser', 1366, 657], ['full HD', 1920, 1080], ['small window', 960, 600], ['1080p laptop at 150 %', 1280, 600], ['the same with a bookmarks bar', 1280, 578]]) {
+      const desk = w >= 700 && h >= 560;
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
       const page = await ctx.newPage();
       await page.goto(BASE + '?yktest&screen=Main');
       await ready(page);
       const r = await placed(page);
-      ok(Math.abs(r.w / r.h - 390 / 844) < 0.002, `${name}: proportions should be kept, got ${JSON.stringify(r)}`);
-      ok(r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= w + 0.5 && r.y + r.h <= h + 0.5, `${name}: the design should be inside the window, got ${JSON.stringify(r)}`);
-      ok(Math.abs((r.x * 2 + r.w) - w) < 1 && Math.abs((r.y * 2 + r.h) - h) < 1, `${name}: the design should be centred, got ${JSON.stringify(r)}`);
-      ok(r.boxed, `${name}: phone frame expected`);
       ok(!r.sideways, `${name}: no sideways note without a touch screen`);
-      if (name === 'laptop') await page.screenshot({ path: path.join(out, `app-fit-${w}x${h}.png`) });
-      // taps still land where they should when the design is scaled
-      await page.locator('nav a:has-text("Notebook")').first().click({ timeout: 4000 });
+      ok(r.scrollW <= w && r.scrollH <= h, `${name}: the page itself should not scroll, got ${r.scrollW}x${r.scrollH}`);
+      if (!desk) {
+        ok(Math.abs(r.w / r.h - 390 / 844) < 0.002, `${name}: proportions should be kept, got ${JSON.stringify(r)}`);
+        ok(r.boxed, `${name}: phone frame expected`);
+        ok(!r.desk && r.barDisplay === 'none', `${name}: no website chrome in a window this size`);
+        ok(r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= w + 0.5 && r.y + r.h <= h + 0.5, `${name}: the design should be inside the window, got ${JSON.stringify(r)}`);
+        ok(Math.abs((r.x * 2 + r.w) - w) < 1 && Math.abs((r.y * 2 + r.h) - h) < 1, `${name}: the design should be centred, got ${JSON.stringify(r)}`);
+      } else {
+        ok(r.desk && !r.boxed && r.bar, `${name}: the desktop layout with the site header expected, got ${JSON.stringify(r)}`);
+        ok(r.nav === 'Home|Study|Reader|Typing' && r.current === LV.navName, `${name}: the nav should list the four pages and mark this one, got ${r.nav} / ${r.current}`);
+        ok(Math.abs(r.x - r.view.x) < 1 && Math.abs(r.w - r.view.w) < 1 && Math.abs(r.y - r.view.y) < 1, `${name}: the design should fill its pane, got ${JSON.stringify(r)}`);
+        // the pane takes all the width the sidebar leaves; from a pane of 880 px the screen has its landscape layout, at most 1240 px
+        // wide in the middle of it (src/desk/_base.css)
+        const paneW = w - (w >= 1000 ? 240 : 0);
+        ok(Math.abs(r.view.w - paneW) < 2, `${name}: the pane should take the width beside the sidebar, ${paneW} px, got ${r.view.w}`);
+        const rootWant = paneW >= 880 ? Math.min(paneW, 1240) : paneW;
+        ok(Math.abs(r.rootW - rootWant) < 2, `${name}: the screen should be laid out ${rootWant} px wide, not at the phone's 390 px, got ${r.rootW}`);
+        ok(r.bar.bottom <= r.y + 0.5, `${name}: the header should sit above the pane, got ${JSON.stringify(r.bar)} against y=${r.y}`);
+        // a landscape layout (a pane of 880 px or more) fits the window down to a pane of 520 px; the single column keeps the 792 px
+        // it was drawn for
+        const floor = paneW >= 880 ? 520 : 792;
+        ok(Math.abs(r.h - Math.max(floor, h - r.bar.bottom)) < 1, `${name}: the pane should be as tall as the window under the header (never under ${floor}), got ${r.h}`);
+        ok(r.lastBottom <= r.y + r.h + 0.5, `${name}: the whole screen should fit its pane, got its last part at ${r.lastBottom} against the pane's ${r.y + r.h}`);
+        ok(r.footShown, `${name}: the site's footer should be on the page (in the sidebar, or under the pane without one)`);
+        if (w >= 1000) {
+          ok(r.side && r.side.x < r.x && r.paneNav === 'none', `${name}: the sidebar should replace the tab bar inside the pane, got side=${JSON.stringify(r.side)} paneNav=${r.paneNav}`);
+          ok(r.sideCurrent === 'Path' && !r.sideOff.includes('Notebook'), `${name}: the sidebar should mark Path and offer the notebook, got "${r.sideCurrent}" / off: ${r.sideOff}`);
+        } else ok(!r.side && r.paneNav === 'grid', `${name}: no sidebar; the tab bar stays inside the pane, got side=${JSON.stringify(r.side)} paneNav=${r.paneNav}`);
+        ok(!r.rail && r.cards === 0, `${name}: the app page has no rail of cards: the pane takes the width, got ${JSON.stringify(r.rail)} / ${r.cards} cards`);
+      }
+      if (name === 'laptop' || name === 'wide desktop') await page.screenshot({ path: path.join(out, `app-fit-${w}x${h}.png`) });
+      // the notebook opens from the tab bar, or from the sidebar where that stands in for it
+      if (desk && w >= 1000) await page.locator('.app-nav [data-tab="Notebook"]').click({ timeout: 4000 });
+      else await page.locator('#yk-stage nav a:has-text("Notebook")').first().click({ timeout: 4000 });
       await page.waitForTimeout(500);
       ok((await text(page)).includes('間違いノート'), `${name}: a click on the tab bar should work at this size`);
+      if (desk && w >= 1000) {
+        const after = await placed(page);
+        ok(after.sideCurrent === 'Notebook', `${name}: the sidebar should follow the pane, got "${after.sideCurrent}"`);
+        // in a lesson the sidebar waits, as the tab bar does on the phone; the Menu item still opens the app's menu
+        await page.goto(BASE + '?yktest&screen=Drill');
+        await ready(page);
+        const inLesson = await placed(page);
+        /* the tab bar's places: Path, Notebook, Mock exam, Readiness, and in the main app Extras */
+        const places = LV.LEVEL === 'N1' ? 4 : 5;
+        ok(inLesson.sideOff.split('|').length === places && inLesson.sideCurrent === '', `${name}: in a lesson the sidebar's ${places} places should wait, got off: ${inLesson.sideOff}`);
+        await page.locator('.app-nav [data-app-menu]').click({ timeout: 4000 });
+        await page.waitForTimeout(400);
+        ok((await text(page)).includes('メニュー'), `${name}: the sidebar's Menu should open the app's menu`);
+        const sheet = await page.evaluate(() => { const s = document.querySelector('.yk-sheet'); const r = s.getBoundingClientRect(); const p = document.querySelector('#yk-view').getBoundingClientRect(); return { centred: Math.abs((r.x + r.width / 2) - (p.x + p.width / 2)) < 2 && r.bottom < p.bottom - 20, w: r.width }; });
+        ok(sheet.centred && sheet.w <= 460, `${name}: on a desktop the menu is a dialog in the middle of the pane, got ${JSON.stringify(sheet)}`);
+        const focus = await page.evaluate(() => ({ inSheet: !!document.activeElement.closest('.yk-sheet'), inert: !!document.querySelector('.yk-screen[inert]') && !!document.querySelector('.app-side[inert]') }));
+        ok(focus.inSheet && focus.inert, `${name}: the menu dialog should take the focus and make the rest of the page wait, got ${JSON.stringify(focus)}`);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        ok(!(await text(page)).includes('メニュー'), `${name}: Escape should close the menu on a desktop`);
+        const back = await page.evaluate(() => ({ opener: !!document.activeElement.closest('[data-app-menu]'), inert: !!document.querySelector('[inert]') }));
+        ok(back.opener && !back.inert, `${name}: closing the menu should give the focus back to the Menu item and wake the page, got ${JSON.stringify(back)}`);
+      }
+      // the website gives way to the plain app when the window shrinks to a phone's size
+      if (name === 'laptop') {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(500);
+        const p = await placed(page);
+        ok(!p.desk && p.barDisplay === 'none' && Math.abs(p.y) < 0.5 && Math.abs(p.w - 390) < 0.5, `laptop window shrunk to a phone: the design should fill the screen with no chrome, got ${JSON.stringify(p)}`);
+      }
       await ctx.close();
     }
 
     // a phone held sideways gets a note, and the app comes back when it is turned upright
     {
-      const ctx = await phone(844, 390);
+      const phoneCtx = (w, h) => browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+      const ctx = await phoneCtx(844, 390);
       const page = await ctx.newPage();
       await page.goto(BASE + '?yktest&screen=Main');
       await ready(page);
@@ -356,6 +436,24 @@ const placed = (page) => page.evaluate(() => {
       const up = await placed(page);
       ok(!up.sideways && Math.abs(up.w - 390) < 0.5 && Math.abs(up.h - 844) < 0.5 && Math.abs(up.y) < 0.5, 'turned upright again, the app should fill the screen, got ' + JSON.stringify(up));
       ok((await page.evaluate(() => getComputedStyle(document.querySelector('#yk-sideways')).display)) === 'none', 'turned upright again, the note should go');
+      await ctx.close();
+    }
+
+    // a phone with Reduce Motion on: the website's own stillness rule must not reach the design's animations, nor its focus ring
+    {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, reducedMotion: 'reduce', colorScheme: 'dark' });
+      const page = await ctx.newPage();
+      await page.goto(BASE + '?yktest&screen=Main');
+      await ready(page);
+      const m = await page.evaluate(() => {
+        const inner = [...document.querySelectorAll('#yk-stage *')];
+        const animated = inner.filter((e) => /yk-in/.test(e.style.animation || ''));
+        const btn = document.querySelector('#yk-stage nav a, #yk-stage button');
+        btn.focus();
+        return { animated: animated.length, durations: [...new Set(animated.map((e) => getComputedStyle(e).animationDuration))], outline: getComputedStyle(btn).outlineWidth, offset: getComputedStyle(btn).outlineOffset };
+      });
+      ok(m.animated > 0 && m.durations.join() === '0.22s', `with Reduce Motion on, the design keeps its own animations (nothing of the website reaches it), got ${JSON.stringify(m)}`);
+      ok(m.outline !== '3px' || m.offset !== '2px', `with the website's stylesheet loaded, the design keeps its own focus ring, got ${JSON.stringify(m)}`);
       await ctx.close();
     }
     note('screen sizes: checked');

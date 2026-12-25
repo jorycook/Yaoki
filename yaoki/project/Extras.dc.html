@@ -29,13 +29,13 @@ a{color:#2F4FD0;text-decoration:none}a:hover{color:#1B2440}
 </helmet>
 <div style="width: 390px; height: 844px; box-sizing: border-box; padding-top: 50px; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict; display: flex; flex-direction: column; overflow: hidden">
 
-<div style="display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 44px; flex-shrink: 0">
+<div data-d="head" style="display: flex; align-items: center; gap: 8px; padding: 0 16px; height: 44px; flex-shrink: 0">
 <h1 style="margin: 0; flex-grow: 1; font-size: 22px; font-weight: 800"><span lang="ja">あそぶ</span> <span style="font-size: 14px; font-weight: 700; color: #5A6382">Games</span></h1>
 <dc-import name="Yaoki" mood="idle" size="{{ 40 }}" still="{{ false }}" beat="{{ 0 }}" hint-size="40px,40px"></dc-import>
 </div>
 
-<div style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 14px">
-<div style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ lede }}</div>
+<div data-d="main" style="flex-grow: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<div data-d="intro" style="font-size: 13px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ lede }}</div>
 
 <div data-yk-weeks="1" role="group" aria-label="Week" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; flex-shrink: 0">
 <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="3">
@@ -60,7 +60,7 @@ a{color:#2F4FD0;text-decoration:none}a:hover{color:#1B2440}
 
 <div style="margin-top: 4px; font-size: 13px; font-weight: 800"><span lang="ja">もっと　</span><span style="color: #5A6382">More practice, on the site's own pages</span></div>
 
-<section aria-labelledby="xs-speak" style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 8px">
+<section data-d="card" aria-labelledby="xs-speak" style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 12px">
 <div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 12px; background: #FDEBE6; color: #C7361E; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
@@ -69,7 +69,7 @@ a{color:#2F4FD0;text-decoration:none}a:hover{color:#1B2440}
 </div>
 </div>
 <sc-if value="{{ online }}" hint-placeholder-val="{{ true }}">
-<a href="{{ speakHref }}" target="{{ target }}" rel="noopener" aria-label="{{ speakAria }}" style="height: 44px; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center"><span lang="ja">話す</span>　Open Yaoki Speaking</a>
+<a data-k="go" href="{{ speakHref }}" target="{{ target }}" rel="noopener" aria-label="{{ speakAria }}" style="height: 44px; border-radius: 14px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 3px 0 #1B2440; color: #1B2440; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center"><span lang="ja">話す</span>　Open Yaoki Speaking</a>
 </sc-if>
 <sc-if value="{{ offline }}" hint-placeholder-val="{{ false }}">
 <div role="status" style="height: 44px; border-radius: 14px; background: #DDE1EC; border: 2px solid #C9D0E3; color: #5A6382; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center"><span lang="ja">オフライン</span>　Needs a connection</div>
@@ -77,7 +77,7 @@ a{color:#2F4FD0;text-decoration:none}a:hover{color:#1B2440}
 <div style="font-size: 11px; font-weight: 600; color: #5A6382">{{ speakAt }} · It needs the microphone and a connection.</div>
 </section>
 
-<section aria-labelledby="xs-read" style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 8px">
+<section data-d="card" aria-labelledby="xs-read" style="padding: 12px 14px; border-radius: 18px; background: #FFFFFF; border: 2px solid #DDE1EC; display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: center; gap: 12px">
 <div aria-hidden="true" style="width: 40px; height: 40px; border-radius: 12px; background: #FFF4D6; color: #1B2440; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg></div>
 <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
@@ -94,7 +94,7 @@ a{color:#2F4FD0;text-decoration:none}a:hover{color:#1B2440}
 <div style="font-size: 11px; font-weight: 600; color: #5A6382; line-height: 1.45">{{ readNote }}</div>
 </section>
 
-<div style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ footNote }}</div>
+<div data-d="foot" style="font-size: 12px; font-weight: 500; color: #5A6382; line-height: 1.5">{{ footNote }}</div>
 </div>
 
 <nav aria-label="Main" style="flex-shrink: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 8px 30px; background: #FFFFFF; border-top: 2px solid #DDE1EC">
@@ -203,6 +203,8 @@ const kk = kana ? firstKana(app.day) || firstKana(C.day('kanau' + pad(unit) + 'd
 const query = kana ? 'level=KANA' + (kk ? '&kana=' + encodeURIComponent(kk) : '') : 'level=' + level + '&unit=' + unit;
 /* the installed app (it stamps its build) opens the pages in its own window; the canvas and the preview in a new tab */
 const inApp = !!window.__ykBuild && window.__ykHost !== 'artifact';
+/* on the website the app is one of the site's pages (study/): the other pages are found from the site's root */
+const root = (window.ykSite && window.ykSite.root) || '';
 const online = typeof navigator === 'undefined' || navigator.onLine !== false;
 return {
 lede: 'Play the words, kanji and grammar of any week you have reached, as often as you like. A clean round gets a はなまる. Nothing here counts toward your stamps.',
@@ -214,8 +216,8 @@ speakBody: kana
 : 'Say each word before it lands on Yaoki. Each is said back once you have said it.',
 speakAt: kana ? (kk ? 'Opens at the kana ' + kk : 'Opens at the first kana') : 'Opens at ' + level + ' · week ' + unit + '’s words',
 speakAria: 'Open Yaoki Speaking at ' + (kana ? (kk ? 'the kana ' + kk : 'the first kana') : level + ' week ' + unit),
-speakHref: inApp ? 'speaking/?from=app&' + query : LIVE + 'speaking/?' + query,
-readHref: inApp ? 'reader/?from=app' : LIVE + 'reader/',
+speakHref: inApp ? root + 'speaking/?from=app&' + query : LIVE + 'speaking/?' + query,
+readHref: inApp ? root + 'reader/?from=app' : LIVE + 'reader/',
 target: inApp ? '' : '_blank',
 readNote: kana
 ? 'For when you can read kana: its texts have kanji too, with their readings a touch away.'

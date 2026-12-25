@@ -1,0 +1,1954 @@
+<!doctype html>
+<html lang="en" class="site-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yaoki Reader</title>
+<meta name="description" content="Read Japanese with the furigana hidden. Touch a phrase to see its reading and meaning.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F4F5F9">
+<meta name="apple-mobile-web-app-title" content="Yaoki Reader">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<link rel="apple-touch-icon" href="../study/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../study/icons/favicon-32.png">
+<style>
+/* page base: what the reader assumed from the page it first ran in. The shared site.css sets no base rules (and no
+   color-scheme), so they live here; the light or dark choice is the attribute site.js keeps on <html>. */
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+:root[data-theme="dark"] { color-scheme: dark; }
+body { margin: 0; padding: 0; }
+img { max-width: 100%; }
+[hidden]:not([hidden=until-found i]) { display: none !important; }
+</style>
+<link rel="stylesheet" href="../site/site.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Serif+JP:wght@400;500;600&family=Klee+One:wght@400;600&display=swap">
+<script src="../site/site.js" data-root="../" data-page="reader" data-licences="licenses.txt"></script>
+<style>
+/* Layout: the site header, then a one-screen app in a single column (max 640px). Library, add form and reader are
+   views of that column; the reader text scrolls inside it and the reveal card floats just above the finger.
+   Look: Yaoki stamp-card stationery. The tokens, buttons, pills, tags, switches, the header and the footer come
+   from ../site/site.css; what is here is the reader's own, plus the few local overrides it needs on the shared pieces. */
+/* the site's header and footer line up with the reader's column (on a desktop window the header spans it, from site.css; see the end) */
+@media not all and (min-width: 1000px) { :root { --site-max: 640px; } }
+:root {
+  /* Japanese text is set in a print (明朝) face by default, the forms used in books and documents.
+     The textbook face (Klee One) draws a few kanji the handwritten way (令, 鈴), so it is a choice, not the default. */
+  --jp-print: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --jp-hand: 'Klee One', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  --jp: var(--jp-print);
+  --jp-w: 500;
+  --read: 19px;
+}
+body.face-hand { --jp: var(--jp-hand); --jp-w: 600; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; background: var(--ground); color: var(--ink); font-family: var(--ui); font-size: 15px; line-height: 1.45; font-weight: 500; -webkit-text-size-adjust: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+/* the site header sits above the column and scrolls with nothing (the views scroll inside #app); hidden while reading, by site.css */
+.site-bar { flex-shrink: 0; position: static; }
+#app { flex: 1; min-height: 0; width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bar { flex-shrink: 0; padding-inline: 16px; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 28px; display: flex; flex-direction: column; gap: 14px; }
+.bar-title { flex: 1; min-width: 0; font-family: var(--jp); font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* local overrides on the shared pieces: the column's buttons run full width (the sheets' Close buttons take .sheet .btn from site.css) */
+#app .btn { width: 100%; }
+.tc-top .tag, .bar .pill { flex-shrink: 0; }
+/* the desktop's own pieces (laid out at the end of this sheet). On a phone the wrappers have no box, so what they hold is laid out
+   exactly as before, and the rest is not drawn. */
+.lib-go, .add-aside, .read-side, .lens-slot, .work-err { display: contents; }
+.lib-h, .desk-home, .lens-rest, .side-looked { display: none; }
+
+/* library */
+#texts, .works { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+#texts li, .works li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.text-card { flex: 1; min-width: 0; text-align: left; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 2px solid var(--outline); box-shadow: 0 3px 0 var(--hard); display: flex; flex-direction: column; gap: 3px; }
+.text-card:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--hard); }
+.tc-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tc-title { flex: 1; min-width: 0; font-family: var(--jp); font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-prev { font-family: var(--jp); font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-meta { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.confirm { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 18px; border: 2px dashed var(--stamp); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 700; }
+.confirm span { flex: 1 1 160px; min-width: 0; }
+.mini { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--outline); background: var(--card); font-size: 13px; font-weight: 800; }
+.mini.danger { background: var(--stamp); border-color: var(--stamp); color: var(--ground); }
+.empty { padding: 12px 14px; border-radius: 14px; border: 2px dashed var(--line-strong); font-size: 13px; font-weight: 700; color: var(--muted); }
+.backup { display: flex; flex-wrap: wrap; gap: 8px; }
+.foot-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+#app .linklike { align-self: flex-start; }
+/* the site footer closes the library's scroll column: it spans the column's width and sits at the bottom when the list is short */
+#v-lib .scroll > .site-foot { margin: auto -16px -28px; }
+
+/* add form */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 13px; font-weight: 800; }
+.field input, .field textarea { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--outline); background: var(--card); font-size: 16px; }
+.field textarea { min-height: 220px; resize: vertical; font-family: var(--jp); font-weight: var(--jp-w); line-height: 1.8; }
+.field-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.field-foot .over { color: var(--stamp); }
+.progress { display: flex; flex-direction: column; gap: 8px; }
+.track { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.track i { display: block; width: 0%; height: 100%; border-radius: 0 6px 6px 0; background: var(--accent); transition: width 0.2s; }
+.problem { padding: 10px 14px; border-radius: 14px; border: 2px solid var(--stamp); font-size: 13px; font-weight: 700; }
+
+/* reader */
+#passage { padding-top: 0.5em; font-family: var(--jp); font-size: var(--read); font-weight: var(--jp-w); line-height: 2.2; line-break: strict; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+#passage p { margin: 0 0 0.5em; }
+#passage p.gap { height: 0.6em; margin: 0; }
+.u { white-space: nowrap; }
+.ph { -webkit-appearance: none; appearance: none; display: inline-block; max-width: 100%; margin: 0; padding: 0 1px; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; background: none; font: inherit; line-height: inherit; color: inherit; text-align: left; white-space: normal; vertical-align: baseline; -webkit-tap-highlight-color: transparent; }
+.rb { position: relative; }
+.rt { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); white-space: nowrap; font-family: var(--jp); font-weight: 400; line-height: 1; color: var(--muted); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.ph .rt { font-size: 0.5em; margin-bottom: -0.2em; visibility: hidden; }
+.ph.seen { border-bottom: 2px dotted var(--accent-ink); }
+.ph.on { background: var(--mark); border-bottom: 2px solid var(--outline); }
+.ph.on .rt { visibility: visible; }
+body.no-furi .ph.on .rt, body.no-furi #lens .rt { visibility: hidden; }
+.foot { flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-top: 2px solid var(--line); }
+.foot-label { flex: 1; min-width: 0; font-size: 13px; font-weight: 800; }
+.foot-count { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.foot-count small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.wait { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--note); font-family: var(--ui); font-size: 13px; font-weight: 700; line-height: 1.45; }
+
+/* reveal card */
+#lens { position: fixed; z-index: 30; left: 50%; top: 0; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); box-sizing: border-box; padding: 8px 14px 12px; border-radius: 18px; background: var(--card); border: 2px solid var(--outline); box-shadow: 0 4px 0 var(--hard); pointer-events: none; display: flex; flex-direction: column; gap: 8px; }
+.lw { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 14px; padding-top: 4px; }
+.lc { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+.lj { font-family: var(--jp); font-size: 26px; font-weight: var(--jp-w); line-height: 46px; }
+.lj .rt { font-size: 11px; margin-bottom: -3px; }
+.lc.f .lj { color: var(--muted); }
+.le { min-height: 15px; max-width: 180px; font-size: 12px; font-weight: 700; line-height: 15px; text-align: center; text-wrap: balance; }
+.lg { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px; border-radius: 10px; background: var(--accent-soft); line-height: 22px; }
+.lg b { flex-shrink: 0; font-size: 11px; font-weight: 800; color: var(--accent-ink); }
+.lg span { flex-shrink: 0; font-family: var(--jp); font-size: 15px; font-weight: 600; }
+.lg em { font-style: normal; font-size: 12px; font-weight: 700; line-height: 16px; }
+.ln { display: flex; align-items: baseline; gap: 8px; padding: 5px 10px; border-radius: 10px; background: var(--note); line-height: 18px; }
+.ln b { flex-shrink: 0; font-size: 11px; font-weight: 800; color: var(--muted); }
+.ln em { font-style: normal; font-size: 12px; font-weight: 600; line-height: 16px; }
+body.no-mean .le, body.no-mean .ln { display: none; }
+body.no-gram .lg { display: none; }
+
+/* sheets */
+.scrim { position: fixed; z-index: 40; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: var(--scrim); }
+.sheet { position: fixed; z-index: 41; left: 50%; bottom: 0; transform: translateX(-50%); width: min(640px, 100%); max-height: 88%; overflow-y: auto; box-sizing: border-box; padding: 18px 16px calc(22px + env(safe-area-inset-bottom, 0px)); border-radius: 26px 26px 0 0; border-top: 2px solid var(--outline); background: var(--ground); display: flex; flex-direction: column; gap: 10px; }
+.sheet > * { flex-shrink: 0; }   /* a short screen scrolls the sheet rather than squashing its switches */
+.sheet h2 { margin: 0; font-size: 18px; font-weight: 800; text-wrap: balance; }
+.sheet h2 small { font-size: 13px; font-weight: 700; color: var(--muted); }
+/* the switch and its knob are site.css's; the reader's name line keeps its small inline, and its description its body weight */
+.switch .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.switch .nm { font-size: 15px; font-weight: 800; }
+.switch .nm small { display: inline; font-size: 12px; font-weight: 700; color: var(--muted); }
+.switch .ds { font-size: 12px; font-weight: 500; line-height: 1.4; }
+/* the samples keep their Japanese face; the pressed look is the shared filled one */
+.seg button { flex: 1; padding-block: 1px; font-family: var(--jp); font-weight: 600; }
+.seg .face { min-height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--ui); font-size: 13px; font-weight: 800; }
+.seg .face .fs { font-size: 30px; line-height: 1; }
+#face-print .fs { font-family: var(--jp-print); font-weight: 500; }
+#face-hand .fs { font-family: var(--jp-hand); font-weight: 600; }
+.revised { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.revised > span { flex: 1 1 220px; min-width: 0; }
+.credits { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.credits p { margin: 0 0 6px; }
+#looked, #looked-side { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+#looked li, #looked-side li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 9px 2px; border-bottom: 2px solid var(--line); }
+#looked .w, #looked-side .w { font-family: var(--jp); font-size: 18px; font-weight: 600; }
+#looked .r, #looked-side .r { font-size: 12px; font-weight: 700; color: var(--muted); }
+#looked .g, #looked-side .g { flex: 1 1 100%; font-size: 13px; }
+#toast { position: fixed; z-index: 60; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 14px; background: var(--ink); color: var(--ground); font-size: 13px; font-weight: 700; }
+/* Aozora Bunko */
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 13px; font-weight: 800; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.sub-h { margin: 6px 0 0; font-size: 13px; font-weight: 800; color: var(--muted); }
+.tc-by { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.work-h { margin: 0; font-family: var(--jp); font-size: 24px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.work-h small { display: block; font-size: 15px; color: var(--muted); }
+.work-by { font-family: var(--jp); font-size: 15px; font-weight: 600; }
+.parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.parts li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 2px solid var(--line); }
+.parts .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.parts .pn { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.parts .ps { font-family: var(--jp); font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.parts .mini { flex-shrink: 0; min-width: 72px; }
+.mini.done { background: var(--accent-soft); border-color: var(--accent-ink); color: var(--accent-ink); }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; font-weight: 700; line-height: 1.6; }
+.steps .linklike { display: inline; min-height: 0; padding: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .track i { transition: none; } .btn:active, .text-card:active { transform: none; } }
+
+/* ---------- the desktop: a landscape reading app ----------
+   From a window 1000 px wide the page is laid out for a monitor that is wider than it is tall. The library is a sidebar on the left,
+   as the Study app's navigation is: Add a text and the two libraries at its top (they stay in view), the texts under them (the one
+   being read is marked), then the backups, the credits and the site's footer. What it opens fills the pane beside it, its content
+   at most 1232 px wide (more on a big monitor, from 1600 px, where the text is set larger too): with no text open, a page on how
+   the reader works; a text on a paper at a book's measure, with a panel beside it where the lens is pinned (at rest a dashed note
+   says what will appear there) and the looked-up list under it; the add form with its note beside it; Aozora Bunko and the Yaoki
+   Library with the search, or the work's summary and its Add all, on the left and the works or the parts in a column of their own
+   that scrolls. Under 1200 px the sidebar steps aside while a text is read. The hint settings and the credits are dialogs in the
+   middle of the window, a note (the toast) shows at the bottom left, clear of the lists, and the site's header stays: it spans the
+   window with a 28 px gutter (site.css), which the sidebar and the pane keep too, so their edges line up with it. The script
+   follows the same rule (DESK): it keeps the sidebar shown, pins the lens, fills the looked-up list and puts the focus in a text
+   it opens. Under 1000 px nothing here applies: the page is the phone's single column, exactly as before. */
+@media (min-width: 1000px) {
+  :root { --pad: 28px; --pane-max: 1288px; --lib-w: clamp(288px, 22vw, 328px); --side-w: clamp(300px, 24vw, 380px); --sum-w: clamp(260px, 25vw, 340px); --read-up: 2px; --measure: calc(40 * (var(--read) + var(--read-up))); }
+  body.reading .site-bar { display: block; }
+  #app { max-width: none; display: grid; grid-template-columns: var(--lib-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  #app > .view { grid-area: 1 / 2; min-width: 0; width: 100%; max-width: var(--pane-max); justify-self: center; box-sizing: border-box; }
+  #app .btn { width: auto; }
+  #app .scroll, .side-looked, :is(#aoz-results, #ykl-works, .parts), .sheet { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+  /* the sidebar: the library */
+  #app > #v-lib { grid-area: 1 / 1; max-width: none; border-right: 2px solid var(--line); }
+  #v-lib > .bar { padding: 4px 16px 0 var(--pad); }
+  #v-lib > .scroll { padding: 0 16px 0 var(--pad); gap: 10px; }
+  #v-lib > .scroll > .hint:first-child { display: none; }   /* the pane says it, beside the sidebar */
+  body[data-view="read"] #open-hints-a { visibility: hidden; }   /* the text's own bar has it, next to the panel it acts on */
+  .lib-go { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 6px 0 12px; background: var(--ground); border-bottom: 2px solid var(--line); }
+  .lib-go .btn { justify-content: flex-start; gap: 12px; min-height: 48px; padding: 0 14px; border-radius: 14px; font-size: 15px; text-align: left; }
+  .lib-go .btn svg { flex-shrink: 0; }
+  .lib-go .btn.quiet { border-color: transparent; background: none; box-shadow: none; }
+  .lib-go .btn.quiet svg { color: var(--accent-ink); }
+  .lib-go .btn.quiet .en { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+  #go-add { min-height: 50px; margin-bottom: 6px; box-shadow: 0 3px 0 var(--hard); }
+  .lib-go .btn.quiet[aria-current="page"] { background: var(--card); color: var(--accent-ink); border-color: var(--outline); box-shadow: 0 3px 0 var(--hard); }
+  #go-add[aria-current="page"] { transform: translateY(2px); box-shadow: var(--shadow-press); }
+  @media (hover: hover) { .lib-go .btn.quiet:hover { background: var(--card); } }
+  .lib-go .btn.quiet:active { transform: none; }
+  .lib-h { display: flex; align-items: baseline; gap: 8px; margin: 6px 0 0; font-size: 15px; font-weight: 800; }
+  .lib-h small { font-size: 12px; font-weight: 700; color: var(--muted); }
+  #texts { gap: 8px; }
+  #texts li { gap: 2px; }
+  #texts .text-card { scroll-margin: 190px 0 12px; }   /* scrolled into view clear of the actions that stay at the sidebar's top */
+  #texts .text-card { padding: 9px 12px 10px; border-radius: 14px; box-shadow: 0 2px 0 var(--hard); gap: 2px; }
+  #texts .text-card:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--hard); }
+  /* a title takes up to two lines, broken at its spaces, never inside a word (目川日記 N5-3 / 大山だるま); a title with no space
+     where it must break breaks where it runs out of room */
+  #texts .tc-title { font-size: 16px; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  #texts .tc-prev, #texts .tc-by { font-size: 12px; }
+  #texts .tc-meta { font-size: 11px; }
+  #texts .text-card[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent-ink); box-shadow: 0 2px 0 var(--accent-ink); }
+  #texts .icon-btn { width: 34px; color: var(--muted); }
+  @media (hover: hover) { #texts .icon-btn:hover { color: var(--stamp); } }
+  #texts .confirm { padding: 10px 12px; border-radius: 14px; gap: 8px; font-size: 13px; }
+  #texts .confirm span { flex-basis: 100%; }
+  #lib-state { font-size: 12px; }
+  #v-lib .backup .mini { padding: 0 9px; }
+  #v-lib .scroll > .site-foot { margin: auto -16px 0 calc(-1 * var(--pad)); padding: 14px 0 16px; font-size: 11px; }
+  #v-lib .site-foot .site-wrap { padding: 0 16px 0 var(--pad); }
+  #v-lib .site-legal { max-width: none; }
+
+  /* the pane while no text is open: a panel at its top, on the line where the other views' content starts under their bar (64 px,
+     and the 4 px above a view's content), so nothing jumps between views; with the views' gutters at least. A pane too short for
+     it scrolls inside it, never the page */
+  #app > .desk-home { grid-area: 1 / 2; align-self: start; justify-self: center; box-sizing: border-box; width: calc(100% - 2 * var(--pad)); max-width: 960px; max-height: calc(100% - 68px - 24px); overflow-y: auto; margin: 68px var(--pad) 24px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+  @media (max-height: 639px) { #app > .desk-home { margin-top: 24px; max-height: calc(100% - 48px); } }   /* a short window keeps it whole */
+  body[data-view="lib"] #app > .desk-home { display: flex; flex-direction: column; gap: 10px; padding: 30px 34px 34px; border-radius: 26px; border: 2px dashed var(--line-strong); }
+  #home-h { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.3; text-wrap: balance; }
+  .home-lede { margin: 0; max-width: 62ch; font-size: 15px; font-weight: 700; color: var(--muted); }
+  .home-how { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; counter-reset: how; }
+  .home-how li { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 18px 18px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); }
+  .home-how li::before { counter-increment: how; content: counter(how); display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 8px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 800; }
+  .home-how b { font-family: var(--jp); font-size: 26px; font-weight: 600; line-height: 1.35; }
+  .home-how span { font-size: 15px; font-weight: 800; }
+  .home-how p { margin: 6px 0 0; font-size: 13px; font-weight: 500; line-height: 1.55; }
+
+  /* the views in the pane */
+  #app > .view:not(#v-lib) > .bar { min-height: 64px; padding-inline: var(--pad); }
+  #app > .view:not(#v-lib) > .scroll { padding: 4px var(--pad) 24px; }
+  #v-add .brand, #v-aoz .brand, #v-ykl .brand { font-size: 20px !important; }
+  .bar-title { font-size: 20px; }
+
+  /* reading: the text on a paper, the panel beside it */
+  #v-read { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; padding: 0 var(--pad) 22px; }
+  #app > .view#v-read > .bar { grid-column: 1 / -1; padding-inline: 0; }   /* flush: its ヒント ends where the panel and the header do */
+  #v-read > #read-scroll { grid-area: 2 / 1; align-self: start; max-height: 100%; box-sizing: border-box; padding: 20px 40px 36px; border-radius: 20px; border: 2px solid var(--outline); background: var(--card); box-shadow: var(--shadow); }
+  #read-scroll > * { width: 100%; max-width: var(--measure); margin-inline: auto; box-sizing: border-box; }
+  #passage { font-size: calc(var(--read) + var(--read-up)); }
+  @media (hover: hover) { .ph:not(.seen):not(.on):hover { border-bottom-color: var(--line-strong); } }
+  .read-side { grid-area: 2 / 2; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .lens-slot { display: grid; flex-shrink: 0; min-height: 176px; }
+  .lens-slot > * { grid-area: 1 / 1; }
+  #lens { position: static; transform: none; width: auto; padding: 12px 18px 16px; gap: 10px; }
+  #lens:not([hidden]) + .lens-rest { visibility: hidden; }
+  .lens-rest { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: 18px; border: 2px dashed var(--line-strong); color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1.5; }
+  .lens-rest b { color: var(--ink); font-size: 14px; font-weight: 800; }
+  .lw { gap: 12px 18px; }
+  .lj { font-size: 30px; line-height: 54px; }
+  .lj .rt { font-size: 13px; margin-bottom: -4px; }
+  .le { min-height: 17px; max-width: 220px; font-size: 13px; line-height: 17px; }
+  /* a note in the panel, narrower than a phone's floating card: its tag, then the pattern, with what it means on a line of its own
+     under it (a long pattern such as 〜に〜があります／います would leave the meaning a column one word wide). No id in these
+     selectors: the hint settings' body.no-gram and body.no-mean must still hide them. */
+  .lg, .ln { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 10px; row-gap: 2px; padding: 7px 12px 8px; border-radius: 12px; }
+  .lg em { grid-column: 2; }
+  .lg span { font-size: 17px; word-break: keep-all; overflow-wrap: anywhere; }   /* 〜ている / （している最中） */
+  .lg em, .ln em { font-size: 13px; line-height: 18px; }
+  .read-side .foot { padding: 0 2px; border-top: 0; }
+  .read-side .foot-label { font-size: 14px; }
+  #open-list { display: none; }
+  .side-looked { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: -6px; overflow-y: auto; border-top: 2px solid var(--line); }
+  #looked-side .w { font-size: 19px; }
+  .side-looked .empty { padding: 12px 2px; border: 0; }
+  #clear-side { align-self: flex-start; }
+
+  /* adding a text: the form, its note beside it */
+  /* the text box fills a laptop's pane, and stops at 560 px on a big monitor, so Read it stays right under it */
+  #add-form { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-w); grid-template-rows: auto minmax(200px, 560px) repeat(3, auto); align-content: start; column-gap: 24px; row-gap: 14px; }
+  #add-form > * { grid-column: 1; }
+  #add-form .f-text { min-height: 0; }
+  #add-form textarea { flex: 1; min-height: 0; resize: none; font-size: 18px; }
+  #add-go { justify-self: start; min-width: 260px; }
+  #add-form > .add-aside { display: flex; grid-column: 2; grid-row: 1 / -1; align-self: start; flex-direction: column; gap: 6px; margin-top: 26px; padding: 16px 18px 10px; border-radius: 18px; background: var(--note); }
+  .add-aside .hint { color: var(--ink); font-weight: 500; line-height: 1.5; }
+
+  /* Aozora Bunko and the Yaoki Library: the search or the work's summary on the left, the list in its own column */
+  #aoz-scroll, #ykl-scroll { overflow: hidden; }
+  :is(#aoz-find, #aoz-work, #ykl-list, #ykl-work):not([hidden]) { display: grid !important; flex: 1 1 0; min-height: 0; overflow-y: auto; grid-template-columns: var(--sum-w) minmax(0, 1fr); grid-template-rows: repeat(10, auto) minmax(0, 1fr); column-gap: 28px; row-gap: 12px; }
+  :is(#aoz-find, #aoz-work, #ykl-list, #ykl-work) > * { grid-column: 1; min-width: 0; }
+  :is(#aoz-results, #ykl-works, #aoz-work > .parts, #ykl-work > .parts) { grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; }
+  #aoz-results, #ykl-works { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); align-content: start; gap: 12px; padding: 2px 6px 10px 2px; }
+  :is(#aoz-results, #ykl-works) li { align-items: stretch; }
+  #aoz-results > .li-h { grid-column: 1 / -1; }
+  #aoz-results .sub-h { margin: 0; }
+  #ykl-works { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  :is(#aoz-results, #ykl-works) .tc-title { white-space: normal; }
+  /* the Yaoki Library's titles have spaces, so they break between words (目川日記 / 冬、一つ目の市); Aozora's mostly have none, and
+     keep-all would leave a run such as 『吾輩は猫である』 to be cut wherever it overflows, even before its 』 */
+  #ykl-works .tc-title { word-break: keep-all; overflow-wrap: anywhere; }
+  .parts { padding-right: 6px; border-top: 2px solid var(--line); }
+  .parts li { padding: 12px 2px; }
+  .parts .ps { font-size: 15px; }
+  .parts .mini { min-width: 88px; }
+  .work-h { font-size: clamp(22px, 1.9vw, 28px); word-break: keep-all; overflow-wrap: anywhere; }
+  .add-all { width: 100%; }
+  /* a work that could not be fetched: what happened and what to do, where its parts would be */
+  :is(#aoz-work, #ykl-work) > :is(.work-err, .problem) { grid-column: 2; grid-row: 1 / -1; align-self: start; }
+  .work-err { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .work-err .btn { min-width: 240px; }
+
+  /* the sheets are dialogs in the middle of the window */
+  .sheet { top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(560px, calc(100% - 48px)); max-height: calc(100% - 48px); padding: 24px 28px 26px; border-radius: 26px; border: 2px solid var(--outline); box-shadow: 0 8px 0 var(--hard); gap: 12px; }
+  .sheet .btn { width: auto; min-width: 240px; align-self: flex-end; }
+  #sheet-hints { width: min(840px, calc(100% - 48px)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; row-gap: 10px; align-items: start; }
+  #sheet-hints > :is(h2, .notebox) { grid-column: 1 / -1; }
+  #sheet-hints > .switch { grid-column: 1; }
+  #sw-furi { grid-row: 2; }
+  #sw-mean { grid-row: 3; }
+  #sw-gram { grid-row: 4; }
+  #sheet-hints > .f-size { grid-column: 2; grid-row: 2; }
+  #sheet-hints > .f-face { grid-column: 2; grid-row: 3 / span 2; }
+  #sheet-hints > [data-close] { grid-column: 1 / -1; justify-self: end; }
+  #sheet-credits { width: min(900px, calc(100% - 48px)); }
+  .credits { columns: 2 300px; column-gap: 32px; font-size: 13px; }
+  .credits p { break-inside: avoid; }
+  /* a note shows at the bottom left, as a desktop's do: over the foot of the sidebar and the summary column, never over the works or
+     the parts a note is often about (Add all), so it is never wider than those two columns */
+  #toast { left: var(--pad); bottom: 20px; transform: none; max-width: calc(var(--lib-w) + var(--sum-w)); box-sizing: border-box; }
+}
+/* a narrower desktop: the text and its panel take the whole window while a text is read, and the Yaoki Library's short intro sits
+   over its works, which then have the pane's width for two columns */
+@media (min-width: 1000px) and (max-width: 1199.98px) {
+  body[data-view="read"] #app { grid-template-columns: minmax(0, 1fr); }
+  body[data-view="read"] #v-lib { display: none; }
+  body[data-view="read"] #app > #v-read { grid-column: 1; }
+  #ykl-list:not([hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  #ykl-list > #ykl-works { grid-column: 1; grid-row: auto; }
+  #ykl-list > .hint { max-width: 62ch; }
+}
+/* a big monitor: the pane grows, and so do the text and the panel beside it (the measure stays at 40 characters or fewer) */
+@media (min-width: 1600px) {
+  :root { --pane-max: 1440px; --side-w: clamp(380px, 22vw, 440px); --read-up: 4px; }
+}
+@media (min-width: 2200px) {
+  :root { --pane-max: 1600px; --read-up: 6px; }
+}
+</style>
+</head>
+<body data-view="lib">
+
+<header class="site-bar" data-site-bar></header>
+
+<div id="app">
+
+  <section class="view" id="v-lib">
+    <header class="bar">
+      <a class="pill" id="to-app" href="../study/" hidden style="text-decoration: none; color: inherit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Yaoki</a>
+      <div class="brand"><span lang="ja">よむ</span> <small>Yaoki Reader</small></div>
+      <button class="pill" id="open-hints-a" type="button" aria-label="Hint settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span lang="ja">ヒント</span></button>
+    </header>
+    <div class="scroll">
+      <p class="hint" style="margin:0">Read Japanese with the furigana hidden. Touch a phrase to see its reading and meaning; let go and it hides again.</p>
+      <div class="lib-go">
+        <button class="btn" id="go-add" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span><span lang="ja">文を追加</span>　<span class="en">Add a text</span></span></button>
+        <button class="btn quiet" id="go-aoz" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13.5"/></svg><span><span lang="ja">青空文庫から</span>　<span class="en">From Aozora Bunko</span></span></button>
+        <button class="btn quiet" id="go-ykl" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5h4v15H4zM10 4.5h4v15h-4zM15.6 5.6l3.4-.9 3 14-3.4.9z"/></svg><span><span lang="ja">ヤオキ文庫から</span>　<span class="en">Yaoki Library</span></span></button>
+      </div>
+      <h2 class="lib-h"><span lang="ja">あなたの文</span> <small>Your texts</small></h2>
+      <ul id="texts"></ul>
+      <div id="lib-state" class="hint"></div>
+      <div class="backup">
+        <button class="mini" id="export-lib" type="button">Save a backup</button>
+        <button class="mini" id="import-lib" type="button">Load a backup</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+      <div class="foot-links"><button class="linklike" id="open-credits" type="button">Dictionary credits and limits</button></div>
+      <footer class="site-foot" data-site-foot></footer>
+    </div>
+  </section>
+
+  <!-- the desktop's pane while no text is open (a window 1000 px wide or more; no box on a phone) -->
+  <section class="desk-home" aria-labelledby="home-h">
+    <h2 id="home-h">Open a text from your library, or add one</h2>
+    <p class="home-lede">Read Japanese with the furigana hidden. The text you open shows here, with what you look up beside it.</p>
+    <ol class="home-how">
+      <li><b lang="ja">押さえる</b><span>Hold a phrase</span><p>Press on a phrase, with the mouse or a finger, and keep holding: its reading, the meaning of each word and any grammar pattern show beside the text.</p></li>
+      <li><b lang="ja">はなす</b><span>Let go</span><p>They hide again. With the keyboard, Tab to a phrase to see it, and the arrow keys move along the text.</p></li>
+      <li><b lang="ja">ふりかえる</b><span>Look back</span><p>Every phrase you looked up is listed beside the text, with its reading and meaning, and marked in the text.</p></li>
+    </ol>
+  </section>
+
+  <section class="view" id="v-add" hidden>
+    <header class="bar">
+      <button class="icon-btn lead" id="add-back" type="button" aria-label="Back to your texts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="brand" style="font-size:17px"><span lang="ja">文を追加</span> <small>Add a text</small></div>
+    </header>
+    <form class="scroll" id="add-form" novalidate>
+      <div class="field f-title">
+        <label for="add-title">Title <span class="hint">(optional)</span></label>
+        <input id="add-title" type="text" maxlength="60" autocomplete="off" lang="ja">
+      </div>
+      <div class="field f-text">
+        <label for="add-text">Japanese text</label>
+        <textarea id="add-text" lang="ja" placeholder="ここに文章を貼り付けてください。"></textarea>
+        <div class="field-foot"><span>Paste or type. Line breaks are kept.</span><span id="add-count">0 / 30,000</span></div>
+      </div>
+      <div class="problem" id="add-problem" role="alert" hidden></div>
+      <div class="progress" id="add-progress" hidden>
+        <div class="track"><i id="add-bar"></i></div>
+        <div class="hint" id="add-status" role="status"></div>
+      </div>
+      <button class="btn" id="add-go" type="submit"><span><span lang="ja">読む</span>　Read it</span></button>
+      <div class="add-aside">
+        <p class="hint" style="margin:0">Readings and meanings are added automatically on your device. They are sometimes wrong, mostly for names and words with more than one reading.</p>
+        <button class="linklike" id="add-to-aoz" type="button">Or find a story or novel on Aozora Bunko</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="view" id="v-aoz" hidden>
+    <header class="bar">
+      <button class="icon-btn lead" id="aoz-back" type="button" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="brand" style="font-size:17px"><span lang="ja">青空文庫</span> <small>Aozora Bunko</small></div>
+    </header>
+    <div class="scroll" id="aoz-scroll">
+      <div id="aoz-find" style="display:contents">
+        <p class="hint" style="margin:0">Aozora Bunko is a free library of Japanese writing that is out of copyright: stories, novels, essays and poems. Find a work by its title or author, in Japanese or in roman letters, or paste the address of its Aozora Bunko page.</p>
+        <form class="field" id="aoz-form" role="search" novalidate>
+          <label for="aoz-q">Title or author</label>
+          <input id="aoz-q" type="search" lang="ja" autocomplete="off" enterkeyhint="search" placeholder="蜘蛛の糸、宮沢賢治、soseki">
+        </form>
+        <label class="check"><input type="checkbox" id="aoz-modern" checked><span>Modern spelling only <span lang="ja">新字新仮名</span></span></label>
+        <div class="hint" id="aoz-state" role="status"></div>
+        <ul class="works" id="aoz-results"></ul>
+        <div class="notebox"><b>Downloaded a work from Aozora Bunko?</b> Load its .zip or .txt file here and it is read the same way.
+          <div><button class="linklike" id="aoz-file-btn" type="button">Load an Aozora Bunko file</button></div>
+        </div>
+      </div>
+      <div id="aoz-work" style="display:contents" hidden></div>
+    </div>
+    <input type="file" id="aoz-file" accept=".zip,.txt,application/zip,text/plain" hidden>
+  </section>
+
+  <section class="view" id="v-ykl" hidden>
+    <header class="bar">
+      <button class="icon-btn lead" id="ykl-back" type="button" aria-label="Back"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="brand" style="font-size:17px"><span lang="ja">ヤオキ文庫</span> <small>Yaoki Library</small></div>
+    </header>
+    <div class="scroll" id="ykl-scroll">
+      <div id="ykl-list" style="display:contents">
+        <p class="hint" style="margin:0">Original works written for Yaoki, to read with the furigana hidden. New works are added here as they are written. The level is a rough guide to the vocabulary and kanji; with this reader you can try a work above your level.</p>
+        <div class="hint" id="ykl-state" role="status"></div>
+        <ul class="works" id="ykl-works"></ul>
+      </div>
+      <div id="ykl-work" style="display:contents" hidden></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-read" hidden>
+    <header class="bar">
+      <button class="icon-btn lead" id="read-back" type="button" aria-label="Back to your texts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="bar-title" id="read-title" lang="ja"></div>
+      <button class="pill" id="open-hints-b" type="button" aria-label="Hint settings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span lang="ja">ヒント</span></button>
+    </header>
+    <!-- a desktop gives this the focus when a text opens (tabindex -1: never a Tab stop of its own), so the next Tab is the first
+         phrase and Space or Page Down scroll the text -->
+    <div class="scroll" id="read-scroll" tabindex="-1" role="region" aria-labelledby="read-title">
+      <div class="notebox revised" id="read-update" role="status" hidden><span id="read-update-msg"></span><button class="mini" id="read-update-go" type="button">Update</button></div>
+      <div id="passage" lang="ja"></div>
+    </div>
+    <!-- On a phone this has no box: the lens floats over the text (it is fixed) and the footer closes the column. On a desktop it is
+         the panel beside the text: the lens pinned at its top, the looked-up list under it. -->
+    <div class="read-side">
+      <div class="lens-slot">
+        <div id="lens" hidden aria-live="polite"></div>
+        <div class="lens-rest"><b><span lang="ja">読みと意味</span>　Reading and meaning</b><span>Hold a phrase in the text: its reading, the meaning of each word and any grammar pattern show here. Let go and they hide again.</span></div>
+      </div>
+      <footer class="foot">
+        <div class="foot-label"><span lang="ja">のぞいた語句</span> <small class="hint">Looked up</small></div>
+        <div class="foot-count" id="read-count" aria-live="off">0 <small>/ 0</small></div>
+        <button class="pill" id="open-list" type="button"><span lang="ja">一覧</span> List</button>
+      </footer>
+      <div class="side-looked">
+        <ul class="looked" id="looked-side"></ul>
+        <div class="empty" id="looked-side-empty">Nothing yet. The main word of each phrase you hold is listed here, the latest first.</div>
+        <button class="linklike" type="button" id="clear-side">Clear this list</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<button class="scrim" id="scrim" type="button" aria-label="Close" hidden></button>
+
+<div class="sheet" id="sheet-hints" role="dialog" aria-modal="true" aria-labelledby="hints-h" hidden>
+  <h2 id="hints-h"><span lang="ja">触れたときに出すもの</span> <small>What a touch shows</small></h2>
+  <button class="switch" type="button" role="switch" id="sw-furi" aria-checked="true"><span class="txt"><span class="nm"><span lang="ja">ふりがな</span> <small>Furigana</small></span><span class="ds">Readings above the kanji, in the text and in the card.</span></span><span class="knob" aria-hidden="true"><i></i></span></button>
+  <button class="switch" type="button" role="switch" id="sw-mean" aria-checked="true"><span class="txt"><span class="nm"><span lang="ja">語の意味</span> <small>Word meanings</small></span><span class="ds">English under each word. Particles are left untranslated.</span></span><span class="knob" aria-hidden="true"><i></i></span></button>
+  <button class="switch" type="button" role="switch" id="sw-gram" aria-checked="true"><span class="txt"><span class="nm"><span lang="ja">文法メモ</span> <small>Grammar note</small></span><span class="ds">The pattern inside the phrase, such as 〜ながら.</span></span><span class="knob" aria-hidden="true"><i></i></span></button>
+  <div class="field f-size">
+    <label id="size-l"><span lang="ja">文字の大きさ</span> <span class="hint">Text size</span></label>
+    <div class="seg" role="group" aria-labelledby="size-l">
+      <button type="button" id="size-0" aria-pressed="false" style="font-size:15px" aria-label="Small text">あ</button>
+      <button type="button" id="size-1" aria-pressed="true" style="font-size:19px" aria-label="Medium text">あ</button>
+      <button type="button" id="size-2" aria-pressed="false" style="font-size:23px" aria-label="Large text">あ</button>
+    </div>
+  </div>
+  <div class="field f-face">
+    <label id="face-l"><span lang="ja">書体</span> <span class="hint">Typeface</span></label>
+    <div class="seg" role="group" aria-labelledby="face-l">
+      <button type="button" class="face" id="face-print" aria-pressed="true"><span class="fs" lang="ja" aria-hidden="true">令</span><span><span lang="ja">明朝</span><br>Print</span></button>
+      <button type="button" class="face" id="face-hand" aria-pressed="false"><span class="fs" lang="ja" aria-hidden="true">令</span><span><span lang="ja">教科書体</span><br>Textbook</span></button>
+    </div>
+    <p class="hint" style="margin:0">Print matches books and documents. Textbook draws kanji the way you write them by hand, so a few look different, such as the 令 above.</p>
+  </div>
+  <div class="notebox"><b lang="ja">文の訳は出ません。</b> A touch never shows a whole-sentence translation. You get the pieces and put the sentence together yourself.</div>
+  <button class="btn" type="button" data-close><span><span lang="ja">とじる</span>　Close</span></button>
+</div>
+
+<div class="sheet" id="sheet-list" role="dialog" aria-modal="true" aria-labelledby="list-h" hidden>
+  <h2 id="list-h"><span lang="ja">のぞいた語句</span> <small>Looked up in this text</small></h2>
+  <ul id="looked"></ul>
+  <div class="empty" id="looked-empty" hidden>Nothing yet. Touch a phrase in the text and its main word is listed here.</div>
+  <button class="btn quiet" type="button" id="clear-list">Clear this list</button>
+  <button class="btn" type="button" data-close><span><span lang="ja">とじる</span>　Close</span></button>
+</div>
+
+<div class="sheet" id="sheet-credits" role="dialog" aria-modal="true" aria-labelledby="credits-h" hidden>
+  <h2 id="credits-h">Dictionary credits and limits</h2>
+  <div class="credits">
+    <p><b>Word meanings</b> come from JMdict (2020 edition), the property of the Electronic Dictionary Research and Development Group, used in conformance with the Group's licence (Creative Commons Attribution-ShareAlike). The shortened word list this page loads is derived from it and is offered under the same licence.</p>
+    <p><b>Word splitting and readings</b> use kuromoji.js (Apache-2.0) with the IPA dictionary from the mecab-ipadic project. That dictionary predates 2019, so for words it only knows in pieces (令和, 一本, 八日) the reading is taken from JMdict instead.</p>
+    <p><b>Typefaces:</b> Noto Serif JP (print) and Klee One (textbook), both under the SIL Open Font License.</p>
+    <p><b>Limits.</b> Everything is worked out by rule on your device, with no person checking it. Readings can be wrong where a word has several (降る and 降りる, 今日, names). Meanings show the first common sense of a word, which is not always the one the sentence uses. Grammar notes cover about ninety common patterns. Older spelling (旧仮名遣い) is not handled well.</p>
+    <p><b>Aozora Bunko</b> (青空文庫, aozora.gr.jp) is a library of Japanese works whose copyright has ended, typed in and checked by volunteers. The list of works this page searches is made from Aozora Bunko's own index and holds only works out of copyright. The texts are fetched from aozorahack's copy of Aozora Bunko's files on GitHub, since Aozora Bunko's own site cannot be read by other pages; works added or corrected since that copy was last updated can be loaded from the file Aozora Bunko offers for download. Ruby (furigana) and notes in Aozora's text format are taken out, so the readings you see are this page's own.</p>
+    <p><b>Yaoki Library</b> (ヤオキ文庫) holds original works written for Yaoki. They are published with this page, so adding one only fetches its text from here.</p>
+    <p><b>Your texts.</b> Text you add is saved so you can come back to it. Only add text you are free to keep a copy of.</p>
+    <p>Full licence texts: <a href="licenses.txt">licenses.txt</a>.</p>
+  </div>
+  <button class="btn" type="button" data-close><span><span lang="ja">とじる</span>　Close</span></button>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="aozora/aozora.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* opened from the Yaoki app's extras (?from=app), or added to the Home Screen: a way back to the app, where there is no
+   browser bar to go back with */
+try {
+  var toApp = document.getElementById('to-app');
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  if (toApp && (new URLSearchParams(location.search).get('from') === 'app' || standalone)) toApp.hidden = false;
+} catch (e) { /* an old browser: the link at the foot of the library still goes back */ }
+
+var AV = 5;            /* analysis version the engine produces (engine/analyzer.js, VERSION) */
+var MAX = 30000;       /* characters per text */
+var SAMPLE = { id: 'sample', sample: true, title: '片目のだるま', created: 0,
+  text: '祖母の家の棚に、片目だけ黒いだるまが置いてある。試験に合格したら、もう片方の目を入れるのだと祖母は言った。私は毎晩そのだるまを見ながら、辞書を引かずに本を読む練習を続けている。分からない言葉は、前後の文から意味を考えるようにしたら、少しずつ読めるようになってきた。',
+  ov: {"gl":{"言葉":"word, words","前後":"before and after; the surrounding (text)"}} };
+var SAMPLE_AN = {"v":5,"paras":[[{"w":[{"s":[["祖母","そぼ"]],"e":"grandmother","k":"祖母"},{"s":[["の",""]],"f":1}],"d":["祖母","そぼ","grandmother"]},{"w":[{"s":[["家","いえ"]],"e":"house, residence","k":"家"},{"s":[["の",""]],"f":1}],"d":["家","いえ","house, residence"]},{"w":[{"s":[["棚","たな"]],"e":"shelf, ledge","k":"棚"},{"s":[["に",""]],"f":1}],"t":"、","d":["棚","たな","shelf, ledge"]},{"w":[{"s":[["片目","かため"]],"e":"one eye, one of one's eyes","k":"片目"},{"s":[["だけ",""]],"f":1}],"g":[["〜だけ","only; just"]],"d":["片目","かため","one eye, one of one's eyes"]},{"w":[{"s":[["黒","くろ"],["い",""]],"e":"black","k":"黒い"}],"d":["黒い","くろい","black"]},{"w":[{"s":[["だるま",""]],"e":"daruma, tumbling doll","k":"だるま"},{"s":[["が",""]],"f":1}],"d":["だるま","","daruma, tumbling doll"]},{"w":[{"s":[["置","お"],["いてある",""]],"e":"to put, to place","k":"置く"}],"g":[["〜てある","has been done and stays so"]],"t":"。","d":["置く","おく","to put, to place"]},{"w":[{"s":[["試験","しけん"]],"e":"examination, exam","k":"試験"},{"s":[["に",""]],"f":1}],"d":["試験","しけん","examination, exam"]},{"w":[{"s":[["合格","ごうかく"],["したら",""]],"e":"success, passing (e.g. exam)","k":"合格"}],"g":[["〜たら","when; if; once"]],"t":"、","d":["合格","ごうかく","success, passing (e.g. exam)"]},{"w":[{"s":[["もう",""]],"e":"now, soon","k":"もう"}],"d":["もう","","now, soon"]},{"w":[{"s":[["片方","かたほう"]],"e":"one side, one party","k":"片方"},{"s":[["の",""]],"f":1}],"d":["片方","かたほう","one side, one party"]},{"w":[{"s":[["目","め"]],"e":"eye, eyeball","k":"目"},{"s":[["を",""]],"f":1}],"d":["目","め","eye, eyeball"]},{"w":[{"s":[["入","い"],["れる",""]],"e":"to put in, to let in","k":"入れる"},{"s":[["のだ",""]],"f":1},{"s":[["と",""]],"f":1}],"g":[["〜のだ","explains or stresses the situation"]],"d":["入れる","いれる","to put in, to let in"]},{"w":[{"s":[["祖母","そぼ"]],"e":"grandmother","k":"祖母"},{"s":[["は",""]],"f":1}],"d":["祖母","そぼ","grandmother"]},{"w":[{"s":[["言","い"],["った",""]],"e":"to say, to utter","k":"言う"}],"t":"。","d":["言う","いう","to say, to utter"]},{"w":[{"s":[["私","わたし"]],"e":"I, me","k":"私"},{"s":[["は",""]],"f":1}],"d":["私","わたし","I, me"]},{"w":[{"s":[["毎晩","まいばん"]],"e":"every night","k":"毎晩"}],"d":["毎晩","まいばん","every night"]},{"w":[{"s":[["その",""]],"e":"that, the","k":"その"},{"s":[["だるま",""]],"e":"daruma, tumbling doll","k":"だるま"},{"s":[["を",""]],"f":1}],"d":["だるま","","daruma, tumbling doll"]},{"w":[{"s":[["見","み"],["ながら",""]],"e":"to see, to look","k":"見る"}],"g":[["〜ながら","while doing"]],"t":"、","d":["見る","みる","to see, to look"]},{"w":[{"s":[["辞書","じしょ"],["を",""],["引","ひ"],["かず",""]],"e":"to consult a dictionary","k":"辞書を引く"},{"s":[["に",""]],"f":1}],"g":[["〜ずに","without doing"]],"d":["辞書を引く","じしょをひく","to consult a dictionary"]},{"w":[{"s":[["本","ほん"]],"e":"book, volume","k":"本"},{"s":[["を",""]],"f":1}],"d":["本","ほん","book, volume"]},{"w":[{"s":[["読","よ"],["む",""]],"e":"to read","k":"読む"}],"d":["読む","よむ","to read"]},{"w":[{"s":[["練習","れんしゅう"]],"e":"practice, training","k":"練習"},{"s":[["を",""]],"f":1}],"d":["練習","れんしゅう","practice, training"]},{"w":[{"s":[["続","つづ"],["けている",""]],"e":"to continue, to keep up","k":"続ける"}],"g":[["〜ている","is doing; ongoing state"]],"t":"。","d":["続ける","つづける","to continue, to keep up"]},{"w":[{"s":[["分","わ"],["からない",""]],"e":"to understand, to comprehend","k":"分かる"}],"g":[["〜ない","not"]],"d":["分かる","わかる","to understand, to comprehend"]},{"w":[{"s":[["言葉","ことば"]],"e":"word, words","k":"言葉"},{"s":[["は",""]],"f":1}],"t":"、","d":["言葉","ことば","word, words"]},{"w":[{"s":[["前後","ぜんご"]],"e":"before and after; the surrounding (text)","k":"前後"},{"s":[["の",""]],"f":1}],"d":["前後","ぜんご","before and after; the surrounding (text)"]},{"w":[{"s":[["文","ぶん"]],"e":"sentence","k":"文"},{"s":[["から",""]],"f":1}],"d":["文","ぶん","sentence"]},{"w":[{"s":[["意味","いみ"]],"e":"meaning, significance","k":"意味"},{"s":[["を",""]],"f":1}],"d":["意味","いみ","meaning, significance"]},{"w":[{"s":[["考","かんが"],["える",""]],"e":"to think (about, of)","k":"考える"},{"s":[["よう",""]],"e":"manner; way"},{"s":[["に",""]],"f":1}],"g":[["〜ようにする","make a point of doing"]],"d":["考える","かんがえる","to think (about, of)"]},{"w":[{"s":[["したら",""]],"e":"to do, to carry out","k":"する"}],"g":[["〜たら","when; if; once"]],"t":"、","d":["する","","to do, to carry out"]},{"w":[{"s":[["少","すこ"],["し",""]],"e":"small quantity, little","k":"少し"},{"s":[["ずつ",""]],"f":1}],"d":["少し","すこし","small quantity, little"]},{"w":[{"s":[["読","よ"],["める",""]],"e":"can read","k":"読める"},{"s":[["よう",""]],"e":"manner; way"},{"s":[["に",""]],"f":1}],"g":[["〜ようになる","come to; reach the point where"]],"d":["読める","","can read"]},{"w":[{"s":[["なってきた",""]],"e":"to become, to get","k":"なる"}],"g":[["〜てくる","come to; has been doing up to now"]],"t":"。","d":["なる","","to become, to get"]}]]};
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+var LS = {
+  get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+};
+function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+var S = {
+  mode: 'pending', db: null, texts: [], cur: null, chunks: [], seen: [], held: -1, view: 'lib',
+  settings: Object.assign({ furi: true, mean: true, gram: true, size: 1, face: 'print' }, LS.get('yomu.settings', {})),
+  confirmId: null,
+};
+
+/* ---------- toast ---------- */
+var toastTimer = 0;
+function toast(msg) {
+  var t = $('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.hidden = true; }, 4200);
+}
+
+/* ---------- settings ---------- */
+function applySettings() {
+  var s = S.settings, b = document.body.classList;
+  b.toggle('no-furi', !s.furi); b.toggle('no-mean', !s.mean); b.toggle('no-gram', !s.gram);
+  document.documentElement.style.setProperty('--read', [17, 19, 22][s.size] + 'px');
+  $('sw-furi').setAttribute('aria-checked', String(!!s.furi));
+  $('sw-mean').setAttribute('aria-checked', String(!!s.mean));
+  $('sw-gram').setAttribute('aria-checked', String(!!s.gram));
+  [0, 1, 2].forEach(function (i) { $('size-' + i).setAttribute('aria-pressed', String(s.size === i)); });
+  b.toggle('face-hand', s.face === 'hand');
+  $('face-print').setAttribute('aria-pressed', String(s.face !== 'hand'));
+  $('face-hand').setAttribute('aria-pressed', String(s.face === 'hand'));
+}
+function setSetting(k, v) { S.settings[k] = v; LS.set('yomu.settings', S.settings); applySettings(); }
+
+/* ---------- analysis cache (this browser) ---------- */
+var AN = {
+  mem: new Map(), dbp: null,
+  open: function () {
+    if (this.dbp) return this.dbp;
+    this.dbp = new Promise(function (res) {
+      try {
+        var r = indexedDB.open('yomu-reader', 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore('an'); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { res(null); };
+        r.onblocked = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+    return this.dbp;
+  },
+  get: function (id) {
+    var self = this;
+    if (this.mem.has(id)) return Promise.resolve(this.mem.get(id));
+    return this.open().then(function (d) {
+      if (!d) return null;
+      return new Promise(function (res) {
+        try {
+          var q = d.transaction('an').objectStore('an').get(id);
+          q.onsuccess = function () { if (q.result) self.mem.set(id, q.result); res(q.result || null); };
+          q.onerror = function () { res(null); };
+        } catch (e) { res(null); }
+      });
+    });
+  },
+  put: function (id, an) {
+    this.mem.set(id, an);
+    return this.open().then(function (d) { try { if (d) d.transaction('an', 'readwrite').objectStore('an').put(an, id); } catch (e) {} });
+  },
+  del: function (id) {
+    this.mem.delete(id);
+    return this.open().then(function (d) { try { if (d) d.transaction('an', 'readwrite').objectStore('an').delete(id); } catch (e) {} });
+  },
+};
+
+/* ---------- engine (worker, with a same-thread fallback) ---------- */
+var ENG = {
+  ready: null, worker: null, direct: null, jobs: new Map(), seq: 0, onProgress: null,
+  progress: function (d, t) { if (this.onProgress) this.onProgress(d, t); },
+  start: function () {
+    var self = this;
+    if (this.ready) return this.ready;
+    this.ready = new Promise(function (resolve, reject) {
+      function sameThread() {
+        var files = ['engine/kuromoji.js', 'engine/analyzer.js', 'engine/boot.js'];
+        files.reduce(function (p, src) {
+          return p.then(function () {
+            return new Promise(function (ok, bad) {
+              var s = document.createElement('script');
+              s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('could not load ' + src)); };
+              document.head.appendChild(s);
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          return window.YomuBoot('engine/', function (d, t) { self.progress(d, t); });
+        }).then(function (e) { self.direct = e; resolve(); }).catch(reject);
+      }
+      var w, settled = false;
+      try { w = new Worker('engine/worker.js'); } catch (e) { sameThread(); return; }
+      w.onmessage = function (ev) {
+        var m = ev.data || {};
+        if (m.type === 'progress') self.progress(m.done, m.total);
+        else if (m.type === 'ready') { settled = true; self.worker = w; resolve(); }
+        else if (m.type === 'error') { if (!settled) { settled = true; try { w.terminate(); } catch (e) {} reject(new Error(m.message)); } }
+        else if (m.type === 'result' || m.type === 'fail') {
+          var j = self.jobs.get(m.id);
+          if (!j) return;
+          self.jobs.delete(m.id);
+          if (m.type === 'result') j.resolve(m.analysis); else j.reject(new Error(m.message));
+        }
+      };
+      w.onerror = function () { if (!settled) { settled = true; try { w.terminate(); } catch (e) {} sameThread(); } };
+      w.postMessage({ type: 'init' });
+    });
+    this.ready.catch(function () { self.ready = null; });
+    return this.ready;
+  },
+  analyze: function (text, ov) {
+    var self = this;
+    return this.start().then(function () {
+      if (self.direct) return self.direct.analyze(text, ov || null);
+      return new Promise(function (resolve, reject) {
+        var id = ++self.seq;
+        self.jobs.set(id, { resolve: resolve, reject: reject });
+        self.worker.postMessage({ type: 'analyze', id: id, text: text, ov: ov || null });
+      });
+    });
+  },
+};
+function countPhrases(an) {
+  var n = 0;
+  an.paras.forEach(function (p) { p.forEach(function (c) { if (c.w) n++; }); });
+  return n;
+}
+function progressText(d, t) {
+  return d < t ? 'Loading the dictionary: part ' + d + ' of ' + t + '. It is about 30 MB the first time.' : 'Reading your text.';
+}
+
+/* ---------- saved texts ---------- */
+function initStore() {
+  var use = window.claude && window.claude.use ? window.claude.use('db') : Promise.resolve(null);
+  return Promise.resolve(use).catch(function () { return null; }).then(function (db) {
+    if (!db) return null;
+    return db.collection('texts').orderBy('created', 'desc').limit(200).get().then(function (snap) {
+      S.db = db; S.mode = 'db';
+      S.texts = snap.docs.map(function (d) {
+        var x = d.data() || {};
+        var t = { id: d.id, title: x.title || '', by: x.by || '', text: x.text || '', created: x.created || 0, seen: (x.seen || []).slice(), n: x.n || 0, av: x.av || 0, ov: cleanOv(x.ov) };
+        if (srcOk(x.src)) t.src = x.src;
+        if (partOk(x.part)) t.part = x.part;
+        return t;
+      });
+      return true;
+    }).catch(function () { return null; });
+  }).then(function (ok) {
+    if (!ok) { S.mode = 'local'; S.texts = LS.get('yomu.texts', []); }
+    renderLibrary();
+  });
+}
+function saveLocal() { return LS.set('yomu.texts', S.texts.filter(function (t) { return !t.temp; })); }
+function createText(t) {
+  if (S.mode === 'db') {
+    var ref = S.db.collection('texts').doc();
+    var rec = { title: t.title, by: t.by || '', text: t.text, created: t.created, seen: (t.seen || []).slice(), n: t.n, av: t.av };
+    if (t.ov) rec.ov = t.ov;
+    if (t.src) rec.src = t.src;
+    if (t.part) rec.part = t.part;
+    return ref.set(rec).then(function () { t.id = ref.id; });
+  }
+  t.id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  S.texts.unshift(t);
+  var ok = saveLocal();
+  S.texts.shift();
+  return ok ? Promise.resolve() : Promise.reject(new Error('this browser would not store it'));
+}
+var seenTimer = 0;
+function persistSeen(t) {
+  if (t.sample) { LS.set('yomu.sample.seen', t.seen); return; }
+  if (t.temp) return;
+  if (S.mode === 'db') {
+    S.db.collection('texts').doc(t.id).update({ seen: t.seen.slice(), n: t.n, av: t.av }).catch(function () {});
+  } else saveLocal();
+}
+function queueSeen() {
+  var t = S.cur;
+  clearTimeout(seenTimer);
+  seenTimer = setTimeout(function () { persistSeen(t); }, 1500);
+}
+function removeText(t) {
+  var p = S.mode === 'db' ? S.db.collection('texts').doc(t.id).delete() : Promise.resolve();
+  return p.then(function () {
+    S.texts = S.texts.filter(function (x) { return x !== t; });
+    if (S.mode !== 'db') saveLocal();
+    AN.del(t.id);
+  });
+}
+
+/* ---------- views ---------- */
+/* a desktop window (the same rule as the page's layout, at the end of its style): the library stays beside every view, the lens is
+   pinned in the panel beside the text and the looked-up list is shown there */
+var DESK = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : { matches: false };
+function show(view) {
+  if (S.view === 'read' && view !== 'read') leaveReader();
+  S.view = view;
+  ['lib', 'add', 'aoz', 'ykl', 'read'].forEach(function (v) { $('v-' + v).hidden = v !== view && !(v === 'lib' && DESK.matches); });
+  /* the site header steps aside while reading on a phone (site.css: body.reading .site-bar); a desktop keeps it */
+  document.body.classList.toggle('reading', view === 'read');
+  document.body.setAttribute('data-view', view);
+  if (DESK.matches) {
+    /* the sidebar marks where the pane is, and keeps the open text's card in view */
+    [['go-add', 'add'], ['go-aoz', 'aoz'], ['go-ykl', 'ykl']].forEach(function (p) {
+      if (p[1] === view) $(p[0]).setAttribute('aria-current', 'page'); else $(p[0]).removeAttribute('aria-current');
+    });
+    renderLibrary();
+    var open = view === 'read' && document.querySelector('#texts [aria-current="true"]');
+    if (open && open.scrollIntoView) open.scrollIntoView({ block: 'nearest' });
+  }
+  release();
+}
+/* the text being read is closed: its looked-up list is saved now, and the pane is free for another view */
+function leaveReader() {
+  clearTimeout(seenTimer);
+  if (S.cur) persistSeen(S.cur);
+  S.cur = null;
+  hideUpdate();
+}
+function firstLine(text) { return text.replace(/\s+/g, ' ').trim(); }
+
+function renderLibrary() {
+  var list = $('texts');
+  list.textContent = '';
+  var all = S.texts.concat([Object.assign({}, SAMPLE, { seen: S.cur === SAMPLE ? SAMPLE.seen : LS.get('yomu.sample.seen', []), n: countPhrases(SAMPLE_AN) })]);
+  all.forEach(function (t) {
+    var li = el('li');
+    if (S.confirmId && S.confirmId === t.id) {
+      var box = el('div', 'confirm');
+      box.appendChild(el('span', null, 'Delete “' + t.title + '” and its looked-up list?'));
+      var yes = el('button', 'mini danger', 'Delete'); yes.type = 'button';
+      var no = el('button', 'mini', 'Keep'); no.type = 'button';
+      yes.addEventListener('click', function () {
+        S.confirmId = null;
+        /* on a desktop the text can be open beside the sidebar: it closes first */
+        if (S.cur === t) show('lib');
+        removeText(t).then(renderLibrary, function () { toast('Could not delete it. Try again.'); renderLibrary(); });
+      });
+      no.addEventListener('click', function () { S.confirmId = null; renderLibrary(); });
+      box.appendChild(yes); box.appendChild(no);
+      li.appendChild(box);
+    } else {
+      var card = el('button', 'text-card'); card.type = 'button';
+      card.title = t.title;   /* the whole title, where a card shortens it */
+      var top = el('span', 'tc-top');
+      var title = el('span', 'tc-title', t.title); title.lang = 'ja';
+      top.appendChild(title);
+      if (t.sample) top.appendChild(el('span', 'tag', 'Sample'));
+      card.appendChild(top);
+      if (t.by) { var by = el('span', 'tc-by', t.by); by.lang = 'ja'; card.appendChild(by); }
+      var prev = el('span', 'tc-prev', firstLine(t.text).slice(0, 60)); prev.lang = 'ja';
+      card.appendChild(prev);
+      card.appendChild(el('span', 'tc-meta', metaLine(t)));
+      /* the text open in the pane (a desktop shows the sidebar beside it) */
+      var open = S.view === 'read' && S.cur && (t.sample ? S.cur === SAMPLE : S.cur === t);
+      if (open) card.setAttribute('aria-current', 'true');
+      card.addEventListener('click', function () { if (!open) openReader(t.sample ? SAMPLE : t); });
+      li.appendChild(card);
+      if (!t.sample) {
+        var del = el('button', 'icon-btn'); del.type = 'button';
+        del.setAttribute('aria-label', 'Delete ' + t.title);
+        del.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+        del.addEventListener('click', function () { S.confirmId = t.id; renderLibrary(); });
+        li.appendChild(del);
+      }
+    }
+    list.appendChild(li);
+  });
+  var st = $('lib-state');
+  if (S.mode === 'pending') st.textContent = 'Looking for your saved texts.';
+  else if (S.mode === 'db') st.textContent = S.texts.length ? 'Your texts are saved with this page, so they are here on any device where you open it.' : 'Texts you add are saved with this page and listed here, above the sample.';
+  else st.textContent = S.texts.length ? 'Your texts are saved in this browser only. To read them on another device, save a backup here and load it there.' : 'Texts you add are saved in this browser and listed here, above the sample. A backup from another device can be loaded below.';
+  /* texts saved with the page need no backup file, and the page cannot hand out a file there anyway */
+  $('export-lib').hidden = S.mode === 'db' || !S.texts.some(function (t) { return !t.temp; });
+}
+
+/* a card's last line: the text's size and how much of it was looked up */
+function metaLine(t) {
+  var n = t.n || (t.sample ? countPhrases(SAMPLE_AN) : 0);
+  return num(t.text.length) + ' characters · looked up ' + (t.seen || []).length + (n ? ' of ' + num(n) + ' phrases' : '');
+}
+
+/* ---------- backups: the whole library as one file, to carry it to another device or browser ---------- */
+var BACKUP_APP = 'yaoki-reader';
+function exportLibrary() {
+  var list = S.texts.filter(function (t) { return !t.temp; }).map(function (t) {
+    var x = { title: t.title, by: t.by || '', text: t.text, created: t.created, seen: (t.seen || []).slice(), n: t.n || 0, av: t.av || 0 };
+    if (t.ov) x.ov = t.ov;
+    if (t.src) x.src = t.src;
+    if (t.part) x.part = t.part;
+    return x;
+  });
+  if (!list.length) { toast('There are no texts of yours to save yet.'); return; }
+  var data = { app: BACKUP_APP, version: 1, exported: new Date().toISOString(), texts: list };
+  var url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  var a = el('a');
+  a.href = url;
+  a.download = 'yaoki-reader-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  toast('Saved ' + list.length + (list.length === 1 ? ' text' : ' texts') + ' to a file. Load it on another device to read them there.');
+}
+function cleanEntry(x) {
+  if (!x || typeof x.text !== 'string' || !x.text.trim()) return null;
+  var text = x.text.slice(0, MAX);
+  var title = (typeof x.title === 'string' && x.title.trim() ? x.title.trim() : firstLine(text).slice(0, 16)).slice(0, 60);
+  var seen = Array.isArray(x.seen) ? x.seen.filter(function (i) { return typeof i === 'number' && i >= 0 && i % 1 === 0; }) : [];
+  var by = typeof x.by === 'string' ? x.by.trim().slice(0, 60) : '';
+  var out = { title: title, by: by, text: text, created: typeof x.created === 'number' ? x.created : Date.now(), seen: seen,
+    n: typeof x.n === 'number' ? x.n : 0, av: typeof x.av === 'number' ? x.av : 0 };
+  var ov = cleanOv(x.ov);
+  if (ov) out.ov = ov;
+  if (srcOk(x.src)) out.src = x.src;
+  if (partOk(x.part)) out.part = x.part;
+  return out;
+}
+/* A text's own glosses and readings, chosen for its context (see engine/analyzer.js): only plain maps of strings are kept. */
+function cleanOv(ov) {
+  if (!ov || typeof ov !== 'object') return null;
+  var out = {}, any = false;
+  ['gl', 'glx', 'rd', 'rdx', 'sf', 'bf', 'bfx'].forEach(function (f) {
+    var m = ov[f];
+    if (!m || typeof m !== 'object') return;
+    var clean = {};
+    Object.keys(m).forEach(function (k) {
+      var v = m[k];
+      if (f === 'bf' || f === 'bfx') { if (Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'string') clean[k] = [v[0], v[1]]; }
+      else if (typeof v === 'string') clean[k] = v;
+      else if (Array.isArray(v) && v.every(function (x) { return typeof x === 'string'; })) clean[k] = v.slice();
+    });
+    if (Object.keys(clean).length) { out[f] = clean; any = true; }
+  });
+  return any ? out : null;
+}
+function importLibrary(file) {
+  var reader = new FileReader();
+  reader.onerror = function () { toast('That file could not be read.'); };
+  reader.onload = function () {
+    var data;
+    try { data = JSON.parse(String(reader.result)); } catch (e) { data = null; }
+    if (!data || data.app !== BACKUP_APP || !Array.isArray(data.texts)) { toast('That is not a Yaoki Reader backup.'); return; }
+    var have = {};
+    S.texts.forEach(function (t) { have[t.text] = 1; });
+    var fresh = [], same = 0;
+    data.texts.forEach(function (x) {
+      var t = cleanEntry(x);
+      if (!t) return;
+      if (have[t.text]) { same++; return; }
+      have[t.text] = 1;
+      fresh.push(t);
+    });
+    var added = 0;
+    fresh.reduce(function (p, t) {
+      return p.then(function () { return createText(t).then(function () { S.texts.unshift(t); added++; }); });
+    }, Promise.resolve()).then(function () {
+      return null;
+    }, function (err) {
+      return err;
+    }).then(function (err) {
+      S.texts.sort(function (a, b) { return b.created - a.created; });
+      if (S.mode !== 'db') saveLocal();
+      renderLibrary();
+      var msg = added ? 'Loaded ' + added + (added === 1 ? ' text' : ' texts') + '.' : 'Nothing new to load.';
+      if (same) msg += ' ' + same + (same === 1 ? ' was' : ' were') + ' already here.';
+      if (err) msg += ' The rest could not be saved (' + ((err && err.message) || 'unknown') + ').';
+      toast(msg);
+    });
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- add a text ---------- */
+var adding = false;
+function addCount() {
+  var n = $('add-text').value.length, c = $('add-count');
+  c.textContent = num(n) + ' / ' + num(MAX);
+  c.className = n > MAX ? 'over' : '';
+}
+function addProblem(msg) { var p = $('add-problem'); p.textContent = msg || ''; p.hidden = !msg; }
+function addBusy(on) {
+  adding = on;
+  $('add-go').disabled = on;
+  $('add-progress').hidden = !on;
+  if (on) { $('add-bar').style.width = '3%'; $('add-status').textContent = 'Loading the dictionary.'; }
+}
+function submitAdd(e) {
+  e.preventDefault();
+  if (adding) return;
+  var text = $('add-text').value.replace(/^\s+|\s+$/g, '');
+  addProblem('');
+  if (!text) { addProblem('Paste some Japanese text first.'); return; }
+  if (text.length > MAX) { addProblem('This is ' + num(text.length) + ' characters. The limit is ' + num(MAX) + ', so add it in parts, such as one chapter at a time.'); return; }
+  if (!/[぀-ヿ㐀-鿿]/.test(text)) { addProblem('This does not look like Japanese text.'); return; }
+  var title = ($('add-title').value.trim() || firstLine(text).slice(0, 16)).slice(0, 60);
+  addBusy(true);
+  ENG.onProgress = function (d, t) {
+    $('add-bar').style.width = Math.max(3, Math.round(d / t * 100)) + '%';
+    $('add-status').textContent = progressText(d, t);
+  };
+  ENG.analyze(text).then(function (an) {
+    var t = { title: title, text: text, created: Date.now(), seen: [], n: countPhrases(an), av: an.v };
+    return createText(t).catch(function (err) {
+      t.temp = true; t.id = 'temp' + Date.now();
+      toast('Could not save this text (' + ((err && err.code) || (err && err.message) || 'unknown') + '). You can read it now, but it will be gone when you leave.');
+    }).then(function () {
+      S.texts.unshift(t);
+      AN.put(t.id, an);
+      $('add-text').value = ''; $('add-title').value = ''; addCount();
+      addBusy(false);
+      renderLibrary();
+      openReader(t, an);
+    });
+  }).catch(function (err) {
+    addBusy(false);
+    addProblem('The dictionary did not load (' + ((err && err.message) || 'unknown error') + '). Check your connection and press Read it again.');
+  });
+}
+
+/* ---------- Aozora Bunko: find a work, fetch it or read its downloaded file, add it in parts ---------- */
+var AZ = window.YomuAozora;
+var PART = 12000;      /* a part of a long work is about this many characters, never more than MAX */
+var PICKS = [92, 637, 628, 43754, 473, 1567, 799, 42, 127, 43015];   /* short works to start with */
+var Z = { cat: null, catP: null, jisP: null, work: null, parts: [], added: [], older: [], busy: false, seq: 0 };
+
+function loadCatalog() {
+  if (!Z.catP) {
+    Z.catP = fetch('aozora/catalog.txt').then(function (r) {
+      if (!r.ok) throw new Error('answered ' + r.status);
+      return r.text();
+    }).then(function (t) { Z.cat = AZ.parseCatalog(t); return Z.cat; });
+    Z.catP.catch(function () { Z.catP = null; });
+  }
+  return Z.catP;
+}
+function loadJisTable() {
+  if (!Z.jisP) Z.jisP = fetch('aozora/jisx0213.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  return Z.jisP;
+}
+function openAozora() {
+  show('aoz');
+  aozPanel('find');
+  aozSearch();
+  loadCatalog().then(aozSearch, function (err) {
+    $('aoz-state').textContent = 'The list of works did not load (' + ((err && err.message) || 'unknown error') + '). Check your connection and try again.';
+  });
+}
+function aozPanel(which) {
+  $('aoz-find').hidden = which !== 'find';
+  $('aoz-work').hidden = which !== 'work';
+  $('aoz-scroll').scrollTop = 0;
+}
+function kindTag(w) { return w.kind === 0 ? null : el('span', 'tag', w.kind === 4 ? AZ.KINDS[4] : 'Old spelling'); }
+function workCard(w) {
+  var li = el('li');
+  var card = el('button', 'text-card'); card.type = 'button';
+  var top = el('span', 'tc-top');
+  var title = el('span', 'tc-title', w.title + (w.sub ? '　' + w.sub : '')); title.lang = 'ja';
+  top.appendChild(title);
+  var tag = kindTag(w);
+  if (tag) top.appendChild(tag);
+  card.appendChild(top);
+  var by = el('span', 'tc-by', w.by + (w.trans ? '　' + w.trans + ' 訳' : '')); by.lang = 'ja';
+  card.appendChild(by);
+  card.addEventListener('click', function () { openWork(w); });
+  li.appendChild(card);
+  return li;
+}
+function aozSearch() {
+  var list = $('aoz-results'), st = $('aoz-state'), q = $('aoz-q').value;
+  list.textContent = '';
+  if (!Z.cat) { st.textContent = 'Loading the list of works.'; return; }
+  if (!q.trim()) {
+    var picks = PICKS.map(function (id) { return Z.cat.byId[id]; }).filter(Boolean);
+    st.textContent = '';
+    var h = el('li', 'li-h'); h.appendChild(el('h3', 'sub-h', 'Short works to start with')); list.appendChild(h);
+    picks.forEach(function (w) { list.appendChild(workCard(w)); });
+    return;
+  }
+  var r = AZ.search(Z.cat, q, { modern: $('aoz-modern').checked });
+  r.works.forEach(function (w) { list.appendChild(workCard(w)); });
+  if (!r.total) {
+    var all = $('aoz-modern').checked ? AZ.search(Z.cat, q, {}).total : 0;
+    st.textContent = all
+      ? 'No works in modern spelling match. ' + all + (all === 1 ? ' work in old spelling does' : ' works in old spelling do') + ': clear “Modern spelling only” to see ' + (all === 1 ? 'it' : 'them') + '.'
+      : r.url ? 'That work is not in the list. Only works out of copyright are listed.'
+      : 'No works match. Only works out of copyright are listed; try the author’s name, or part of the title.';
+  } else st.textContent = r.total > r.works.length ? 'The first ' + r.works.length + ' of ' + num(r.total) + ' works. Type more to narrow it down.' : num(r.total) + (r.total === 1 ? ' work' : ' works') + '.';
+}
+
+/* a work: w is its catalog entry, or null for a file someone loaded (then info holds what the file says) */
+function openWork(w, info) {
+  var seq = ++Z.seq;
+  Z.work = w; Z.parts = []; Z.added = []; Z.older = [];
+  aozPanel('work');
+  var box = $('aoz-work');
+  box.textContent = '';
+  var title = w ? w.title : info.title, sub = w ? w.sub : '';
+  var by = w ? w.by + (w.trans ? '　' + w.trans + ' 訳' : '') : info.author;
+  Z.meta = { title: title || 'Untitled', by: by || '' };
+  var h = el('h2', 'work-h', title || 'Untitled'); h.lang = 'ja';
+  if (sub) { var sm = el('small', null, sub); h.appendChild(sm); }
+  box.appendChild(h);
+  if (by) { var b = el('div', 'work-by', by); b.lang = 'ja'; box.appendChild(b); }
+  if (w) {
+    var links = el('div', 'foot-links');
+    var a = el('a', 'linklike', 'Its page on Aozora Bunko'); a.href = AZ.cardUrl(w); a.target = '_blank'; a.rel = 'noopener';
+    links.appendChild(a);
+    box.appendChild(links);
+    if (w.kind !== 0) box.appendChild(el('div', 'notebox', 'This work is in old spelling (' + AZ.KINDS[w.kind] + '). Readings and meanings are often wrong for old spelling, so a work marked 新字新仮名 is easier to start with.'));
+  }
+  var status = el('div', 'progress');
+  var msg = el('div', 'hint', w ? 'Fetching the text.' : 'Reading the file.'); msg.setAttribute('role', 'status');
+  status.appendChild(msg);
+  box.appendChild(status);
+  var got = w ? AZ.fetchWork(w).then(function (r) { return r.raw; }) : Promise.resolve(info.raw);
+  got.then(function (raw) {
+    return (AZ.needsTable(raw) ? loadJisTable() : Promise.resolve(null)).then(function (jis) { return AZ.parseText(raw, jis); });
+  }).then(function (parsed) {
+    if (seq !== Z.seq) return;
+    status.remove();
+    Z.parts = AZ.splitParts(parsed.lines, PART, MAX);
+    if (!Z.parts.length) { box.appendChild(el('div', 'problem', 'There is no text in it to read.')); return; }
+    renderParts(box);
+  }).catch(function (err) {
+    if (seq !== Z.seq) return;
+    status.remove();
+    /* what happened and what to do, together (a desktop shows them where the parts would be; a phone lays them out as before) */
+    var fail = el('div', 'work-err');
+    box.appendChild(fail);
+    if (!w) { fail.appendChild(el('div', 'problem', 'That file could not be read (' + ((err && err.message) || 'unknown error') + ').')); return; }
+    fail.appendChild(el('div', 'problem', err && err.missing
+      ? 'This work could not be fetched here: it was added to Aozora Bunko, or corrected, after the copy this page reads from was made.'
+      : 'The text could not be fetched (' + ((err && err.message) || 'unknown error') + '). Check your connection and try again.'));
+    var p = el('p', 'hint', 'You can still add it from Aozora Bunko’s own file:'); p.style.margin = '0';
+    fail.appendChild(p);
+    var ol = el('ol', 'steps');
+    var s1 = el('li'), dl = el('a', 'linklike', 'Download the work’s zip file'); dl.href = AZ.zipUrl(w); dl.target = '_blank'; dl.rel = 'noopener';
+    s1.appendChild(dl); s1.appendChild(document.createTextNode(' from Aozora Bunko.'));
+    var s2 = el('li'), ld = el('button', 'linklike', 'Load that file here'); ld.type = 'button';
+    ld.addEventListener('click', pickAozoraFile);
+    s2.appendChild(ld); s2.appendChild(document.createTextNode('. It is read on your device; you do not need to unzip it.'));
+    ol.appendChild(s1); ol.appendChild(s2);
+    fail.appendChild(ol);
+    if (!err || !err.missing) {
+      var again = el('button', 'btn quiet', 'Try again'); again.type = 'button';
+      again.addEventListener('click', function () { openWork(w); });
+      fail.appendChild(again);
+    }
+  });
+}
+function partTitle(i) {
+  if (Z.parts[i].title) return Z.parts[i].title.slice(0, 60);
+  var n = Z.parts.length, tail = n > 1 ? '（' + (i + 1) + '/' + n + '）' : '';
+  return Z.meta.title.slice(0, 60 - tail.length) + tail;
+}
+function existing(text) { return S.texts.filter(function (t) { return t.text === text; })[0] || null; }
+/* a saved copy of the same Yaoki Library part (by its analysis file, or its text file) with other text: an earlier edition */
+function olderEdition(p) {
+  if (!p.src && !p.file) return null;
+  return S.texts.filter(function (t) { return t.text !== p.text && ((p.src && t.src === p.src) || (p.file && t.part === p.file)); })[0] || null;
+}
+/* brings a saved text up to a new edition of its part, in place: it keeps its place in the library and takes the new
+   text and title; its looked-up list starts over, since it points at the old text's phrases, and its analysis is dropped */
+function updateText(t, part, title, by) {
+  var keep = { title: t.title, by: t.by, text: t.text, seen: t.seen, n: t.n, av: t.av, ov: t.ov, src: t.src, part: t.part };
+  t.title = title; t.by = by; t.text = part.text; t.seen = []; t.n = 0; t.av = 0;
+  if (part.ov) t.ov = part.ov; else delete t.ov;
+  if (part.src) t.src = part.src;
+  if (part.file) t.part = part.file;
+  var saved;
+  if (S.mode === 'db') {
+    var rec = { title: t.title, by: t.by || '', text: t.text, seen: [], n: 0, av: 0 };
+    if (t.ov || keep.ov) rec.ov = t.ov || null;
+    if (t.src) rec.src = t.src;
+    if (t.part) rec.part = t.part;
+    saved = S.db.collection('texts').doc(t.id).update(rec);
+  } else saved = saveLocal() ? Promise.resolve() : Promise.reject(new Error('this browser would not store it'));
+  return Promise.resolve(saved).then(function () { return AN.del(t.id); }, function (err) {
+    Object.keys(keep).forEach(function (k) { if (keep[k] === undefined) delete t[k]; else t[k] = keep[k]; });
+    if (S.mode !== 'db') saveLocal();
+    throw err;
+  });
+}
+/* the part list of a work, shared by Aozora Bunko and the Yaoki Library; box is where it is drawn */
+function renderParts(box) {
+  Z.box = box;
+  var n = Z.parts.length, total = 0;
+  Z.parts.forEach(function (p) { total += p.text.length; });
+  Z.added = Z.parts.map(function (p) { return existing(p.text); });
+  Z.older = Z.parts.map(function (p, i) { return Z.added[i] ? null : olderEdition(p); });
+  var list = el('ul', 'parts');
+  box.appendChild(el('div', 'hint', num(total) + ' characters' + (n > 1 ? ', in ' + n + ' parts. Each part is a text of its own in your library, so you can read one at a time.' : '.')));
+  var note = el('div', 'notebox revised-parts'); note.setAttribute('role', 'status'); note.hidden = true;
+  box.appendChild(note);
+  if (n > 1) {
+    var all = el('button', 'btn add-all', ''); all.type = 'button'; all.id = box.id === 'aoz-work' ? 'aoz-add-all' : 'ykl-add-all';
+    box.appendChild(all);
+  }
+  Z.parts.forEach(function (p, i) {
+    var li = el('li');
+    var tx = el('span', 'pt');
+    tx.appendChild(el('span', 'pn', (n > 1 ? 'Part ' + (i + 1) + ' of ' + n + ' · ' : '') + num(p.text.length) + ' characters'));
+    var s = el('span', 'ps', p.head ? p.head + '　' + p.start : p.start); s.lang = 'ja';
+    tx.appendChild(s);
+    li.appendChild(tx);
+    var b = el('button', 'mini'); b.type = 'button'; b.setAttribute('data-part', i);
+    b.addEventListener('click', function () {
+      if (Z.added[i]) { openReader(Z.added[i]); return; }
+      if (Z.older[i]) {
+        var title = partTitle(i);
+        updateParts([i]).then(function (ok) {
+          if (!ok) return;
+          if (n === 1) openReader(Z.added[i]);
+          toast('Updated ' + title + ' to the new text. Its looked-up list starts over.');
+        });
+        return;
+      }
+      addParts([i]).then(function (ok) { if (ok && n === 1) openReader(Z.added[i]); });
+    });
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+  box.appendChild(list);
+  if (all) all.addEventListener('click', function () {
+    var add = [], upd = [], title = Z.meta.title;
+    Z.added.forEach(function (t, i) { if (!t) (Z.older[i] ? upd : add).push(i); });
+    if (!add.length && !upd.length) { show('lib'); renderLibrary(); return; }
+    var parts = function (k) { return k + (k === 1 ? ' part' : ' parts'); };
+    updateParts(upd).then(function (ok) { return ok ? addParts(add) : false; }).then(function (ok) {
+      if (!ok) return;
+      /* a phone goes to the library to show them; a desktop shows the library beside the work, whose parts now say Read */
+      if (!DESK.matches) show('lib');
+      renderLibrary();
+      toast(!upd.length ? 'Added ' + parts(add.length) + ' of ' + title + '. Each one is prepared when you first open it.'
+        : !add.length ? 'Updated ' + parts(upd.length) + ' of ' + title + ' to the new text. ' + (upd.length === 1 ? 'Its looked-up list starts' : 'Their looked-up lists start') + ' over.'
+        : 'Added ' + parts(add.length) + ' and updated ' + parts(upd.length) + ' of ' + title + '. The updated ones start their looked-up lists over.');
+    });
+  });
+  partButtons();
+}
+function partButtons() {
+  var n = Z.parts.length;
+  if (!Z.box) return;
+  Array.prototype.forEach.call(Z.box.querySelectorAll('[data-part]'), function (b) {
+    var i = +b.getAttribute('data-part'), t = Z.added[i], o = !t && Z.older[i];
+    b.textContent = t ? 'Read' : o ? (n === 1 ? 'Update and read' : 'Update') : n === 1 ? 'Add and read' : 'Add';
+    b.className = t ? 'mini done' : 'mini';
+    b.disabled = Z.busy;
+  });
+  var left = 0, old = 0;
+  Z.added.forEach(function (t, i) { if (!t) { if (Z.older[i]) old++; else left++; } });
+  var all = Z.box.querySelector('.add-all');
+  if (all) {
+    all.textContent = !left && !old ? 'All parts are in your library'
+      : !old ? (left === n ? 'Add all ' + n + ' parts' : 'Add the other ' + left + (left === 1 ? ' part' : ' parts'))
+      : !left ? 'Update ' + (old === 1 ? 'the earlier part' : 'the ' + old + ' earlier parts')
+      : 'Add ' + left + (left === 1 ? ' part' : ' parts') + ', update ' + old;
+    all.disabled = Z.busy;
+  }
+  /* parts saved from an earlier edition of the work */
+  var note = Z.box.querySelector('.revised-parts');
+  if (note) {
+    note.hidden = !old;
+    note.textContent = '';
+    if (old) {
+      note.appendChild(el('b', null, 'Revised. '));
+      note.appendChild(document.createTextNode(old === 1
+        ? 'One part in your library is from an earlier edition. Update puts the new text in its place; its looked-up list starts over.'
+        : old + ' parts in your library are from an earlier edition. Update puts the new text in their place; their looked-up lists start over.'));
+    }
+  }
+}
+/* adds the parts in idx (in order); part 1 gets the newest time so the parts are listed in reading order */
+function addParts(idx) {
+  if (Z.busy) return Promise.resolve(false);
+  Z.busy = true; partButtons();
+  var parts = Z.parts, meta = Z.meta, added = Z.added, seq = Z.seq, n = parts.length, now = Date.now();
+  /* parts added before keep their place: the new ones are timed to fit around them */
+  added.some(function (t, j) { if (t && !t.sample) { now = t.created - (n - j); return true; } return false; });
+  return idx.reduce(function (p, i) {
+    return p.then(function () {
+      if (added[i]) return;
+      var t = { title: partTitle(i), by: meta.by.slice(0, 60), text: parts[i].text, created: now + (n - i), seen: [], n: 0, av: 0 };
+      if (parts[i].ov) t.ov = parts[i].ov;
+      if (parts[i].src) t.src = parts[i].src;
+      if (parts[i].file) t.part = parts[i].file;
+      return createText(t).then(function () { S.texts.unshift(t); added[i] = t; });
+    });
+  }, Promise.resolve()).then(function () { return true; }, function (err) {
+    toast('Could not save it (' + ((err && err.code) || (err && err.message) || 'unknown') + '). The browser’s storage may be full: delete some texts and try again.');
+    return false;
+  }).then(function (ok) {
+    S.texts.sort(function (a, b) { return b.created - a.created; });
+    if (S.mode !== 'db') saveLocal();
+    Z.busy = false;
+    if (seq === Z.seq) partButtons();
+    if (DESK.matches) renderLibrary();   /* the sidebar lists them at once */
+    return ok;
+  });
+}
+/* brings the saved copies of the parts in idx, earlier editions, up to the text listed now, each in its place */
+function updateParts(idx) {
+  if (!idx.length) return Promise.resolve(true);
+  if (Z.busy) return Promise.resolve(false);
+  Z.busy = true; partButtons();
+  var parts = Z.parts, added = Z.added, older = Z.older, seq = Z.seq, by = Z.meta.by.slice(0, 60);
+  var titles = idx.map(partTitle);
+  return idx.reduce(function (p, i, j) {
+    return p.then(function () {
+      var t = older[i];
+      if (!t || added[i]) return;
+      return updateText(t, parts[i], titles[j], by).then(function () { added[i] = t; older[i] = null; });
+    });
+  }, Promise.resolve()).then(function () { return true; }, function (err) {
+    toast('Could not save it (' + ((err && err.code) || (err && err.message) || 'unknown') + '). The browser’s storage may be full: delete some texts and try again.');
+    return false;
+  }).then(function (ok) {
+    Z.busy = false;
+    if (seq === Z.seq) partButtons();
+    if (DESK.matches) renderLibrary();
+    return ok;
+  });
+}
+function pickAozoraFile() { $('aoz-file').value = ''; $('aoz-file').click(); }
+function readAozoraFile(file) {
+  if (file.size > 20 * 1024 * 1024) { toast('That file is too big to be an Aozora Bunko text.'); return; }
+  file.arrayBuffer().then(function (b) { return AZ.bytesToText(new Uint8Array(b)); }).then(function (raw) {
+    if (!/[぀-ヿ㐀-鿿]/.test(raw)) throw new Error('it holds no Japanese text');
+    var head = AZ.parseText(raw.split(/\r?\n\s*\r?\n/)[0] + '\n\n');
+    openWork(null, { title: head.title || file.name.replace(/\.(zip|txt)$/i, ''), author: head.author, raw: raw });
+  }).catch(function (err) {
+    toast('That file could not be read (' + ((err && err.message) || 'unknown error') + ').');
+  });
+}
+
+/* ---------- the Yaoki Library: original works, listed in library/catalog.json, each in one or more part files ---------- */
+var YL = { cat: null, catP: null };
+function loadYaokiCatalog() {
+  if (!YL.catP) {
+    YL.catP = fetch('library/catalog.json', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('answered ' + r.status);
+      return r.json();
+    }).then(function (c) {
+      YL.cat = (c && c.works || []).filter(function (w) { return w && w.title && w.parts && w.parts.length; });
+      return YL.cat;
+    });
+    YL.catP.catch(function () { YL.catP = null; });
+  }
+  return YL.catP;
+}
+function yklPanel(which) {
+  $('ykl-list').hidden = which !== 'list';
+  $('ykl-work').hidden = which !== 'work';
+  $('ykl-scroll').scrollTop = 0;
+}
+function levelTag(w) { return w.level ? el('span', 'tag', 'JLPT ' + w.level) : null; }
+function openYaokiLibrary() {
+  show('ykl');
+  yklPanel('list');
+  renderYaokiWorks();
+  loadYaokiCatalog().then(renderYaokiWorks, function (err) {
+    $('ykl-state').textContent = 'The list of works did not load (' + ((err && err.message) || 'unknown error') + '). Check your connection and try again.';
+  });
+}
+function renderYaokiWorks() {
+  var list = $('ykl-works'), st = $('ykl-state');
+  list.textContent = '';
+  if (!YL.cat) { st.textContent = 'Loading the list of works.'; return; }
+  st.textContent = YL.cat.length ? '' : 'There are no works here yet.';
+  YL.cat.forEach(function (w) {
+    var li = el('li');
+    var card = el('button', 'text-card'); card.type = 'button';
+    var top = el('span', 'tc-top');
+    var title = el('span', 'tc-title', w.title); title.lang = 'ja';
+    top.appendChild(title);
+    var tag = levelTag(w);
+    if (tag) top.appendChild(tag);
+    card.appendChild(top);
+    if (w.by) { var by = el('span', 'tc-by', w.by); by.lang = 'ja'; card.appendChild(by); }
+    if (w.about) card.appendChild(el('span', 'tc-meta', w.about));
+    card.addEventListener('click', function () { openYaokiWork(w); });
+    li.appendChild(card);
+    list.appendChild(li);
+  });
+}
+function openYaokiWork(w) {
+  var seq = ++Z.seq;
+  Z.work = null; Z.parts = []; Z.added = []; Z.older = [];
+  Z.meta = { title: w.title, by: w.by || '' };
+  yklPanel('work');
+  var box = $('ykl-work');
+  box.textContent = '';
+  var h = el('h2', 'work-h', w.title); h.lang = 'ja';
+  if (w.reading) { var sm = el('small', null, w.reading); h.appendChild(sm); }
+  box.appendChild(h);
+  if (w.by) { var b = el('div', 'work-by', w.by); b.lang = 'ja'; box.appendChild(b); }
+  var tag = levelTag(w);
+  if (tag) { var tl = el('div', 'tc-top'); tl.appendChild(tag); box.appendChild(tl); }
+  if (w.about) { var ab = el('p', 'hint', w.about); ab.style.margin = '0'; box.appendChild(ab); }
+  var status = el('div', 'progress');
+  var msg = el('div', 'hint', 'Fetching the text.'); msg.setAttribute('role', 'status');
+  status.appendChild(msg);
+  box.appendChild(status);
+  Promise.all(w.parts.map(function (p) {
+    var text = fetch('library/' + p.file, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('answered ' + r.status);
+      return r.text();
+    });
+    /* a part may come with glosses and readings chosen for its text (engine/analyzer.js, overrides); without them it still reads */
+    var ov = p.glosses ? fetch('library/' + p.glosses, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+    return Promise.all([text, ov]);
+  })).then(function (got) {
+    if (seq !== Z.seq) return;
+    status.remove();
+    Z.parts = got.map(function (pair, i) {
+      var text = partText(pair[0]);
+      var pt = w.parts[i].title || '';
+      /* the first line, unless it only repeats the part's title (下　追記 opens with 追記) */
+      var first = text.split('\n').filter(function (l) { return l.trim() && pt.indexOf(l.trim()) < 0; })[0] || '';
+      var part = { text: text, title: pt, head: pt, start: first.trim().slice(0, 40) };
+      var ov = cleanOv(pair[1]);
+      if (ov) part.ov = ov;
+      /* or with its whole analysis, made for its text in advance: it is fetched when the part is first opened,
+         and the part then reads without the dictionary */
+      if (srcOk(w.parts[i].analysis)) part.src = w.parts[i].analysis;
+      if (partOk(w.parts[i].file)) part.file = w.parts[i].file;
+      return part;
+    }).filter(function (p) { return p.text.trim(); });
+    if (!Z.parts.length) { box.appendChild(el('div', 'problem', 'There is no text in it to read.')); return; }
+    renderParts(box);
+  }).catch(function (err) {
+    if (seq !== Z.seq) return;
+    status.remove();
+    var fail = el('div', 'work-err');
+    fail.appendChild(el('div', 'problem', 'The text could not be fetched (' + ((err && err.message) || 'unknown error') + '). Check your connection and try again.'));
+    var again = el('button', 'btn quiet', 'Try again'); again.type = 'button';
+    again.addEventListener('click', function () { openYaokiWork(w); });
+    fail.appendChild(again);
+    box.appendChild(fail);
+  });
+}
+
+/* ---------- reader ---------- */
+function openReader(t, an) {
+  /* another text was open (from a desktop's sidebar): its looked-up list is saved before the pane changes */
+  if (S.cur && S.cur !== t) { clearTimeout(seenTimer); persistSeen(S.cur); }
+  S.cur = t; S.chunks = []; S.held = -1;
+  hideUpdate();
+  var text0 = t.text;
+  if (t.sample) t.seen = LS.get('yomu.sample.seen', []);
+  if (!t.seen) t.seen = [];
+  $('read-title').textContent = t.title;
+  var box = $('passage');
+  box.textContent = '';
+  show('read');
+  $('read-scroll').scrollTop = 0;
+  /* a desktop puts the focus in the text: the sidebar's cards were drawn again (show), so a card opened with the keyboard is gone,
+     and the next Tab would have walked the rest of the sidebar before reaching the first phrase */
+  if (DESK.matches) $('read-scroll').focus({ preventScroll: true });
+  updateCount();
+  var got = an ? Promise.resolve(an) : t.sample ? Promise.resolve(SAMPLE_AN) : AN.get(t.id);
+  got.then(function (a) {
+    if (a && (a.pre || a.v === AV)) {
+      if (t.src) refreshPrebuilt(t, a);
+      return a;
+    }
+    if (t.src && srcOk(t.src)) return fetchPrebuilt(t.src).then(function (pa) {
+      if (pa && anText(pa) !== squeeze(t.text)) offerUpdate(t, pa);
+      if (!pa || anText(pa) !== squeeze(t.text)) return analyzeText(t, box);
+      AN.put(t.id, pa);
+      keepSeen(t, pa);
+      return pa;
+    });
+    return analyzeText(t, box);
+  }).then(function (a) {
+    if (S.cur !== t || t.text !== text0) return;
+    renderPassage(a);
+  }).catch(function (err) {
+    if (S.cur !== t || t.text !== text0) return;
+    box.textContent = '';
+    var p = el('div', 'problem', 'This text could not be prepared (' + ((err && err.message) || 'unknown error') + '). Check your connection, go back and open it again.');
+    p.style.fontFamily = 'var(--ui)';
+    box.appendChild(p);
+  });
+}
+/* the engine's analysis of a text (the dictionary loads once per visit) */
+function analyzeText(t, box) {
+  var wait = el('div', 'wait');
+  var msg = el('div', null, 'Preparing this text. The dictionary loads once per visit.');
+  var track = el('div', 'track'), bar = el('i');
+  track.appendChild(bar); wait.appendChild(msg); wait.appendChild(track);
+  box.appendChild(wait);
+  ENG.onProgress = function (d, tt) { bar.style.width = Math.round(d / tt * 100) + '%'; msg.textContent = progressText(d, tt); };
+  var text0 = t.text;
+  return ENG.analyze(t.text, t.ov || null).then(function (fresh) {
+    if (t.text !== text0) return fresh;   /* brought up to a new edition meanwhile: this analysis is of the old text */
+    AN.put(t.id, fresh);
+    keepSeen(t, fresh);
+    return fresh;
+  });
+}
+/* after a new analysis: the looked-up list points at phrases by position, so it is kept only if the phrases did not move */
+function keepSeen(t, fresh) {
+  if (t.av !== fresh.v || (t.n && countPhrases(fresh) !== t.n)) {
+    if (t.n && countPhrases(fresh) !== t.n && t.seen.length) {
+      t.seen = [];
+      toast('The readings for this text were improved, and its phrases changed, so its looked-up list starts over.');
+    }
+    t.av = fresh.v;
+  }
+  t.n = countPhrases(fresh);
+  persistSeen(t);
+}
+/* a part's analysis corrected since this browser saved it (its rev changed): swap it in quietly.
+   A part whose text has changed since it was saved (a new edition): offer the new text */
+function refreshPrebuilt(t, a) {
+  if (!srcOk(t.src)) return;
+  fetchPrebuilt(t.src).then(function (pa) {
+    if (!pa) return;
+    if (anText(pa) !== squeeze(t.text)) { offerUpdate(t, pa); return; }
+    if (!a.pre || !pa.rev || pa.rev === a.rev) return;
+    AN.put(t.id, pa);
+    keepSeen(t, pa);
+    if (S.cur === t) renderPassage(pa);
+  });
+}
+/* a new edition of a saved part (pa is its new analysis): a note above the text offers it; nothing changes until it is
+   taken. When the new edition is already in the library as another copy, the note says so instead. */
+var UPD = { t: null, pa: null };
+function offerUpdate(t, pa) {
+  if (S.cur !== t) return;
+  var twin = S.texts.some(function (x) { return x !== t && x.src === t.src && squeeze(x.text) === anText(pa); });
+  UPD.t = twin ? null : t; UPD.pa = twin ? null : pa;
+  var msg = $('read-update-msg');
+  msg.textContent = '';
+  msg.appendChild(el('b', null, twin ? 'Earlier edition. ' : 'Revised. '));
+  msg.appendChild(document.createTextNode(twin
+    ? 'The new text of this part is already in your library as another copy, so you can delete this one.'
+    : 'This part has a new edition in the Yaoki Library. Update puts the new text here; its looked-up list starts over.'));
+  $('read-update-go').hidden = twin;
+  $('read-update-go').disabled = false;
+  $('read-update').hidden = false;
+}
+function hideUpdate() { UPD.t = null; UPD.pa = null; $('read-update').hidden = true; }
+/* the catalog entry of a saved part: by its analysis file, or by its text file */
+function yklPart(t) {
+  return loadYaokiCatalog().then(function (cat) {
+    var hit = null;
+    cat.forEach(function (w) {
+      w.parts.forEach(function (p, i) { if (!hit && ((t.src && p.analysis === t.src) || (t.part && p.file === t.part))) hit = { w: w, p: p, i: i }; });
+    });
+    return hit;
+  });
+}
+/* a library part's title as the work page names it (partTitle) */
+function yklTitle(w, i) {
+  if (w.parts[i].title) return w.parts[i].title.slice(0, 60);
+  var n = w.parts.length, tail = n > 1 ? '（' + (i + 1) + '/' + n + '）' : '';
+  return w.title.slice(0, 60 - tail.length) + tail;
+}
+function applyUpdate() {
+  var t = UPD.t, pa = UPD.pa, go = $('read-update-go');
+  if (!t || !pa || S.cur !== t) return;
+  go.disabled = true;
+  yklPart(t).then(function (hit) {
+    if (!hit) throw new Error('it is no longer in the Yaoki Library');
+    var text = fetch('library/' + hit.p.file, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('answered ' + r.status);
+      return r.text();
+    });
+    var ov = hit.p.glosses ? fetch('library/' + hit.p.glosses, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+    return Promise.all([text, ov]).then(function (got) {
+      var part = { text: partText(got[0]), ov: cleanOv(got[1]), src: t.src, file: partOk(hit.p.file) ? hit.p.file : null };
+      if (squeeze(part.text) !== anText(pa)) throw new Error('its text and its analysis do not match yet');
+      return updateText(t, part, yklTitle(hit.w, hit.i), (hit.w.by || '').slice(0, 60));
+    });
+  }).then(function () {
+    AN.put(t.id, pa);
+    keepSeen(t, pa);
+    if (DESK.matches) renderLibrary();
+    if (S.cur !== t) return;
+    hideUpdate();
+    $('read-title').textContent = t.title;
+    renderPassage(pa);
+    $('read-scroll').scrollTop = 0;
+    toast('Updated to the new text. Its looked-up list starts over.');
+  }).catch(function (err) {
+    go.disabled = false;
+    toast('Could not update it (' + ((err && err.message) || 'unknown error') + '). Check your connection and try again.');
+  });
+}
+/* a Yaoki Library part's own analysis: library/<work>/<file>.json, in the shape the engine produces, marked pre */
+function srcOk(src) { return typeof src === 'string' && /^[a-z0-9-]+\/[A-Za-z0-9_.-]+\.json$/.test(src); }
+/* a Yaoki Library part's text file (library/<work>/<file>.txt): a saved part keeps it, to know itself in a new edition */
+function partOk(f) { return typeof f === 'string' && /^[a-z0-9-]+\/[A-Za-z0-9_.-]+\.txt$/.test(f); }
+/* a part's text as the reader keeps it: no byte-order mark, \n line ends, no space at the end, at most MAX characters */
+function partText(raw) { return String(raw).replace(/^\ufeff/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, '').slice(0, MAX); }
+function fetchPrebuilt(src) {
+  return fetch('library/' + src, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(cleanAn).catch(function () { return null; });
+}
+function cleanAn(a) {
+  if (!a || typeof a !== 'object' || !Array.isArray(a.paras)) return null;
+  var ok = a.paras.every(function (p) {
+    return Array.isArray(p) && p.every(function (c) {
+      if (!c || typeof c !== 'object') return false;
+      if (!c.w) return typeof c.x === 'string';
+      return Array.isArray(c.w) && c.w.length && c.w.every(function (w) {
+        return w && Array.isArray(w.s) && w.s.every(function (g) { return Array.isArray(g) && typeof g[0] === 'string' && typeof g[1] === 'string'; });
+      });
+    });
+  });
+  if (!ok) return null;
+  a.pre = 1;
+  if (typeof a.v !== 'number') a.v = 1;
+  return a;
+}
+/* the text an analysis shows, without spaces and line breaks (to check that it belongs to its text) */
+function anText(a) {
+  var o = '';
+  a.paras.forEach(function (p) { p.forEach(function (c) {
+    if (!c.w) { o += c.x || ''; return; }
+    o += (c.h || '');
+    c.w.forEach(function (w) { w.s.forEach(function (g) { o += g[0]; }); });
+    o += (c.t || '');
+  }); });
+  return squeeze(o);
+}
+function squeeze(s) { return String(s).replace(/[\s　]+/g, ''); }
+function rubyInto(node, segs) {
+  segs.forEach(function (s) {
+    if (s[1]) {
+      var r = el('span', 'rb'); r.appendChild(document.createTextNode(s[0]));
+      r.appendChild(el('span', 'rt', s[1]));
+      node.appendChild(r);
+    } else node.appendChild(document.createTextNode(s[0]));
+  });
+}
+function renderPassage(an) {
+  var box = $('passage'), frag = document.createDocumentFragment();
+  var seen = {};
+  S.cur.seen.forEach(function (i) { seen[i] = 1; });
+  S.chunks = [];
+  an.paras.forEach(function (para) {
+    var p = el('p');
+    if (!para.length) { p.className = 'gap'; frag.appendChild(p); return; }
+    para.forEach(function (c) {
+      if (!c.w) { p.appendChild(document.createTextNode(c.x || '')); return; }
+      var i = S.chunks.length;
+      S.chunks.push(c);
+      var u = el('span', 'u');
+      if (c.h) u.appendChild(document.createTextNode(c.h));
+      var b = el('button', seen[i] ? 'ph seen' : 'ph');
+      b.type = 'button'; b.setAttribute('data-i', i);
+      c.w.forEach(function (w) { rubyInto(b, w.s); });
+      u.appendChild(b);
+      if (c.t) u.appendChild(document.createTextNode(c.t));
+      p.appendChild(u);
+    });
+    frag.appendChild(p);
+  });
+  box.textContent = '';
+  box.appendChild(frag);
+  S.cur.seen = S.cur.seen.filter(function (i) { return i < S.chunks.length; });
+  updateCount();
+}
+function updateCount() {
+  var n = S.cur && S.cur.seen ? S.cur.seen.length : 0;
+  $('read-count').innerHTML = '';
+  $('read-count').appendChild(document.createTextNode(n + ' '));
+  $('read-count').appendChild(el('small', null, '/ ' + num(S.chunks.length)));
+  renderSide();
+}
+
+/* the reveal */
+function buildLens(c) {
+  var lens = $('lens');
+  lens.textContent = '';
+  var row = el('div', 'lw');
+  c.w.forEach(function (w) {
+    var col = el('div', w.f ? 'lc f' : 'lc');
+    var j = el('div', 'lj'); j.lang = 'ja';
+    rubyInto(j, w.s);
+    col.appendChild(j);
+    col.appendChild(el('div', 'le', w.e || ' '));
+    row.appendChild(col);
+  });
+  lens.appendChild(row);
+  (c.g || []).forEach(function (g) {
+    var line = el('div', 'lg');
+    var tag = el('b', null, '文法'); tag.lang = 'ja';
+    var pat = el('span', null, g[0]); pat.lang = 'ja';
+    line.appendChild(tag); line.appendChild(pat); line.appendChild(el('em', null, g[1]));
+    lens.appendChild(line);
+  });
+  (c.n || []).forEach(function (s) {
+    var line = el('div', 'ln');
+    var tag = el('b', null, '注'); tag.lang = 'ja';
+    line.appendChild(tag); line.appendChild(el('em', null, s));
+    lens.appendChild(line);
+  });
+}
+function placeLens(b) {
+  var lens = $('lens');
+  /* a desktop pins it in the panel beside the text */
+  if (DESK.matches) { lens.style.top = ''; lens.style.visibility = ''; lens.hidden = false; return; }
+  lens.style.visibility = 'hidden'; lens.style.top = '0px'; lens.hidden = false;
+  var r = b.getBoundingClientRect(), h = lens.offsetHeight;
+  var floor = $('read-scroll').getBoundingClientRect().top - 44;
+  var top = r.top - h - 10;
+  if (top < Math.max(4, floor)) top = Math.min(r.bottom + 16, window.innerHeight - h - 8);
+  lens.style.top = Math.round(top) + 'px';
+  lens.style.visibility = 'visible';
+}
+function reveal(b) {
+  var i = +b.getAttribute('data-i');
+  if (i === S.held) return;
+  var old = document.querySelector('.ph.on');
+  if (old) old.classList.remove('on');
+  S.held = i;
+  b.classList.add('on');
+  buildLens(S.chunks[i]);
+  placeLens(b);
+  if (S.cur.seen.indexOf(i) < 0) {
+    S.cur.seen.push(i);
+    b.classList.add('seen');
+    updateCount();
+    queueSeen();
+  }
+}
+function release() {
+  var old = document.querySelector('.ph.on');
+  if (old) old.classList.remove('on');
+  S.held = -1;
+  $('lens').hidden = true;
+}
+function phraseAt(x, y) {
+  var n = document.elementFromPoint(x, y);
+  return n && n.closest ? n.closest('.ph') : null;
+}
+(function wireReveal() {
+  var box = $('passage');
+  var touch = null, holding = false, holdTimer = 0, peekTimer = 0, lastTouch = 0, mouseDown = false;
+  box.addEventListener('touchstart', function (e) {
+    lastTouch = Date.now();
+    clearTimeout(peekTimer); clearTimeout(holdTimer);
+    if (e.touches.length > 1) { touch = null; holding = false; release(); return; }
+    var b = e.target.closest ? e.target.closest('.ph') : null;
+    if (!b) { touch = null; release(); return; }
+    var t = e.touches[0];
+    touch = { x: t.clientX, y: t.clientY, el: b, moved: false };
+    /* a short wait, so a swipe still scrolls the text */
+    holdTimer = setTimeout(function () { if (touch) { holding = true; reveal(b); } }, 120);
+  }, { passive: true });
+  box.addEventListener('touchmove', function (e) {
+    if (!touch) return;
+    var t = e.touches[0];
+    if (holding) {
+      if (e.cancelable) e.preventDefault();
+      var b = phraseAt(t.clientX, t.clientY);
+      if (b) reveal(b);
+      return;
+    }
+    if (Math.abs(t.clientX - touch.x) > 8 || Math.abs(t.clientY - touch.y) > 8) { touch.moved = true; clearTimeout(holdTimer); }
+  }, { passive: false });
+  function touchDone(e) {
+    lastTouch = Date.now();
+    clearTimeout(holdTimer);
+    if (holding) { holding = false; release(); if (e.cancelable) e.preventDefault(); }
+    else if (touch && !touch.moved && e.type === 'touchend') {
+      /* a quick tap: show it for a moment */
+      reveal(touch.el);
+      peekTimer = setTimeout(release, 1800);
+    }
+    touch = null;
+  }
+  box.addEventListener('touchend', touchDone);
+  box.addEventListener('touchcancel', touchDone);
+  box.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  box.addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || Date.now() - lastTouch < 900) return;
+    var b = e.target.closest ? e.target.closest('.ph') : null;
+    if (!b) return;
+    e.preventDefault();
+    clearTimeout(peekTimer);
+    mouseDown = true;
+    reveal(b);
+  });
+  window.addEventListener('mousemove', function (e) {
+    if (!mouseDown) return;
+    var b = phraseAt(e.clientX, e.clientY);
+    if (b) reveal(b);
+  });
+  window.addEventListener('mouseup', function () { if (mouseDown) { mouseDown = false; release(); } });
+
+  /* keyboard: Tab to a phrase to show it */
+  box.addEventListener('focusin', function (e) {
+    if (mouseDown || Date.now() - lastTouch < 900) return;
+    var b = e.target.closest ? e.target.closest('.ph') : null;
+    if (b && b.matches(':focus-visible')) reveal(b);
+  });
+  box.addEventListener('focusout', function () { if (!mouseDown && !holding && Date.now() - lastTouch > 900) release(); });
+  /* on a desktop the arrow keys move along the phrases, from the one that has the focus */
+  box.addEventListener('keydown', function (e) {
+    if (!DESK.matches || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') || e.altKey || e.ctrlKey || e.metaKey) return;
+    var b = e.target.closest ? e.target.closest('.ph') : null;
+    var all = box.querySelectorAll('.ph'), i = b ? +b.getAttribute('data-i') + (e.key === 'ArrowRight' ? 1 : -1) : -1;
+    if (!b || i < 0 || i >= all.length) return;
+    e.preventDefault();
+    all[i].focus();
+  });
+  /* scrolling hides a floating lens, which would no longer sit by its phrase; a lens pinned beside the text stays */
+  $('read-scroll').addEventListener('scroll', function () { if (!DESK.matches && !holding && !mouseDown && S.held >= 0) { clearTimeout(peekTimer); release(); } }, { passive: true });
+})();
+
+/* ---------- sheets ---------- */
+/* a sheet is a modal dialog (a sheet at the bottom on a phone, in the middle of a desktop's window): while it is open the page
+   behind it is inert (the reader, with the site's footer, and the site's header), Tab goes round the sheet's own controls, Escape
+   closes it, and the focus goes back to what opened it */
+var openSheet = null, sheetReturn = null;
+function behind(on) {
+  Array.prototype.forEach.call(document.querySelectorAll('#app, [data-site-bar]'), function (b) { if (on) b.setAttribute('inert', ''); else b.removeAttribute('inert'); });
+}
+function sheet(id) {
+  release();
+  if (openSheet) $(openSheet).hidden = true;
+  sheetReturn = document.activeElement;
+  openSheet = id;
+  $('scrim').hidden = false;
+  $(id).hidden = false;
+  behind(true);
+  var first = $(id).querySelector('button');
+  if (first) first.focus({ preventScroll: true });
+}
+function closeSheet() {
+  if (!openSheet) return;
+  $(openSheet).hidden = true; $('scrim').hidden = true; openSheet = null;
+  behind(false);
+  if (sheetReturn && sheetReturn.focus) sheetReturn.focus({ preventScroll: true });
+}
+function sheetTab(e) {
+  var f = Array.prototype.filter.call($(openSheet).querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'), function (b) { return !b.disabled && b.getClientRects().length > 0; });
+  if (!f.length) return;
+  var at = f.indexOf(document.activeElement);
+  if (e.shiftKey ? at <= 0 : at < 0 || at === f.length - 1) {
+    e.preventDefault();
+    f[e.shiftKey ? f.length - 1 : 0].focus();
+  }
+}
+/* the looked-up list, the latest first: in the sheet on a phone, in the panel beside the text on a desktop */
+function lookedInto(list, empty, clear) {
+  var have = {}, n = 0;
+  list.textContent = '';
+  S.cur.seen.slice().reverse().forEach(function (i) {
+    var c = S.chunks[i];
+    if (!c || !c.d || have[c.d[0]]) return;
+    have[c.d[0]] = 1; n++;
+    var li = el('li');
+    var w = el('span', 'w', c.d[0]); w.lang = 'ja';
+    li.appendChild(w);
+    if (c.d[1]) { var r = el('span', 'r', c.d[1]); r.lang = 'ja'; li.appendChild(r); }
+    li.appendChild(el('span', 'g', c.d[2] || 'No dictionary entry found.'));
+    list.appendChild(li);
+  });
+  empty.hidden = n > 0;
+  clear.hidden = S.cur.seen.length === 0;
+}
+function renderLooked() { lookedInto($('looked'), $('looked-empty'), $('clear-list')); }
+function renderSide() {
+  if (!DESK.matches || !S.cur || !S.cur.seen) return;
+  lookedInto($('looked-side'), $('looked-side-empty'), $('clear-side'));
+  /* the sidebar's card of the open text counts along */
+  var meta = document.querySelector('#texts [aria-current="true"] .tc-meta');
+  if (meta) meta.textContent = metaLine(S.cur);
+}
+
+/* ---------- wiring ---------- */
+$('go-add').addEventListener('click', function () { addProblem(''); show('add'); });
+$('add-back').addEventListener('click', function () { show('lib'); renderLibrary(); });
+$('go-aoz').addEventListener('click', openAozora);
+$('add-to-aoz').addEventListener('click', openAozora);
+$('aoz-back').addEventListener('click', function () {
+  if (!$('aoz-work').hidden) { Z.seq++; aozPanel('find'); return; }
+  show('lib'); renderLibrary();
+});
+$('go-ykl').addEventListener('click', openYaokiLibrary);
+$('ykl-back').addEventListener('click', function () {
+  if (!$('ykl-work').hidden) { Z.seq++; yklPanel('list'); return; }
+  show('lib'); renderLibrary();
+});
+$('aoz-form').addEventListener('submit', function (e) { e.preventDefault(); aozSearch(); $('aoz-q').blur(); });
+var aozTimer = 0;
+$('aoz-q').addEventListener('input', function () { clearTimeout(aozTimer); aozTimer = setTimeout(aozSearch, 200); });
+$('aoz-modern').addEventListener('change', aozSearch);
+$('aoz-file-btn').addEventListener('click', pickAozoraFile);
+$('aoz-file').addEventListener('change', function () { var f = this.files && this.files[0]; if (f) readAozoraFile(f); });
+$('read-update-go').addEventListener('click', applyUpdate);
+$('read-back').addEventListener('click', function () {
+  clearTimeout(seenTimer);
+  if (S.cur) persistSeen(S.cur);
+  S.cur = null;
+  hideUpdate();
+  show('lib'); renderLibrary();
+});
+$('add-form').addEventListener('submit', submitAdd);
+$('add-text').addEventListener('input', addCount);
+$('open-hints-a').addEventListener('click', function () { sheet('sheet-hints'); });
+$('open-hints-b').addEventListener('click', function () { sheet('sheet-hints'); });
+$('open-credits').addEventListener('click', function () { sheet('sheet-credits'); });
+$('export-lib').addEventListener('click', exportLibrary);
+$('import-lib').addEventListener('click', function () { $('import-file').value = ''; $('import-file').click(); });
+$('import-file').addEventListener('change', function () { var f = this.files && this.files[0]; if (f) importLibrary(f); });
+$('open-list').addEventListener('click', function () { renderLooked(); sheet('sheet-list'); });
+$('scrim').addEventListener('click', closeSheet);
+Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', closeSheet); });
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeSheet();
+  else if (e.key === 'Tab' && openSheet && !e.altKey && !e.ctrlKey && !e.metaKey) sheetTab(e);
+});
+['furi', 'mean', 'gram'].forEach(function (k) {
+  $('sw-' + k).addEventListener('click', function () { setSetting(k, !S.settings[k]); });
+});
+[0, 1, 2].forEach(function (i) { $('size-' + i).addEventListener('click', function () { setSetting('size', i); }); });
+$('face-print').addEventListener('click', function () { setSetting('face', 'print'); });
+$('face-hand').addEventListener('click', function () { setSetting('face', 'hand'); });
+function clearLooked() {
+  if (!S.cur) return;
+  S.cur.seen = [];
+  Array.prototype.forEach.call(document.querySelectorAll('.ph.seen'), function (b) { b.classList.remove('seen'); });
+  updateCount(); persistSeen(S.cur); renderLooked();
+}
+$('clear-list').addEventListener('click', clearLooked);
+$('clear-side').addEventListener('click', clearLooked);
+window.addEventListener('pagehide', function () { if (S.cur) persistSeen(S.cur); });
+/* the window crosses the desktop's width: the views, the lens and the list follow */
+function deskChanged() {
+  show(S.view);
+  if (S.view === 'read') renderSide();
+}
+if (DESK.addEventListener) DESK.addEventListener('change', deskChanged); else if (DESK.addListener) DESK.addListener(deskChanged);
+
+applySettings();
+renderLibrary();
+initStore();
+})();
+</script>
+<script>
+/* a link from the site's home page may name a view: #library (the Yaoki Library), #aozora (Aozora Bunko), #add (add a text) */
+(function () {
+  var views = { '#library': 'go-ykl', '#aozora': 'go-aoz', '#add': 'go-add' };
+  function go() { var id = views[location.hash]; var b = id && document.getElementById(id); if (b) b.click(); }
+  window.addEventListener('hashchange', go);
+  if (document.readyState === 'complete') setTimeout(go, 150); else window.addEventListener('load', function () { setTimeout(go, 150); });
+})();
+</script>
+</body>
+</html>

@@ -17,35 +17,35 @@
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #F4F5F9; color: #1B2440; font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif; line-break: strict">
-<sc-if value="{{ at.Goal }}"><div style="animation: {{ enter }}"><dc-import name="Goal" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Main }}"><div style="animation: {{ enter }}"><dc-import name="Main" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Today }}"><div style="animation: {{ enter }}"><dc-import name="Today" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Teach }}"><div style="animation: {{ enter }}"><dc-import name="Teach" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Compare }}"><div style="animation: {{ enter }}"><dc-import name="Compare" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Drill }}"><div style="animation: {{ enter }}"><dc-import name="Drill" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Goal }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Goal" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Main }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Main" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Today }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Today" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Teach }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Teach" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Compare }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Compare" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Drill }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Drill" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <!-- #if N1 -->
-<sc-if value="{{ at.Star }}"><div style="animation: {{ enter }}"><dc-import name="Star" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Star }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Star" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <!-- #end -->
-<sc-if value="{{ at.Exam }}"><div style="animation: {{ enter }}"><dc-import name="Exam" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Scene }}"><div style="animation: {{ enter }}"><dc-import name="Scene" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Reading }}"><div style="animation: {{ enter }}"><dc-import name="Reading" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.WeekTest }}"><div style="animation: {{ enter }}"><dc-import name="WeekTest" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Notebook }}"><div style="animation: {{ enter }}"><dc-import name="Notebook" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Review }}"><div style="animation: {{ enter }}"><dc-import name="Review" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Mock }}"><div style="animation: {{ enter }}"><dc-import name="Mock" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.MockRun }}"><div style="animation: {{ enter }}"><dc-import name="MockRun" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Readiness }}"><div style="animation: {{ enter }}"><dc-import name="Readiness" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Listening }}"><div style="animation: {{ enter }}"><dc-import name="Listening" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Exam }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Exam" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Scene }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Scene" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Reading }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Reading" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.WeekTest }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="WeekTest" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}" switch-level="{{ switchLevel }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Notebook }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Notebook" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Review }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Review" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Mock }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Mock" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.MockRun }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="MockRun" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Readiness }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Readiness" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Listening }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Listening" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" reviewed="{{ reviewed }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <!-- #if !N1 -->
-<sc-if value="{{ at.Kana }}"><div style="animation: {{ enter }}"><dc-import name="Kana" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.KanaWrite }}"><div style="animation: {{ enter }}"><dc-import name="KanaWrite" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.KanaWords }}"><div style="animation: {{ enter }}"><dc-import name="KanaWords" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Extras }}"><div style="animation: {{ enter }}"><dc-import name="Extras" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.MockFull }}"><div style="animation: {{ enter }}"><dc-import name="MockFull" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.GameMatch }}"><div style="animation: {{ enter }}"><dc-import name="GameMatch" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.GameCatch }}"><div style="animation: {{ enter }}"><dc-import name="GameCatch" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.GameBuild }}"><div style="animation: {{ enter }}"><dc-import name="GameBuild" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.GameParts }}"><div style="animation: {{ enter }}"><dc-import name="GameParts" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Kana }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Kana" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.KanaWrite }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="KanaWrite" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.KanaWords }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="KanaWords" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Extras }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Extras" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.MockFull }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="MockFull" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.GameMatch }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="GameMatch" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.GameCatch }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="GameCatch" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.GameBuild }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="GameBuild" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.GameParts }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="GameParts" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <!-- #end -->
 
 <!-- #if N1 -->
@@ -55,9 +55,9 @@
 <!-- #end -->
 
 <sc-if value="{{ menuOpen }}">
-<div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
-<button aria-label="Close the menu" onClick="{{ closeMenu }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
-<div role="dialog" aria-modal="true" aria-label="Menu" class="yk-sheet" style="box-sizing: border-box; max-height: 794px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 0; border-bottom: 34px solid #FFFFFF; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
+<div class="yk-scrim" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column; background: rgba(27, 36, 64, 0.5); animation: yk-fade 160ms ease-out">
+<button class="yk-scrim-close" aria-label="Close the menu" onClick="{{ closeMenu }}" style="flex-grow: 1; border: 0; padding: 0; background: transparent"></button>
+<div class="yk-sheet" role="dialog" aria-modal="true" aria-label="Menu" class="yk-sheet" style="box-sizing: border-box; max-height: 794px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 0; border-bottom: 34px solid #FFFFFF; border-radius: 26px 26px 0 0; border-top: 2px solid #1B2440; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px; animation: yk-up 240ms ease-out">
 
 <div style="display: flex; align-items: baseline; gap: 8px">
 <h2 lang="ja" style="margin: 0; font-size: 18px; font-weight: 800">メニュー</h2>
@@ -178,10 +178,19 @@ if (document.documentElement.classList.contains('yk-test')) window.ykShell = { s
 /* the app's one memory (see course.js): the plan, the progress of every session, the mistakes and the last mini mock. ykApp.start() reads back what was saved on this device */
 this.state = { ...window.ykApp.start(), menu: false, confirm: false, testing: false, tested: false, heard: false, loadAsk: null, armed: false, note: '' };
 this.h = window.ykCourse.handlers(() => this.state, (fn) => this.setState(fn));
+/* a link from the site's home page may name a level (?level=KANA): a learner who has not started yet meets the goal screen at
+   that level (one who has is taken to it once the app is up, in componentDidMount) */
+const w0 = window.ykApp.wants || {};
+if (w0.level && !this.state.started && window.ykCourse.levels().some((x) => x.level === w0.level && x.ready)) { this.state.level = w0.level; w0.level = ''; }
 /* #end */
 }
 componentDidMount() {
 window.ykApp.onScreen(this.state.screen);
+/* #if !N1 */
+/* a link from the site's home page may name a level (?level=N4): the level's own plan comes back, or its goal screen the first time */
+const w = window.ykApp.wants || {};
+if (w.level && this.state.started && w.level !== window.ykCourse.view(this.state).level && window.ykCourse.levels().some((x) => x.level === w.level && x.ready)) { const lv = w.level; w.level = ''; setTimeout(() => this.h.level(lv), 0); }
+/* #end */
 /* K4: a second tap never lands on what replaced the first. On a phone both taps of a quick double tap arrive as clicks,
    and the second would open whatever took the place of the button the first one pressed. So for SHIELD_MS after a tap
    that changes the screen, loads a backup or starts over, a click inside the stage at that tap's place (within NEAR px)
@@ -272,6 +281,14 @@ const at = {};
 SCREENS.forEach((n) => { at[n] = s.screen === n; });
 const closeMenu = () => { clearTimeout(this.timer); clearTimeout(this.armTimer); clearInterval(this.soundTimer); if (window.ykSound) window.ykSound.stop(); this.setState({ menu: false, confirm: false, loadAsk: null, armed: false, note: '', testing: false }); };
 const sayNote = (note) => { if (!this.gone) this.setState({ note }); };
+const openMenu = () => {
+this.setState({ menu: true, confirm: false, loadAsk: null, armed: false, note: '', tested: false });
+/* #if N1 */
+this.countSound();
+/* #end */
+};
+/* the desktop's sidebar opens the menu too (yk-app.js) */
+window.ykApp.openMenu = openMenu;
 /* #if N1 */
 const app = { g: s.g, k: s.k, r: s.r, mistakes: s.mistakes, rev: s.rev, mock: s.mock, plan: s.plan, wrote: s.wrote || '', wroteWords: s.wroteWords || [], games: s.games || null, fx: s.fx || null, prefs: s.prefs || { time: 1 } };
 /* the clock of the timed questions (app.prefs.time): as it is, more time, or none */
@@ -350,11 +367,7 @@ miss: this.h.miss,
 reviewed: this.h.reviewed,
 soundNote: '',
 /* #end */
-/* #if N1 */
-openMenu: () => { this.setState({ menu: true, confirm: false, loadAsk: null, armed: false, note: '', tested: false }); this.countSound(); },
-/* #else */
-openMenu: () => this.setState({ menu: true, confirm: false, loadAsk: null, armed: false, note: '', tested: false }),
-/* #end */
+openMenu,
 closeMenu,
 menuOpen: s.menu,
 asking: !s.confirm && !s.loadAsk,
