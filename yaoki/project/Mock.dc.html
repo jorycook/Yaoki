@@ -203,6 +203,7 @@ again: (e) => { save({ run: f.n, full: { ...full, [f.n]: { ...r, again: true } }
 return {
 level: lv,
 hasExam: left != null,
+/* worded as the path words it: the days left, then the exam's day itself, then after it */
 daysLeft: left == null ? '' : left > 0 ? 'あと' + left + '日' : left === 0 ? '今日が試験' : '試験後',
 lede: n2 ? 'Two full papers at real length: one halfway through the course, one when it is done.' : 'The mini mock shows the ' + lv + ' paper in miniature. Full ' + lv + ' papers come later.',
 fullMocks: n2 && fullCards.length > 0,
