@@ -27,8 +27,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
    The few lines of the shared files that belong to one app only are marked (see forLevel below). */
 const LEVELS = {
   N2: { project: '../yaoki/project', out: 'dist', name: 'Yaoki', full: 'Yaoki JLPT', tile: '#F2B43A', about: 'Prototype: the kana, then N5 to N2, planned to your exam date.', credits: '',
-    /* the page's place on the website (site/site.js): the path to the site's root, and its name in the nav */
-    site: { root: '../', page: 'study' },
+    /* the page's place on the website (site/site.js): the path to the site's root, and its name in the nav. The phone app's own
+       address has this app at the root, with the reader and the speaking page in folders beside it: phoneRoot */
+    site: { root: '../', phoneRoot: './', page: 'study' },
     screens: ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Write', 'Kana', 'KanaWrite', 'KanaWords', 'Extras', 'MockFull', 'Yaoki', 'GameEnd', 'GameMatch', 'GameCatch', 'GameBuild', 'GameParts'],
     /* run first: the course content, checked and turned into course-kana.js, course-n2.js, course-n5.js, course-n4.js and course-n3.js next to the screens */
     prepare: '../tools/build-course.mjs',
@@ -129,7 +130,7 @@ const tags = (dir, list, attr) => list.map((f) => `\n<script ${attr}src="${dir}$
 const fill = (text, file) => forLevel(text, file)
   .replace(/%CREDITS%/g, L.credits || '').replace(/%EXTRA_SCRIPTS%/g, tags('./assets/', SCRIPTS, '')).replace(/%ASYNC_SCRIPTS%/g, tags('./assets/', L.sounds, 'async '))
   .replace(/%APP_ABOUT%/g, L.about).replace(/%APP_FULL_NAME%/g, L.full).replace(/%APP_NAME%/g, L.name).replace(/%TILE%/g, L.tile)
-  .replace(/%YK_FOR%/g, FOR).replace(/%SITE_ROOT%/g, L.site.root).replace(/%SITE_PAGE%/g, L.site.page);
+  .replace(/%YK_FOR%/g, FOR).replace(/%SITE_ROOT%/g, (FOR === 'phone' && L.site.phoneRoot) || L.site.root).replace(/%SITE_PAGE%/g, L.site.page);
 /* the app's own text files as this app has them, for the typefaces to read (in a folder of their own, removed after the build) */
 const TEXT = fs.mkdtempSync(path.join(os.tmpdir(), 'yk-text-'));
 process.on('exit', () => fs.rmSync(TEXT, { recursive: true, force: true }));

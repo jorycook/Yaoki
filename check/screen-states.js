@@ -107,9 +107,11 @@ module.exports = function screenStates(LEVEL) {
     const tweak = (p, day, f) => { const q = JSON.parse(JSON.stringify(p)); f(q.days[day]); return q; };
     const demo = (day) => '&plan=demo&day=' + day + at(TODAY);
     const DEMO = N.demo();
-    /* the sample plan with every day done; a plan made today for each session; one re-planned after three missed days */
+    /* the sample plan with every day done (a review day of a new plan holds a reading and a listening item besides its
+       mixed review, journey-1: all three done); a plan made today for each session; one re-planned after three missed
+       days */
     const allDone = JSON.parse(JSON.stringify(DEMO));
-    allDone.days.forEach((x) => { x.p = x.t === 1 ? { t: 1 } : x.t === 2 ? { v: 1 } : { g: 3, k: 1, r: 1, l: 1 }; });
+    allDone.days.forEach((x) => { x.p = x.t === 1 ? { t: 1 } : x.t === 2 ? { v: 1, r: 1, l: 1 } : { g: 3, k: 1, r: 1, l: 1 }; });
     const sessions = N.sessions(TODAY);
     const fresh45 = N.make({ start: TODAY, exam: sessions[0].date, pace: 45 });
     const fresh60 = N.make({ start: TODAY, exam: sessions[1].date, pace: 60 });
@@ -165,6 +167,73 @@ module.exports = function screenStates(LEVEL) {
     const dayWords = (p, i) => N.view(p, i).wi.map((wi) => N.plain(N.word(wi).w)).filter((w) => [...w].filter((c) => KANJI.test(c)).length >= 2);
     const wrote = (p, i, words) => '&wrote=' + encodeURIComponent(N.view(p, i).kanji.filter(Boolean).map((k) => k.c).join('')) + (words ? '&words=' + enc(dayWords(p, i)) : '');
     const mockDone = { id: 1, done: true, score: 9, of: 12, at: TODAY, a: { 1: 1, 2: 1, 3: 3, 4: 3, 5: 3, 6: 3, 7: 2, 8: 2, 9: 2, 10: 3, 11: 4, 12: 3 }, used: [520] };
+    /* the games (SPEC 6 WPT): a round is asked for in the address (games.now) and played by its own test state
+       (window.ykGame.state(): its phase, the options and the right ones), with the motion 20 times quicker. A 聞きかるた
+       round opened by its address waits for a tap before it reads (the page has had no user activation): its board is
+       tapped first, and きく if the read still waits */
+    const games = (g) => '&games=' + enc(g);
+    const now = (g, more) => games({ now: Object.assign({ g, mode: 'mix', set: '', day: '', stage: '', len: 0, from: 'Games' }, more || {}) });
+    const round = (page) => page.evaluate(() => (window.ykGame ? window.ykGame.state() : null));
+    const step = (label, fn) => Object.assign(fn, { label });
+    const phase = (want) => step('phase ' + want, (page) => page.waitForFunction((w) => !!window.ykGame && window.ykGame.state().phase === w, want, { timeout: 10000, polling: 40 }));
+    const live = step('an option to tap', (page) => page.waitForFunction(() => !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 40 }));
+    /* until a tap on an option counts: Round takes none in an item's first 350 ms (17.5 ms here), after ヒント or つづける,
+       nor as karuta's cards wake (C3 K4); state().ready says when it does */
+    const ready = step('a tap that counts', (page) => page.waitForFunction(() => !!window.ykGame && window.ykGame.state().ready === true && !!document.querySelector('[data-k="choice"]:not([disabled])'), null, { timeout: 10000, polling: 20 }));
+    const tapIn = step('the karuta board tapped', async (page) => {
+      await page.locator('[data-d="main"]').first().click({ timeout: 4000 });
+      await page.waitForTimeout(300);
+      if (await page.evaluate(() => { const b = document.querySelector('[data-k="play"]'); return !!b && !b.disabled && !document.querySelector('[data-k="choice"]:not([disabled])'); })) await page.locator('[data-k="play"]').first().click({ timeout: 4000 });
+    });
+    const wrongPick = step('a wrong option', async (page) => {
+      await ready(page);
+      const s = await round(page);
+      const k = await page.evaluate((r) => [...document.querySelectorAll('[data-k="choice"]')].findIndex((b, j) => !b.disabled && r.indexOf(j) < 0), s.right);
+      await page.locator('[data-k="choice"]').nth(k).click({ timeout: 4000 });
+    });
+    const allRight = step('every showing right', async (page) => {
+      for (let n = 0; n < 40; n++) {
+        const s = await round(page);
+        if (s.phase === 'result') return;
+        if (s.phase !== 'ask') { await page.waitForTimeout(60); continue; }
+        await ready(page);
+        await page.locator('[data-k="choice"]').nth(s.right[0]).click({ timeout: 4000 });
+        await page.waitForFunction((p) => { const x = window.ykGame.state(); return x.phase !== 'ask' || x.i !== p.i || x.shows !== p.shows; }, s, { timeout: 8000, polling: 40 });
+      }
+    });
+    /* a week test (or mixed review) answered to its result in the page: the questions of one type wrong (a weak area,
+       journey-19: two or more of the type, under three in four right), the rest right */
+    const runTest = (wrongType) => step('the test answered', async (page) => {
+      const qs = await page.evaluate(() => {
+        const N = window.ykN1;
+        const s = window.ykShell.state();
+        return N.testFor(s.plan, s.plan.open, s.mistakes).map((q) => {
+          const keep = q.options.map((o, k) => ({ o, k: k + 1 })).filter((x) => x.o != null && x.o !== '');
+          return { answer: keep.findIndex((x) => x.k === q.answer) + 1, n: keep.length, type: q.type, review: !!q.review };
+        });
+      });
+      await page.locator('button:has-text("Start the test"), button:has-text("Start the review")').first().click({ timeout: 5000 });
+      for (let n = 0; n < qs.length; n++) {
+        const q = qs[n];
+        await page.locator('button[aria-pressed]').nth(q.type === wrongType && !q.review ? q.answer % q.n : q.answer - 1).click({ timeout: 5000 });
+        await page.locator(n === qs.length - 1 ? 'button:has-text("Finish")' : 'button:has-text("Next")').first().click({ timeout: 5000 });
+      }
+      await page.waitForFunction(() => document.querySelector('#yk-stage').innerText.includes('Correct answers'), null, { timeout: 5000 });
+    });
+    /* the phone offline, so a clip not stored yet cannot be fetched (CONTRACTS 6) */
+    const offline = step('offline', (page) => page.context().setOffline(true));
+    const notice = step('the offline notice', (page) => page.waitForFunction(() => /This recording is not on the phone yet/.test(document.querySelector('#yk-stage').textContent), null, { timeout: 5000 }));
+    const AFTER = '2026-12-09';
+    const twoEyes = { eyes: { two: AFTER, exam: DEMO.exam } };
+    /* はなまる on the three days of week 3 done (the kanji recalled a day later, in Daruma's warm-up) */
+    const hana = { hana: { [DEMO.days[14].d]: 1, [DEMO.days[15].d]: 1, [DEMO.days[16].d]: 1 } };
+    const lid15 = N.lessons[15].id;
+    /* the sample plan with week 3's six study days done, its test open: a run fills the week */
+    const week3 = JSON.parse(JSON.stringify(DEMO));
+    for (let i = 17; i < 20; i++) week3.days[i].p = { g: 3, k: 1, r: 1, l: 1 };
+    /* a moment that plays once as the screen opens (Yaoki's speech bubble): looked at while it is there, so the screen is
+       not left to settle first */
+    const moment = (ms) => Object.assign(step('a moment', (page) => page.waitForTimeout(ms)), { moving: true });
     SCREENS = [
       ['Goal', at(TODAY), 'first'],
       ['Goal', at(TODAY), 'first-sheet', ['button[aria-haspopup="dialog"]']],
@@ -173,6 +242,9 @@ module.exports = function screenStates(LEVEL) {
       ['Goal', demo(17), 'replan-july', ['button[aria-haspopup="dialog"]', '[role=dialog] button[aria-pressed] >> nth=1', '[role=dialog] button:has-text("Confirm")']],
       ['Main', demo(17), 'demo'],
       ['Main', demo(17), 'open-early', ['button[aria-label="Next week"]', 'button[aria-label$="locked. Open early"] >> nth=0']],
+      /* the week test on its day (14 Oct) while days 4 to 6 of its week are not done: its node asks first, saying so, and
+         offers day 4 first (p-day-3) */
+      ['Main', demo(17), 'test-days-left', ['a[aria-label="Day 7 of week 3, week test, open. Days 4 to 6 not done yet"]']],
       ['Main', demo(17), 'menu', ['button[aria-label^="Level N1"]']],
       ['Main', demo(17), 'menu-start-over', ['button[aria-label^="Level N1"]', 'button:has-text("Start over")']],
       ['Main', at(TODAY) + plan(fresh45, 0), 'fresh'],
@@ -180,9 +252,19 @@ module.exports = function screenStates(LEVEL) {
       ['Main', at('2026-12-06') + plan(DEMO), 'exam-day'],
       ['Main', at('2026-12-09') + plan(DEMO), 'exam-over'],
       ['Main', at(TODAY) + plan(replanned), 'replanned'],
+      /* the menu at its tallest: the time row, the backups and the note a backup leaves */
+      ['Main', demo(17), 'menu-backup', ['button[aria-label^="Level N1"]', 'button:has-text("Save a backup")']],
+      /* back after three days: Yaoki gets up with おかえり！ (M7); the はなまる on the days of the week (M5); after the
+         exam, both eyes painted (M9) */
+      ['Main', demo(17) + games({ last: N.add(TODAY, -3) }), 'welcome', [moment(1000)]],
+      ['Main', demo(17) + games(hana), 'hana'],
+      ['Main', at(AFTER) + plan(DEMO) + games(twoEyes), 'both-eyes'],
       ['Today', demo(17), 'study'],
       ['Today', at(TODAY) + plan(midDay, 17), 'mid-day'],
       ['Today', demo(16), 'done'],
+      /* mistakes due: on a day still open, and on a day done */
+      ['Today', demo(17) + '&m=' + enc(marks), 'mistakes-due'],
+      ['Today', demo(16) + '&m=' + enc(marks), 'done-mistakes-due'],
       ['Today', demo(20), 'week-test'],
       ['Today', at(TODAY) + plan(midDay, 13), 'week-test-done'],
       ['Today', demo(56), 'review-early'],
@@ -236,17 +318,34 @@ module.exports = function screenStates(LEVEL) {
       ['Listening', at(TODAY) + plan(fresh60, LD.task), 'task'],
       ['Listening', at(TODAY) + plan(fresh60, LD.point), 'point'],
       ['Listening', at(TODAY) + plan(fresh60, LD.gist), 'gist'],
+      /* days 4 to 6 not done: the intro's 未習 note (p-day-3) */
       ['WeekTest', demo(20), 'test'],
       ['WeekTest', at(TODAY) + plan(midDay, 13), 'test-again'],
       ['WeekTest', demo(56), 'review'],
       ['WeekTest', demo(62), 'mixed-test'],
       ['WeekTest', at(TODAY) + plan(nothing, 6), 'none'],
+      /* the clock's setting (a11y-10): 1.5 times the time, and no clock */
+      ['WeekTest', demo(20) + '&prefs=' + enc({ time: 1.5 }), 'time-1.5'],
+      ['WeekTest', demo(20) + '&prefs=' + enc({ time: 1.5 }), 'time-1.5-q1', ['button:has-text("Start the test")']],
+      ['WeekTest', demo(20) + '&prefs=' + enc({ time: 0 }), 'no-clock'],
+      ['WeekTest', demo(20) + '&prefs=' + enc({ time: 0 }), 'no-clock-q1', ['button:has-text("Start the test")']],
+      /* the kanji readings all wrong: a weak area, with its game's link (M11); the run fills week 3, and its button opens
+         Main on the full week (M8) */
+      ['WeekTest', at(TODAY) + plan(week3, 20), 'weak', [runTest('漢字読み')]],
+      /* every answer right: the はなまる round the stamp (M10) */
+      ['WeekTest', at(TODAY) + plan(week3, 20), 'all-right', [runTest('')]],
+      ['WeekTest', at(TODAY) + plan(week3, 20), 'filled-then-Main', [runTest('漢字読み'), 'a[href="Main.dc.html"][data-press] >> nth=-1', moment(900)]],
+      /* days 4 to 6 not done, the kanji readings all wrong: the misses on what is not taught yet marked 未習 and kept out
+         of the notebook, the saved line saying both (p-day-3) */
+      ['WeekTest', demo(20), 'days-left-result', [runTest('漢字読み')]],
       ['Notebook', demo(17), 'empty'],
       ['Notebook', demo(17) + '&m=' + enc(marks), 'entries'],
       ['Notebook', demo(17) + '&m=' + enc(marks), 'cleared-open', ['button[aria-expanded]:has-text("Cleared")']],
       ['Notebook', demo(17) + '&m=' + enc(marks) + '&rev=' + enc({ at: Date.parse(TODAY + 'T08:00:00Z'), right: 5, of: 7 }), 'reviewed'],
       ['Review', demo(17), 'none'],
       ['Review', demo(17) + '&m=' + enc(marks), 'first'],
+      /* a listening clip not on the phone, offline: the notice and Retry (CONTRACTS 6) */
+      ['Review', demo(17) + '&m=' + enc([{ src: 'l.' + lid15, wrong: '手伝ってくれて助かった', at: T }]), 'offline', [offline, 'button[aria-label^="Play"]', notice]],
       ['Mock', demo(17), 'demo'],
       ['Mock', demo(17) + '&mock=' + enc(mockDone), 'taken'],
       ['Mock', at(TODAY) + plan(midDay, 17) + '&mock=' + enc({ ...mockDone, id: 2, a: {}, score: 4 }), 'two-taken'],
@@ -257,6 +356,33 @@ module.exports = function screenStates(LEVEL) {
       ['Readiness', at(TODAY) + plan(midDay, 17) + '&m=' + enc(marks), 'results'],
       ['Readiness', at(TODAY) + plan(fresh45, 0), 'fresh'],
       ['Readiness', at('2026-12-09') + plan(allDone), 'exam-over'],
+      /* the games' hub: the sample plan, a fresh plan (karuta and 貝あわせ not open yet), the start sheet at its tallest
+         (karuta's stages, the modes, a set, the lengths) and the settings */
+      ['Games', demo(17), 'demo'],
+      ['Games', at(TODAY) + plan(fresh45, 0), 'fresh'],
+      ['Games', demo(17), 'start-sheet', ['[data-yk-tile="karuta"]', '[data-yk-chip="mode-set"]']],
+      ['Games', demo(17), 'settings', ['[data-yk-open="settings"]']],
+      /* 飛び石 Unit 1 holds six sentences: its chips say 3, 5 and 6 "of 8" (p-hi-4); Unit 5 not open yet: closed, with its
+         need line after the lock and はじめる off (p-hi-3, p-hi-9) */
+      ['Games', demo(17), 'ishi-chips', ['[data-yk-tile="ishi"]', '[data-yk-chip="mode-set"]']],
+      ['Games', demo(17), 'ishi-closed-set', ['[data-yk-tile="ishi"]', '[data-yk-chip="mode-set"]', '[data-yk-step="next"]', '[data-yk-step="next"]', '[data-yk-step="next"]', '[data-yk-step="next"]']],
+      /* a round of each game at its first question; Daruma at a miss's feedback and at its result; karuta's replies */
+      ['Round', demo(17) + now('daruma'), 'daruma-ask', [phase('ask')]],
+      ['Round', demo(17) + now('daruma', { len: 5 }), 'daruma-fb', [phase('ask'), wrongPick, phase('fb')]],
+      ['Round', demo(17) + now('daruma', { len: 5 }), 'daruma-result', [phase('ask'), allRight, phase('result')]],
+      ['Round', demo(17) + now('hanko'), 'hanko-ask', [phase('ask')]],
+      ['Round', demo(17) + now('ishi'), 'ishi-ask', [phase('ask')]],
+      ['Round', demo(17) + now('karuta'), 'karuta-ask', [phase('ask'), tapIn, live]],
+      ['Round', demo(17) + now('karuta', { stage: 'reply' }), 'karuta-reply', [phase('ask'), tapIn, live]],
+      ['Round', demo(17) + now('kai'), 'kai-ask', [phase('ask')]],
+      /* ✕ mid-round: the quit sheet, modal (C3 K7) */
+      ['Round', demo(17) + now('daruma', { len: 5 }), 'quit-sheet', [phase('ask'), '[data-d="bar"] button[data-k="close"]']],
+      /* the second eye, after the exam: asked; passed before (both eyes, the hanko); not this time (the fall) */
+      ['Eyes', at(AFTER) + plan(DEMO), 'ask'],
+      ['Eyes', at(AFTER) + plan(DEMO) + games(twoEyes), 'pass-done'],
+      ['Eyes', at(AFTER) + plan(DEMO), 'fail', ['[data-yk-fail]']],
+      /* passed: both eyes painted, the 合格 hanko, and what comes next (次の目標 Next goal, もどる Back) */
+      ['Eyes', at(AFTER) + plan(DEMO), 'pass', ['[data-yk-pass]']],
     ];
   }
   return SCREENS;

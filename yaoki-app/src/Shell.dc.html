@@ -49,9 +49,9 @@
 <!-- #end -->
 
 <!-- #if N1 -->
-<sc-if value="{{ at.Games }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Games" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Round }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Round" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
-<sc-if value="{{ at.Eyes }}"><div style="animation: yk-in 220ms ease-out"><dc-import name="Eyes" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Games }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Games" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Round }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Round" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
+<sc-if value="{{ at.Eyes }}"><div class="yk-screen" style="height: 100%; animation: {{ enter }}"><dc-import name="Eyes" go="{{ go }}" app="{{ app }}" save="{{ save }}" miss="{{ miss }}" menu="{{ openMenu }}"></dc-import></div></sc-if>
 <!-- #end -->
 
 <sc-if value="{{ menuOpen }}">
