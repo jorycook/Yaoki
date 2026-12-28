@@ -24,7 +24,9 @@ cd "$HERE"
 python3 -m http.server "$PORT" --directory "$TESTDIR" >/dev/null 2>&1 &
 SERVER=$!
 sleep 0.8
-YK_APP=1 NODE_PATH=/opt/npm-tools/node_modules node "$@"
+# the main app's checks tap at a finger's pace (finger.js)
+[ "$YK_LEVEL" = "N1" ] || PACE="-r $HERE/finger.js"
+YK_APP=1 NODE_PATH=/opt/npm-tools/node_modules node $PACE "$@"
 STATUS=$?
 kill $SERVER 2>/dev/null
 exit $STATUS

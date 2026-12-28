@@ -2,6 +2,7 @@
 // switching level from the menu (each level keeps its own plan and notebook), and coming back after a restart.
 // usage: bash run-app.sh level-test.js      (expects the test build of the app served on localhost:$PORT, 8765 by default)
 const { chromium } = require('playwright');
+const { firstFor, today } = require('./exam-dates.js');
 
 const BASE = 'http://localhost:' + (process.env.PORT || '8765') + '/';
 const KEY = 'yaoki.v1:/';
@@ -33,7 +34,7 @@ const ok = (cond, msg) => { if (!cond) { fails += 1; console.log('  FAIL: ' + ms
   ok(t.includes('名詞の文') && t.includes('N5'), 'the week path shows N5 unit 1');
   ok(t.includes('判定 準備中') && t.includes('Mock exam'), 'at N5 the mini mock is open and the readiness check is marked as not ready');
   let s = await saved();
-  ok(s && s.level === 'N5' && s.plan && s.plan.exam === '2026-12-06', 'the save holds level N5 and its plan, got ' + JSON.stringify(s).slice(0, 160));
+  ok(s && s.level === 'N5' && s.plan && s.plan.exam === firstFor(today(), 56), 'the save holds level N5 and its plan, got ' + JSON.stringify(s).slice(0, 160));
 
   // a lesson at N5 and a mistake in its drill
   await click('a:has-text("はじめる")', 700);
@@ -55,7 +56,7 @@ const ok = (cond, msg) => { if (!cond) { fails += 1; console.log('  FAIL: ' + ms
   t = await text();
   ok(t.includes('原因・理由') || t.includes('時・時点'), 'N2 shows its own week path');
   s = await saved();
-  ok(s.level === 'N2' && s.plans && s.plans.N5 && s.plans.N5.exam === '2026-12-06', 'the N5 plan is kept aside while on N2, got ' + JSON.stringify(s).slice(0, 200));
+  ok(s.level === 'N2' && s.plans && s.plans.N5 && s.plans.N5.exam === firstFor(today(), 56), 'the N5 plan is kept aside while on N2, got ' + JSON.stringify(s).slice(0, 200));
 
   // back to N5: straight to its week path
   await click('button[aria-label^="Level N2"]', 500);

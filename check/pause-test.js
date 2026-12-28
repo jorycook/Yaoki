@@ -147,6 +147,10 @@ const LV = require('./level.js');
     ok(await has('no sound here'), 'silent run: the band should say there is no sound');
   }
   await shot('02-resumed');
+  await doubleTap('button[aria-pressed]');
+  ok((await page.locator('button[aria-pressed="true"]').count()) === 1, 'an answer tapped twice in the listening should stay marked');
+  await click('button[aria-pressed="true"]', 200);
+  ok((await page.locator('button[aria-pressed="true"]').count()) === 0, 'and a tap of its own, later, should rub it out');
 
   if (SOUND) {
     // ---------- listening: the sound dies while the page stays in front (a call, another app taking the audio) ----------

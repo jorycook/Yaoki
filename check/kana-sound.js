@@ -40,10 +40,12 @@ const SPY = () => {
     await r.page.waitForFunction(() => window.__ykClips && Object.keys(window.__ykClips).some((k) => /^k_/.test(k)), null, { timeout: 15000 }).catch(() => {});
     return r;
   };
-  /* after a tap that should sound: the play call, its answer, and the clip started by the audio clock */
-  const heard = async (page, where, want) => {
+  /* after a tap that should sound: the play call, its answer, and the clip started by the audio clock (alone: what the
+     screen asks of other clips meanwhile is not looked at) */
+  const heard = async (page, where, want, alone) => {
     await page.waitForTimeout(60);
-    const log = await page.evaluate(() => { const l = window.__snd.slice(); window.__snd.length = 0; return l; });
+    const all = await page.evaluate(() => { const l = window.__snd.slice(); window.__snd.length = 0; return l; });
+    const log = alone ? all.filter((e) => e.k === want) : all;
     const missing = log.filter((e) => e.f === 'has' && e.k);
     const asked = log.filter((e) => e.f === 'play');
     for (const m of missing) problems.push(`${where}: no clip ${m.k}`);
@@ -70,7 +72,8 @@ const SPY = () => {
   const days = course.filter((d) => !only.length || only.includes(d.id));
   console.log(`kana days: checking ${days.length}`);
 
-  /* a clip that cannot be decoded silences only itself: the first decode fails, and the next tap still sounds */
+  /* a clip that cannot be decoded silences only itself: the first decode fails, and the next tap still sounds. Until
+     that tap replaces the output no clip is there, so only the one tapped is looked at */
   if (!only.length || only.includes('kanau01d1')) {
     const { page } = await open('Kana', '&cur=kanau01d1');
     await page.evaluate(() => {
@@ -86,7 +89,7 @@ const SPY = () => {
     await page.waitForTimeout(300);
     await page.evaluate(() => { window.__snd.length = 0; });
     await page.locator('button[aria-label="あ, a. Play it"]').first().click({ timeout: 4000 });
-    await heard(page, 'after a clip that could not be decoded, the next tap', 'k_a');
+    await heard(page, 'after a clip that could not be decoded, the next tap', 'k_a', true);
     await page.close();
   }
 
