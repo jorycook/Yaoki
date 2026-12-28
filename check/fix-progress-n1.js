@@ -300,6 +300,8 @@ const byLast = {};
     ok((await text(page, '#yk-stage button:has-text("Show")')) === 'もっと見る Show 50 more of 80', 'perf-5: the button should offer 50 more of 80: ' + (await text(page, '#yk-stage button:has-text("Show")')));
     await page.evaluate(() => { const N1 = window.ykN1; const item = N1.item; window.__items = 0; N1.item = function (src) { window.__items++; return item.call(this, src); }; });
     await page.locator('#yk-stage button:has-text("Show 50 more")').click();
+    /* the page's clock stands still, and two taps at one moment are a double tap (Shell.dc.html, K4): the next one comes later */
+    await page.clock.runFor(400);
     await page.waitForTimeout(200);
     ok((await rows()) === 100, 'perf-5: 100 rows after Show more, got ' + (await rows()));
     await page.locator('#yk-stage button:has-text("Show 30 more")').click();

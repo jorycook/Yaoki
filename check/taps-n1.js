@@ -4,7 +4,7 @@
 // second tap has not rubbed out the answer, skipped a question, closed what the first one opened or pressed what came
 // after it. Then what must still count: the button beside, tapped straight after, and the same button a moment later.
 // The sound scripts come back empty, so the listening goes by its timing, which the check runs on.
-// usage: YK_LEVEL=N1 bash run-app.sh taps-n1.js     (prints TAPS PASS, about a minute)
+// usage: YK_LEVEL=N1 bash run-app.sh taps-n1.js     (prints TAPS PASS, about a minute and a half)
 //        ONLY=listening                             (the cases whose name has this in it)
 const { chromium } = require('playwright');
 const { openBoard } = require('./rt-check.js');
@@ -24,6 +24,8 @@ const LESSON = 'plan=demo&day=17&ykdate=2026-10-11';
 const MOCK = 'screen=MockRun&' + AT;
 /* the run with no clock (the menu's time setting): each answer time waits for Next */
 const UNTIMED = MOCK + '&prefs=' + enc({ time: 0 });
+/* a phone whose sound has played before and does not start now: the listening stops after three seconds and asks */
+const STUCK = MOCK + '&stuck=1';
 /* a mini mock already taken: MockRun opens at its result */
 const TAKEN = MOCK + '&mock=' + enc({ id: 1, a: { 1: 1, 2: 1, 3: 1, 10: 1 }, used: [300], done: true, score: 3, of: 12, at: '2026-10-14' });
 const DUE = Date.parse('2026-10-10T09:00:00');
@@ -47,12 +49,17 @@ const KEEP = button('つづける');
 const START = button('Start section 1');
 const SUBMIT = button('提出する');
 const ENDED = 'button:has-text("つぎへ"), #yk-stage button:has-text("結果へ")';
+const KANJI = '#yk-stage [role="listitem"] button >> nth=0';
 const toBreak = [START, SHEET, SUBMIT];
 const toListening = [...toBreak, button('Start section 2')];
 /* the listening run on until the page says this */
 const until = (words) => ({ until: words });
+/* until the page says this by itself */
+const says = (words) => ({ says: words });
 /* the app put aside and taken up again: the listening waits on its sheet */
 const aside = { aside: true };
+/* every kanji written before: the kanji sheet's Next is open from the start */
+const written = { written: true };
 /* every question answered, the last one too, and its おわる not yet tapped */
 const answered = { answered: true };
 /* a round played to its result */
@@ -62,6 +69,7 @@ const nextQuestion = [until('then tap Next'), ENDED];
 /* name, address, the taps that lead there, the button; at: where to tap, when it is not the button's middle */
 const CASES = [
   ['mock briefing: Start', MOCK, [], START],
+  ['mock briefing: the back arrow', MOCK, [], named('Back to the mock exam tab')],
   ['mock paper: an answer', MOCK, [START], answer(2)],
   ['mock paper: the marked answer, rubbed out once', MOCK, [START, answer(2)], answer(2)],
   ['mock paper: the flag', MOCK, [START], FLAG],
@@ -71,7 +79,8 @@ const CASES = [
   ['mock paper: the last Next, to the answer sheet', MOCK, [START, SHEET, named('Question 9,')], button('解答用紙へ')],
   ['mock paper: the cross', MOCK, [START], CROSS],
   ['mock paper: the answer sheet', MOCK, [START], SHEET],
-  ...[1, 3, 5, 6, 7, 9].map((n) => ['mock answer sheet: row ' + n, MOCK, [START, SHEET], named(`Question ${n},`)]),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['mock answer sheet: row ' + n, MOCK, [START, SHEET], named(`Question ${n},`)]),
+  ['mock answer sheet: Back, over Previous', MOCK, [START, NEXT, NEXT, SHEET], button('もどる')],
   ['mock answer sheet: closed over the cross', MOCK, [START, SHEET], SHADE, [28, 72]],
   ['mock answer sheet: closed over its own button', MOCK, [START, SHEET], SHADE, [345, 72]],
   ['mock answer sheet: closed over the question', MOCK, [START, SHEET], SHADE, [195, 170]],
@@ -87,11 +96,15 @@ const CASES = [
   ['mock listening: the cross', MOCK, toListening, CROSS],
   ['mock listening: Continue on the quit sheet', MOCK, [...toListening, CROSS], KEEP],
   ['mock listening: Continue after a pause', MOCK, [...toListening, aside], KEEP],
+  ['mock listening: Quit after a pause', MOCK, [...toListening, aside], link('中止する')],
+  ['mock listening, no sound comes: Try again', STUCK, [...toListening, says('音声を再生できません')], button('もう一度試す')],
+  ['mock listening, no sound comes: Continue without sound', STUCK, [...toListening, says('音声を再生できません')], button('音声なしで続ける')],
   ['mock listening, no clock: Next question', UNTIMED, [...toListening, until('then tap Next')], ENDED],
   ['mock listening, no clock: a spoken answer', UNTIMED, [...toListening, ...nextQuestion], answer(2)],
   ['mock listening, no clock: See the result', UNTIMED, [...toListening, ...nextQuestion, ...nextQuestion, until('then tap Next')], ENDED],
   ['mock result: Answers and reasons', TAKEN, [], button('解答と解説')],
   ['mock result: Close', TAKEN, [], link('とじる')],
+  ['mock result: the back arrow', TAKEN, [], named('Back to the mock exam tab')],
   ['mock answers: the back arrow', TAKEN, [button('解答と解説')], named('Back to the result')],
   ['mock answers: another area', TAKEN, [button('解答と解説')], '#yk-stage [role="tab"] >> nth=1'],
   ['mock answers: Show the script', TAKEN, [button('解答と解説'), '#yk-stage [role="tab"] >> nth=3'], button('Show the script')],
@@ -104,6 +117,7 @@ const CASES = [
   ['grammar: an example played', 'screen=Teach&' + LESSON, [], named('Play example 1')],
   ['★ question: Check', 'screen=Star&' + LESSON, Array(4).fill('#yk-stage button[data-bank]'), button('こたえる')],
   ['exam-style step: the last answer in', 'screen=Exam&' + LESSON, [answered], button('おわる')],
+  ['kanji sheet: the next kanji', 'screen=Today&plan=demo&day=16&ykdate=2026-10-14', [written, link('Kanji and words'), KANJI, button('Next kanji')], button('Next kanji')],
   ['week test: Start', WEEK, [], button('Start the test')],
   ['week test: the cross', WEEK, [button('Start the test')], named('Quit the test')],
   ['week test: the last answer in', WEEK, [button('Start the test'), answered], button('おわる')],
@@ -120,6 +134,12 @@ const open = async (query) => {
     await p.route('**/sound*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }));
     /* a round's own motion 20 times quicker, as its checks run it */
     if (query === ROUND) await p.addInitScript(() => { window.__ykGamesFast = 20; });
+    if (query === STUCK) {
+      await p.addInitScript(() => {
+        const sound = { has: () => true, unlock: () => true, worked: () => true, on: () => false, at: () => -1, over: () => -1, ms: () => 4000 };
+        window.ykSound = new Proxy(sound, { get: (s, k) => (k in s ? s[k] : () => undefined) });
+      });
+    }
     await p.addInitScript(() => {
       /* the listening without sound goes 100 ms a tick: its timer can be run on at once */
       const every = window.setInterval; const stop = window.clearInterval; const ticks = new Map();
@@ -141,6 +161,8 @@ const open = async (query) => {
 const place = async (page, sel) => { const b = await page.locator(sel).first().boundingBox({ timeout: 5000 }); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const go = async (page, step) => {
   if (step.until) ok(await page.evaluate((w) => window.__runOn(w), step.until), 'the listening never came to "' + step.until + '"');
+  else if (step.says) await page.waitForFunction((w) => document.getElementById('yk-stage').textContent.includes(w), step.says, { timeout: 10000 });
+  else if (step.written) await page.evaluate(() => { window.ykShell.state().wrote = window.ykN1.kanji.map((k) => k.c).join(''); });
   else if (step.aside) {
     await page.evaluate(() => {
       for (const now of ['hidden', 'visible']) { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => now }); document.dispatchEvent(new Event('visibilitychange')); }
@@ -216,16 +238,25 @@ const tapped = async (query, way, sel, at, gap, hold) => {
     const marked = () => page.locator('#yk-stage button[aria-pressed="true"]:not(:has-text("見直す"))').evaluateAll((all) => all.map((b) => b.innerText.replace(/\s+/g, ' ').trim()[0]).join());
     const flagged = () => page.locator(FLAG).getAttribute('aria-pressed');
     const question = async () => ((await page.locator('#yk-stage').innerText()).match(/(\d+) \/ 9/) || [])[1];
-    const two = async (a, b, gap) => { const p = await place(page, a); const q = await place(page, b); await page.touchscreen.tap(...p); await page.waitForTimeout(gap); await page.touchscreen.tap(...q); await page.waitForTimeout(450); };
-    await two(answer(2), answer(3), 180);
+    const taps = async (p, q, gap) => { await page.touchscreen.tap(...p); await page.waitForTimeout(gap); await page.touchscreen.tap(...q); await page.waitForTimeout(450); };
+    const two = async (a, b, gap) => taps(await place(page, a), await place(page, b), gap);
+    /* one beside the other: each tapped near the edge they share, close enough for the rule to look at the second tap */
+    const beside = async (a, b) => {
+      const [p, q] = await Promise.all([a, b].map((sel) => page.locator(sel).first().boundingBox()));
+      const into = (r, x, y) => [Math.max(r.x + 8, Math.min(r.x + r.width - 8, x)), Math.max(r.y + 8, Math.min(r.y + r.height - 8, y))];
+      const from = into(p, q.x + q.width / 2, q.y + q.height / 2); const to = into(q, ...from);
+      ok(Math.abs(from[0] - to[0]) <= 40 && Math.abs(from[1] - to[1]) <= 40, 'the two taps are near enough for this check, got ' + J([from, to]));
+      await taps(from, to, 180);
+    };
+    await beside(answer(2), answer(3));
     ok((await marked()) === '3', 'a change of mind to the answer beside counts at once, got ' + (await marked()));
-    await two(answer(3), answer(2), 180);
+    await beside(answer(3), answer(2));
     ok((await marked()) === '2', 'and back to the first, got ' + (await marked()));
     await two(answer(2), answer(2), 480);
     ok((await marked()) === '2', 'the same answer tapped again a moment later is rubbed out, and marked again, got ' + (await marked()));
     await go(page, answer(2));
     ok((await marked()) === '', 'one tap of its own rubs it out, got ' + (await marked()));
-    await two(answer(4), FLAG, 180);
+    await beside(answer(4), FLAG);
     ok((await marked()) === '4' && (await flagged()) === 'true', 'an answer and then the flag under it both count, got ' + J([await marked(), await flagged()]));
     await two(answer(1), NEXT, 180);
     ok((await question()) === '2', 'an answer and then Next both count, got question ' + (await question()));

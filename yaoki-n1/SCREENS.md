@@ -409,9 +409,12 @@ The classes `yaoki-app/src/app.css` gives the screens of both apps:
 - A second tap never lands on what replaced the first. For 350 ms after a tap the Shell stops a click inside the stage
   within 40 px of it (a tap elsewhere goes through): always when the tap changed the screen, loaded a backup or started
   over; on the same screen when the button now there came since, slid there, or says something else than it did (its
-  words, its `aria-label`, its `aria-pressed` or `aria-expanded`). A button that stays in its place and leads further
-  each time has to say where to, or a double tap goes two steps: the mock's Next and Previous name their question in a
-  hidden run. Round's options and Eyes' new buttons take no tap for 350 ms after they appear, for the same reason.
+  words, its `aria-label`, its `aria-pressed` or `aria-expanded`; for a button beside the one tapped only other words
+  count, so a choice can be changed at once). A button that stays in its place and leads further each time has to say
+  where to, or a double tap goes two steps: the mock's Next and Previous name their question in a hidden run, and the
+  kanji sheet's Next its kanji. The week path's arrows and the hub's set arrows do not: they are tapped quickly on
+  purpose, a step a tap. Round's options and Eyes' new buttons take no tap for 350 ms after they appear, for the same
+  reason.
 - Focus: a sheet that covers the screen (Round's quit sheet; the hub's start, settings and weak sheets) takes the focus
   as it opens, keeps Tab inside it, closes on Escape and gives the focus back to the control that opened it. A control
   replaced by the next state hands the focus to what took its place (Goal's はじめる after 片目を入れる, Star's next tile

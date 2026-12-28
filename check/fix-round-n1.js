@@ -317,13 +317,14 @@ const press = (page, key) => page.keyboard.press(key);
       await new Promise((r) => setTimeout(r, 120));
       const at = document.querySelectorAll('[data-k="choice"]')[k];
       at.click();
-      /* the second tap ends the hold: the next read is asked, and stays unanswered */
+      /* the second press (a click with no place, as a key gives: a finger's second tap is stopped by the Shell) ends the
+         hold: the next read is asked, and stays unanswered */
       const t1 = performance.now();
       while (window.ykGame.state().phase === 'busy' && performance.now() - t1 < 1000) await new Promise((r) => setTimeout(r, 5));
       await new Promise((r) => setTimeout(r, 60));
       return { from: s0.i, now: window.ykGame.state(), ended: Math.round(performance.now() - t1) };
     }, s.right[0]);
-    ok(r2.now.falls === 0 && r2.now.i === r2.from + 1 && r2.now.phase === 'ask', '貝あわせ: a double tap\'s second tap only ends the motion, never answers the next read (p-dk-2), got ' + J({ from: r2.from, i: r2.now.i, falls: r2.now.falls, phase: r2.now.phase }));
+    ok(r2.now.falls === 0 && r2.now.i === r2.from + 1 && r2.now.phase === 'ask', '貝あわせ: a quick second press only ends the motion, never answers the next read (p-dk-2), got ' + J({ from: r2.from, i: r2.now.i, falls: r2.now.falls, phase: r2.now.phase }));
     await page.close();
     note('double press: checked');
   }
