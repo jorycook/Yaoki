@@ -2,7 +2,7 @@
  * Every file of the app is stored on the phone when this installs, and served from there afterwards,
  * so the app opens without a connection. A new build has a new version, which replaces the stored copy;
  * the files whose content did not change are carried over from the old copy rather than fetched again. */
-const VERSION = '21943e4c36';
+const VERSION = '963512c5a7';
 /* the store is named after the folder this copy of the app lives in: a second copy under the same web
    address (another level, a trial version) keeps its own store and never touches this one */
 const HOME = new URL('./', self.location.href).pathname;
@@ -59,7 +59,7 @@ const SUMS = {
  "./": "11a1ae64b3",
  "./assets/app.css": "ff62cd63ef",
  "./assets/audio/clips.js": "c8b070321d",
- "./assets/build.js": "d25cdc5e90",
+ "./assets/build.js": "2cb0b85962",
  "./assets/fonts.css": "f7588d2fa7",
  "./assets/fonts/klee-one-400.woff2": "558308b705",
  "./assets/fonts/klee-one-600.woff2": "6b91db029a",
@@ -81,15 +81,15 @@ const SUMS = {
  "./assets/n1.js": "104d190eef",
  "./assets/preact.min.js": "25aa00978f",
  "./assets/screens.css": "6049d593b3",
- "./assets/screens.js": "1fd9ac4373",
+ "./assets/screens.js": "e24ba3e6c8",
  "./assets/sfx.js": "177e0c9b26",
  "./assets/sound-mock.js": "9e386a9a87",
  "./assets/sound.js": "dbb878e508",
  "./assets/strokes.js": "704e19c76e",
- "./assets/yk-app.js": "8251f86329",
+ "./assets/yk-app.js": "9fa795c38d",
  "./assets/yk-games.js": "dbf65e8867",
  "./assets/yk-motion.js": "2523ad885a",
- "./assets/yk-runtime.js": "0cc2b67867",
+ "./assets/yk-runtime.js": "dd93238e22",
  "./assets/yk-write.js": "eae7613909",
  "./assets/yk-yaoki.js": "7fcf590045",
  "./icons/apple-touch-icon.png": "d3984b134c",
@@ -98,7 +98,7 @@ const SUMS = {
  "./icons/icon-512-maskable.png": "6893ac297e",
  "./icons/icon-512.png": "b5f5ce9073",
  "./index.html": "11a1ae64b3",
- "./licenses.txt": "68554ddfc0",
+ "./licenses.txt": "1b5bc58d03",
  "./manifest.webmanifest": "8bf884f8c2"
 };
 /* the course's spoken clips, one file each (1,493 of them, about 52 MB), are not part of the install (it would make the
