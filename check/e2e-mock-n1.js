@@ -120,12 +120,13 @@ const { mockClips, listeningMs } = require('./level.js');
   ok((await has('no sound here')) === !SOUND, 'listening: the band should say so only when there is no sound');
   await pickOpt(3);
   await until('概要理解', 90000);
-  await page.waitForTimeout(300);
+  // the mock takes no answer for 700 ms after a question has come up by itself: a tap that soon was meant for the one before
+  await page.waitForTimeout(800);
   await at('11-l2');
   ok((await page.locator('button[aria-label^="Choice"]').count()) === 4, 'listening: 概要理解 should offer four spoken choices');
   await pickOpt(4);
   await until('即時応答', 90000);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(800);
   await at('12-l3');
   ok((await page.locator('button[aria-label^="Reply"]').count()) === 3, 'listening: 即時応答 should offer three replies');
   await pickOpt(3);
