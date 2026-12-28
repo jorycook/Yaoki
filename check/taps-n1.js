@@ -2,7 +2,10 @@
 // the other screens whose place something else takes. Each is tapped once on one page, and twice on two others: a moment
 // apart, and on a page that the first tap holds up, as it does a slow phone. The three must then show the same: the
 // second tap has not rubbed out the answer, skipped a question, closed what the first one opened or pressed what came
-// after it. Then what must still count: the button beside, tapped straight after, and the same button a moment later.
+// after it. Some are tapped at an edge, the second tap just past it, or with a miss between two taps. Two are tapped once
+// and twice just after the mock has moved on by itself, the clock run out or the next question come: that must show what
+// it shows untouched. Then what must still count: the button beside, tapped straight after, and the same button a moment
+// later.
 // The sound scripts come back empty, so the listening goes by its timing, which the check runs on.
 // usage: YK_LEVEL=N1 bash run-app.sh taps-n1.js     (prints TAPS PASS, about a minute and a half)
 //        ONLY=listening                             (the cases whose name has this in it)
@@ -50,6 +53,7 @@ const START = button('Start section 1');
 const SUBMIT = button('提出する');
 const ENDED = 'button:has-text("つぎへ"), #yk-stage button:has-text("結果へ")';
 const KANJI = '#yk-stage [role="listitem"] button >> nth=0';
+const TILE = '#yk-stage button[data-bank]';
 const toBreak = [START, SHEET, SUBMIT];
 const toListening = [...toBreak, button('Start section 2')];
 /* the listening run on until the page says this */
@@ -60,13 +64,23 @@ const says = (words) => ({ says: words });
 const aside = { aside: true };
 /* every kanji written before: the kanji sheet's Next is open from the start */
 const written = { written: true };
+/* the section's clock run out, and the break come up by itself */
+const timeUp = { timeUp: true };
 /* every question answered, the last one too, and its おわる not yet tapped */
 const answered = { answered: true };
 /* a round played to its result */
 const played = { played: true };
 const nextQuestion = [until('then tap Next'), ENDED];
 
-/* name, address, the taps that lead there, the button; at: where to tap, when it is not the button's middle */
+/* where on a button: near its left end, its upper or lower edge */
+const left = (b) => [b.x + 4, b.y + b.height / 2];
+const high = (b) => [b.x + b.width / 2, b.y + 4];
+const low = (b) => [b.x + b.width / 2, b.y + b.height - 4];
+/* name, address, the taps that lead there, the button, and how it is tapped when not twice at its middle. at: where, a
+   place or one of the three above; then: how far from the first tap the next ones land; slip: the button beside it that
+   the second tap slips onto, by less than the 18 px from which it counts there; short: or stops so far short of it, in
+   the gap, where the browser moves the tap onto that button, further than the finger went; wait: how soon after the
+   page got there by itself, and gap: the time from the first tap to the last then */
 const CASES = [
   ['mock briefing: Start', MOCK, [], START],
   ['mock briefing: the back arrow', MOCK, [], named('Back to the mock exam tab')],
@@ -77,22 +91,30 @@ const CASES = [
   ['mock paper: Next', MOCK, [START], NEXT],
   ['mock paper: Previous', MOCK, [START, NEXT, NEXT, NEXT], PREV],
   ['mock paper: the last Next, to the answer sheet', MOCK, [START, SHEET, named('Question 9,')], button('解答用紙へ')],
+  ['mock paper: an answer, slipping onto the next', MOCK, [START], answer(2), { slip: answer(3) }],
+  ['mock paper: an answer, slipping into the gap before the next', MOCK, [START], answer(2), { slip: answer(3), short: 3 }],
+  ['mock paper: the last answer, slipping onto the flag', MOCK, [START], answer(4), { slip: FLAG }],
+  ['mock paper: an answer, a miss beside it, the answer', MOCK, [START], answer(2), { at: left, then: [[-18, 2], [3, 3]] }],
+  ['mock paper: Next, a miss above it, Next', MOCK, [START], NEXT, { at: high, then: [[5, -25], [-4, 8]] }],
+  ['mock paper: Next, then Previous beside it, just woken', MOCK, [START], NEXT, { at: left, then: [[-22, 0]] }],
+  ['mock paper: the clock runs out under it', MOCK, [START, NEXT, timeUp], button('Start section 2'), { wait: 420, gap: 280 }],
   ['mock paper: the cross', MOCK, [START], CROSS],
   ['mock paper: the answer sheet', MOCK, [START], SHEET],
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['mock answer sheet: row ' + n, MOCK, [START, SHEET], named(`Question ${n},`)]),
   ['mock answer sheet: Back, over Previous', MOCK, [START, NEXT, NEXT, SHEET], button('もどる')],
-  ['mock answer sheet: closed over the cross', MOCK, [START, SHEET], SHADE, [28, 72]],
-  ['mock answer sheet: closed over its own button', MOCK, [START, SHEET], SHADE, [345, 72]],
-  ['mock answer sheet: closed over the question', MOCK, [START, SHEET], SHADE, [195, 170]],
+  ['mock answer sheet: closed over the cross', MOCK, [START, SHEET], SHADE, { at: [28, 72] }],
+  ['mock answer sheet: closed over its own button', MOCK, [START, SHEET], SHADE, { at: [345, 72] }],
+  ['mock answer sheet: closed over the question', MOCK, [START, SHEET], SHADE, { at: [195, 170] }],
   ['mock answer sheet: Submit', MOCK, [START, SHEET], SUBMIT],
   ['mock quit sheet: Continue', MOCK, [START, CROSS], KEEP],
-  ['mock quit sheet: closed over the cross', MOCK, [START, CROSS], CROSS, [28, 72]],
+  ['mock quit sheet: closed over the cross', MOCK, [START, CROSS], CROSS, { at: [28, 72] }],
   ['mock quit sheet: Quit', MOCK, [START, CROSS], link('中止する')],
   ['mock break: the test sound', MOCK, toBreak, named('Play the test sound')],
   ['mock break: the cross', MOCK, toBreak, CROSS],
   ['mock break: Start section 2', MOCK, toBreak, button('Start section 2')],
   ['mock listening: a printed answer', MOCK, toListening, answer(2)],
   ['mock listening: a printed answer, in the answer time', MOCK, [...toListening, until('Answer now')], answer(3)],
+  ['mock listening: a printed answer, as the question comes up', MOCK, [...toListening, until('2 / 3')], answer(2), { wait: 420, gap: 280 }],
   ['mock listening: the cross', MOCK, toListening, CROSS],
   ['mock listening: Continue on the quit sheet', MOCK, [...toListening, CROSS], KEEP],
   ['mock listening: Continue after a pause', MOCK, [...toListening, aside], KEEP],
@@ -101,6 +123,7 @@ const CASES = [
   ['mock listening, no sound comes: Continue without sound', STUCK, [...toListening, says('音声を再生できません')], button('音声なしで続ける')],
   ['mock listening, no clock: Next question', UNTIMED, [...toListening, until('then tap Next')], ENDED],
   ['mock listening, no clock: a spoken answer', UNTIMED, [...toListening, ...nextQuestion], answer(2)],
+  ['mock listening, no clock: a spoken answer, slipping onto the next', UNTIMED, [...toListening, ...nextQuestion], answer(1), { slip: answer(2) }],
   ['mock listening, no clock: See the result', UNTIMED, [...toListening, ...nextQuestion, ...nextQuestion, until('then tap Next')], ENDED],
   ['mock result: Answers and reasons', TAKEN, [], button('解答と解説')],
   ['mock result: Close', TAKEN, [], link('とじる')],
@@ -114,8 +137,10 @@ const CASES = [
   ['reading: Check', 'screen=Reading&' + AT, [answer(1)], button('こたえる')],
   ['review: Check', 'screen=Review&' + AT + MISSED, [answer(1)], button('こたえる')],
   ['grammar: the next pattern', 'screen=Teach&' + LESSON, [], button('Next: ')],
+  ['grammar: the next pattern, then the arrow back beside it', 'screen=Teach&' + LESSON, [button('Next: ')], button('Next: '), { at: left, then: [[-22, 0]] }],
   ['grammar: an example played', 'screen=Teach&' + LESSON, [], named('Play example 1')],
-  ['★ question: Check', 'screen=Star&' + LESSON, Array(4).fill('#yk-stage button[data-bank]'), button('こたえる')],
+  ['★ question: Check', 'screen=Star&' + LESSON, Array(4).fill(TILE), button('こたえる')],
+  ['★ question: the last tile, then Check under it, just woken', 'screen=Star&' + LESSON, Array(3).fill(TILE), TILE, { at: low, then: [[0, 30]] }],
   ['exam-style step: the last answer in', 'screen=Exam&' + LESSON, [answered], button('おわる')],
   ['kanji sheet: the next kanji', 'screen=Today&plan=demo&day=16&ykdate=2026-10-14', [written, link('Kanji and words'), KANJI, button('Next kanji')], button('Next kanji')],
   ['week test: Start', WEEK, [], button('Start the test')],
@@ -141,6 +166,9 @@ const open = async (query) => {
       });
     }
     await p.addInitScript(() => {
+      /* when each finger lifted */
+      window.__lifts = [];
+      window.addEventListener('pointerup', (e) => window.__lifts.push(e.timeStamp), true);
       /* the listening without sound goes 100 ms a tick: its timer can be run on at once */
       const every = window.setInterval; const stop = window.clearInterval; const ticks = new Map();
       window.setInterval = (f, ms, ...rest) => { const id = every(f, ms, ...rest); if (ms === 100) ticks.set(id, f); return id; };
@@ -158,11 +186,24 @@ const open = async (query) => {
   page.said = said;
   return page;
 };
-const place = async (page, sel) => { const b = await page.locator(sel).first().boundingBox({ timeout: 5000 }); return [b.x + b.width / 2, b.y + b.height / 2]; };
-const go = async (page, step) => {
+const box = (page, sel) => page.locator(sel).first().boundingBox({ timeout: 5000 });
+const middle = (b) => [b.x + b.width / 2, b.y + b.height / 2];
+/* two taps on buttons beside each other, each so far inside the edge they share (the second may be told another way in) */
+const across = async (page, a, b, inside, there = inside) => {
+  const [p, q] = [await box(page, a), await box(page, b)];
+  const into = (r, by, x, y) => [Math.max(r.x + by, Math.min(r.x + r.width - by, x)), Math.max(r.y + by, Math.min(r.y + r.height - by, y))];
+  const from = into(p, inside, ...middle(q));
+  return [from, into(q, there, ...from)];
+};
+const place = async (page, sel) => middle(await box(page, sel));
+const go = async (page, step, rest = 420) => {
   if (step.until) ok(await page.evaluate((w) => window.__runOn(w), step.until), 'the listening never came to "' + step.until + '"');
   else if (step.says) await page.waitForFunction((w) => document.getElementById('yk-stage').textContent.includes(w), step.says, { timeout: 10000 });
-  else if (step.written) await page.evaluate(() => { window.ykShell.state().wrote = window.ykN1.kanji.map((k) => k.c).join(''); });
+  else if (step.timeUp) {
+    /* an hour on, all at once: the section's next tick finds its time gone */
+    await page.evaluate(() => { const now = Date.now.bind(Date); Date.now = () => now() + 3600000; });
+    await page.waitForFunction(() => document.getElementById('yk-stage').textContent.includes('Start section 2'), null, { polling: 10, timeout: 5000 });
+  } else if (step.written) await page.evaluate(() => { window.ykShell.state().wrote = window.ykN1.kanji.map((k) => k.c).join(''); });
   else if (step.aside) {
     await page.evaluate(() => {
       for (const now of ['hidden', 'visible']) { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => now }); document.dispatchEvent(new Event('visibilitychange')); }
@@ -182,7 +223,7 @@ const go = async (page, step) => {
     await playOut(page, 'r'.repeat((await waitPhase(page, 'ask', 15000)).of));
     await waitPhase(page, 'result', 15000);
   } else await page.locator(step).first().click({ timeout: 5000 });
-  await page.waitForTimeout(420);
+  await page.waitForTimeout(rest);
 };
 /* what the page shows and keeps: its words, its buttons and how each stands, the place in the day, the notebook */
 const shows = (page) => page.evaluate(() => {
@@ -192,20 +233,33 @@ const shows = (page) => page.evaluate(() => {
   return JSON.stringify([
     s.screen, stage.innerText, all.map((b) => [b.getAttribute('aria-label'), b.innerText, b.getAttribute('aria-pressed'), b.getAttribute('aria-expanded'), b.getAttribute('aria-selected'), b.disabled]),
     s.menu, s.mistakes, s.mock, s.plan && s.plan.days && [s.plan.open, s.plan.d, s.plan.days.map((x) => [x.d, x.p])],
-  ]).replace(/\\n|\s+/g, ' ').replace(/\d+:\d\d/g, '0:00').replace(/"at":\d+/g, '"at":0');
+  ]).replace(/\\n|\s+/g, ' ').replace(/\d+:\d\d/g, '0:00').replace(/"at":\d+/g, '"at":0').replace(/"used":\[[\d,]*\]/g, '"used":[]');
 });
-/* where two of them part */
-const parting = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; const from = Math.max(0, i - 30); return '"' + a.slice(from, i + 60) + '" once, "' + b.slice(from, i + 60) + '" twice'; };
+/* where what it shows parts from what it should */
+const parting = (should, does) => { let i = 0; while (i < should.length && should[i] === does[i]) i++; const from = Math.max(0, i - 30); return 'shows "' + does.slice(from, i + 60) + '", should show "' + should.slice(from, i + 60) + '"'; };
 
-/* once, and twice: gap ms apart; hold: how long the first tap keeps the page busy */
-const tapped = async (query, way, sel, at, gap, hold) => {
+/* untouched (gap null), once (0), and twice or more: gap ms from the first tap to the last; hold: how long the first tap
+   keeps the page busy. On a computer too busy to send them in time (the rule looks at 350 ms) it is all done again, twice
+   at most */
+const tapped = async (query, way, sel, how, gap, hold, tries = 2) => {
+  let { at = middle, then = [[0, 0]], slip, short, wait } = how;
   const page = await open(query);
-  for (const step of way) await go(page, step);
-  const [x, y] = at || await place(page, sel);
+  for (const [i, step] of way.entries()) await go(page, step, wait && i === way.length - 1 ? wait : 420);
+  let [x, y] = Array.isArray(at) ? at : at(await box(page, sel));
+  if (slip) {
+    const [from, to] = await across(page, sel, slip, short ? 6 : 3, short ? -short : 3);
+    [x, y] = from;
+    then = [[to[0] - x, to[1] - y]];
+    ok(Math.hypot(...then[0]) < 18, 'a slip is less than 18 px, got ' + J([from, to]));
+  }
   if (hold) await page.evaluate((ms) => addEventListener('click', () => { const t = performance.now(); while (performance.now() - t < ms); }, { once: true }), hold);
-  const first = page.touchscreen.tap(x, y);
-  if (gap) { await sleep(gap); await page.touchscreen.tap(x, y); }
-  await first;
+  const before = await page.evaluate(() => window.__lifts.length);
+  const taps = gap === null ? [] : [page.touchscreen.tap(x, y)];
+  for (const [dx, dy] of gap ? then : []) { await sleep(gap / then.length); taps.push(page.touchscreen.tap(x + dx, y + dy)); }
+  await Promise.all(taps);
+  const took = await page.evaluate((n) => window.__lifts[window.__lifts.length - 1] - window.__lifts[n], before);
+  if (took > 340 && tries) { await page.context().close(); return tapped(query, way, sel, how, gap, hold, tries - 1); }
+  ok(!(took > 340), 'the taps came too slowly to be a double tap: ' + Math.round(took) + ' ms');
   /* until it stands still: a result counts its score up */
   await page.waitForTimeout(800);
   let now = await shows(page);
@@ -221,12 +275,12 @@ const tapped = async (query, way, sel, at, gap, hold) => {
   let bad = 0;
   const work = async () => {
     for (let c = list.shift(); c; c = list.shift()) {
-      const [name, query, way, sel, at] = c;
+      const [name, query, way, sel, how = {}] = c;
       try {
-        const [once, twice, slow] = await Promise.all([[0, 0], [150, 0], [110, 500]].map(([gap, hold]) => tapped(query, way, sel, at, gap, hold)));
-        if (once !== twice || once !== slow) bad += 1;
-        ok(once === twice, name + ', tapped twice: ' + parting(once, twice));
-        ok(once === slow, name + ', tapped twice on a slow phone: ' + parting(once, slow));
+        const ways = how.wait ? [[null, 0], [0, 0, 'once'], [how.gap, 0, 'twice']] : [[0, 0], [150, 0, 'twice'], [110, 500, 'twice on a slow phone']];
+        const [should, ...does] = await Promise.all(ways.map(([gap, hold]) => tapped(query, way, sel, how, gap, hold)));
+        if (does.some((x) => x !== should)) bad += 1;
+        does.forEach((x, i) => ok(x === should, name + ', tapped ' + ways[i + 1][2] + ': ' + parting(should, x)));
       } catch (e) { bad += 1; ok(false, name + ': ' + String((e && e.message) || e).split('\n').slice(0, 3).join(' ')); }
     }
   };
@@ -240,24 +294,31 @@ const tapped = async (query, way, sel, at, gap, hold) => {
     const question = async () => ((await page.locator('#yk-stage').innerText()).match(/(\d+) \/ 9/) || [])[1];
     const taps = async (p, q, gap) => { await page.touchscreen.tap(...p); await page.waitForTimeout(gap); await page.touchscreen.tap(...q); await page.waitForTimeout(450); };
     const two = async (a, b, gap) => taps(await place(page, a), await place(page, b), gap);
-    /* one beside the other: each tapped near the edge they share, close enough for the rule to look at the second tap */
+    /* one beside the other: each tapped near the edge they share, close enough for the rule to look at the second tap, and
+       too far apart for a slip */
     const beside = async (a, b) => {
-      const [p, q] = await Promise.all([a, b].map((sel) => page.locator(sel).first().boundingBox()));
-      const into = (r, x, y) => [Math.max(r.x + 8, Math.min(r.x + r.width - 8, x)), Math.max(r.y + 8, Math.min(r.y + r.height - 8, y))];
-      const from = into(p, q.x + q.width / 2, q.y + q.height / 2); const to = into(q, ...from);
-      ok(Math.abs(from[0] - to[0]) <= 40 && Math.abs(from[1] - to[1]) <= 40, 'the two taps are near enough for this check, got ' + J([from, to]));
+      const [from, to] = await across(page, a, b, 9);
+      ok(Math.abs(from[0] - to[0]) <= 40 && Math.abs(from[1] - to[1]) <= 40 && Math.hypot(from[0] - to[0], from[1] - to[1]) >= 20, 'the two taps are as far apart as this check needs, got ' + J([from, to]));
       await taps(from, to, 180);
     };
     await beside(answer(2), answer(3));
     ok((await marked()) === '3', 'a change of mind to the answer beside counts at once, got ' + (await marked()));
     await beside(answer(3), answer(2));
     ok((await marked()) === '2', 'and back to the first, got ' + (await marked()));
+    /* the first tap took the mark from the answer the second one falls on: a mark is not enough to stop it, words are */
+    await beside(answer(3), answer(2));
+    ok((await marked()) === '2', 'and once more, back to the answer that was marked, got ' + (await marked()));
     await two(answer(2), answer(2), 480);
     ok((await marked()) === '2', 'the same answer tapped again a moment later is rubbed out, and marked again, got ' + (await marked()));
     await go(page, answer(2));
     ok((await marked()) === '', 'one tap of its own rubs it out, got ' + (await marked()));
     await beside(answer(4), FLAG);
     ok((await marked()) === '4' && (await flagged()) === 'true', 'an answer and then the flag under it both count, got ' + J([await marked(), await flagged()]));
+    /* a tap that missed is no first tap: the button just beside it counts (nearer to it, the browser itself gives the
+       miss to the button) */
+    const b = await box(page, answer(2));
+    await taps([b.x - 14, b.y + b.height / 2], [b.x + 2, b.y + b.height / 2], 180);
+    ok((await marked()) === '2', 'a miss, and at once the answer just beside it, got ' + (await marked()));
     await two(answer(1), NEXT, 180);
     ok((await question()) === '2', 'an answer and then Next both count, got question ' + (await question()));
     await two(NEXT, NEXT, 480);
@@ -271,7 +332,7 @@ const tapped = async (query, way, sel, at, gap, hold) => {
     await page.context().close();
   };
   const count = list.length;
-  await Promise.all([counts(), work(), work(), work()]);
+  await Promise.all([counts(), work(), work(), work(), work()]);
 
   await browser.close();
   logs.forEach((l) => console.log('  console: ' + l));

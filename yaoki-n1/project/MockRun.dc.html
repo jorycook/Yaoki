@@ -416,6 +416,8 @@ a:hover{color:#1B2440}
 <script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["intro","paper","sheet","reading","break","listening","result","answers"],"default":"intro"},"go":{"editor":null},"app":{"editor":null},"save":{"editor":null},"miss":{"editor":null},"$preview":{"width":390,"height":844}}'>
 /* every section clock and the break run at this rate: a test sets it small to reach the time-up path */
 const CLOCK = 1;
+/* how long what came up by itself takes no tap, in milliseconds: a finger may have been on its way to what stood there */
+const WAKE_MS = 700;
 const N = window.ykN1;
 const mark = (t) => ({ t, bg: '#FFE9B0', pad: '0 3px', hi: true });
 const plainSeg = (t) => ({ t, bg: 'transparent', pad: '0', hi: false });
@@ -757,7 +759,7 @@ if (ph >= parts.length) { ph = 0; li += 1; }
 if (li >= this.mk.listen.items.length) this.finishRun();
 else {
 /* a new question puts new answer buttons under the finger: a tap already on its way is ignored */
-if (li !== s.li) this.changedAt = now;
+if (li !== s.li) this.cameUp = now;
 const patch = { li, ph, pt, sound };
 /* a new question, and its answer time, are said (a11y-4) */
 const said = moved ? this.sayPart(li, ph, sound) : '';
@@ -847,7 +849,8 @@ const used = s.used.slice();
 /* with no clock, the time it took */
 used[s.sec] = this.mk.untimed ? s.t : this.mk.secs[s.sec].total - (timeUp ? 0 : s.t);
 this.breakEnds = Date.now() + this.mk.brk * 1000;
-this.changedAt = Date.now();
+if (timeUp) this.cameUp = Date.now();
+else this.changedAt = Date.now();
 this.setState({ view: 'break', next: s.sec + 1, bt: this.mk.brk, checkP: 0, checking: false, used, sheet: false, quit: false, timeUp: !!timeUp, say: (timeUp ? 'Time is up: your answers were handed in.' : 'Section ' + (s.sec + 1) + ' handed in.') + ' Break: ' + dur(this.mk.brk) + '.' });
 }
 startNext() {
@@ -1047,9 +1050,15 @@ optFont: usage ? "'Klee One', 'Hiragino Mincho ProN', serif" : 'inherit',
 optSize: usage ? '15px' : sentence ? '16px' : '14px',
 optGap: sentence ? '10px' : '7px',
 };
-/* a second tap that follows the first within a moment lands on whatever the first one put under the finger
-   (Answer sheet, Submit and Start section 2 share one spot): it is ignored */
-const settled = () => { const since = Date.now() - (this.changedAt || 0); return since > 350 || since < 0; };
+/* a tap within a moment of a change lands on what the change put under the finger (Answer sheet, Submit and Start
+   section 2 share one spot), and one that was on its way as the clock ran out, or the next listening question came, on
+   what came up by itself: it is ignored, and so is one that follows it at once, the second tap of a double tap */
+const settled = () => {
+const now = Date.now();
+const soon = (t, ms) => now >= (t || 0) && now - (t || 0) <= ms;
+if (soon(this.changedAt, 350) || soon(this.cameUp, WAKE_MS)) { this.refusedAt = now; return false; }
+return !soon(this.refusedAt, 350);
+};
 /* the tap lets sound start again. A spoken part picks up two seconds before the cut so the sentence is whole; the answer time goes on from where it stood */
 const resume = (silent) => () => {
 if (!settled()) return;
