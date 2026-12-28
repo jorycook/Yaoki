@@ -186,7 +186,7 @@ window.ykApp.onScreen(this.state.screen);
    and the second would open whatever took the place of the button the first one pressed. So for SHIELD_MS after a tap
    that changes the screen, loads a backup or starts over, a click inside the stage at that tap's place (within NEAR px)
    is stopped before any screen sees it. A tap elsewhere goes through: a quick tap on another control is never lost.
-   In the main app the same goes on one screen, where こたえる gives way to つぎへ or a sheet closes over the week path:
+   The same goes on one screen, where こたえる gives way to つぎへ or a sheet closes over the week path:
    the second tap counts only on a button that was already showing there, saying the same, at the first (fresh). A click
    with no place (a key, a script) is no double tap, and goes through.
    A tap's time is when the finger lifted, not when its turn comes here: on a slow phone the second tap waits while the
@@ -430,9 +430,6 @@ const TIMES = [{ v: 1, ja: 'ふつう', en: 'Normal', aria: 'Normal time' }, { v
 const WHY = { 'not-backup': 'That file is not a backup of Yaoki N1.', 'other-app': 'That backup is from Yaoki (N5 to N2), not from Yaoki N1.', unread: 'That file could not be read.', damaged: 'That backup is damaged: its plan cannot be read, so nothing was loaded.' };
 /* the day it is, as the course counts it */
 const today = () => window.ykN1.today();
-/* K4: the N1 app's screens and games see to a second tap on the same screen themselves */
-const around = () => null;
-const fresh = () => false;
 /* #else */
 const SCREENS = ['Goal', 'Main', 'Today', 'Teach', 'Compare', 'Drill', 'Exam', 'Scene', 'Reading', 'WeekTest', 'Notebook', 'Review', 'Mock', 'MockRun', 'Readiness', 'Listening', 'Kana', 'KanaWrite', 'KanaWords', 'Extras', 'MockFull', 'GameMatch', 'GameCatch', 'GameBuild', 'GameParts'];
 /* the screens with the tab bar */
@@ -440,13 +437,14 @@ const TABS = ['Main', 'Notebook', 'Mock', 'Readiness', 'Extras'];
 const WHY = { 'not-backup': 'That file is not a backup of Yaoki.', 'other-app': 'That backup is from Yaoki N1, not from this app (N5 to N2).', unread: 'That file could not be read.' };
 /* the day it is, as the course counts it */
 const today = () => window.ykCourse.today(window.ykCourse.now());
-/* K4: the button or link a point of the screen belongs to; what it says (its words, its name, and whether it is pressed);
-   the one a tap was on and those that show around it (none that a sheet covers), as they were; and whether a second tap
-   there is on another one than it seems: one that has come since, or slid under the finger (a tile moves by a row, a card
-   that falls does not); the same one, once it says something else; or one beside it that now has other words (a mark
-   added to them is not that: the choice of a moment ago, or a word just read, can be gone back to at once) */
+/* #end */
+/* K4: the button or link a point of the screen belongs to; what it says (its words, its name, and whether it is pressed
+   or open); the one a tap was on and those that show around it (none that a sheet covers), as they were; and whether a
+   second tap there is on another one than it seems: one that has come since, or slid under the finger (a tile moves by a
+   row, a card that falls does not); the same one, once it says something else; or one beside it that now has other words
+   (a mark added to them is not that: the choice of a moment ago, or a word just read, can be gone back to at once) */
 const control = (e) => (e && e.closest ? e.closest('button,a,[role="button"]') : null);
-const says = (on) => [on.innerText, on.getAttribute('aria-label'), on.getAttribute('aria-pressed')].join('|');
+const says = (on) => [on.innerText, on.getAttribute('aria-label'), on.getAttribute('aria-pressed'), on.getAttribute('aria-expanded')].join('|');
 const around = (x, y, target) => {
 const near = new Map();
 [-1, -0.5, 0, 0.5, 1].forEach((a) => [-1, -0.5, 0, 0.5, 1].forEach((b) => {
@@ -465,16 +463,14 @@ if (Math.abs(at.left - was.at.left) > SLID || Math.abs(at.top - was.at.top) > SL
 if (on === seen.on) return was.says !== says(on);
 return !on.innerText.includes(was.words) && !was.words.includes(on.innerText);
 };
-/* #end */
 /* how long the erasing and replacing buttons stay asleep, in milliseconds */
 const ARM_MS = 1200;
 /* K4: how long a tap that changed the stage guards its place (ms), and how near a second tap must land to be stopped (px) */
 const SHIELD_MS = 350;
 const NEAR = 40;
-/* #if !N1 */
-/* K4: a button that moved further than this between two taps (px) is another one under the finger; a falling card moves 24 */
+/* K4: a button that moved further than this between two taps (px) is another one under the finger; a falling card of the
+   main app's moves 24 */
 const SLID = 24;
-/* #end */
 </script>
 </body>
 </html>

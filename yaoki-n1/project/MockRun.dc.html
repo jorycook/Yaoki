@@ -164,8 +164,8 @@ a:hover{color:#1B2440}
 </div>
 
 <div style="display: grid; grid-template-columns: 1.1fr 1.6fr; gap: 10px">
-<button disabled="{{ first }}" onClick="{{ prev }}" style="height: 54px; padding: 0; border-radius: 16px; font-weight: 800; font-size: 15px; white-space: nowrap; background: #FFFFFF; border: {{ prevBorder }}; color: {{ prevInk }}; box-shadow: {{ prevShadow }}; cursor: {{ prevCursor }}"><span lang="ja">まえへ</span>　Previous</button>
-<button onClick="{{ next }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; white-space: nowrap; font-size: {{ nextSize }}"><span lang="ja">{{ nextJa }}</span>　{{ nextEn }}</button>
+<button disabled="{{ first }}" onClick="{{ prev }}" style="height: 54px; padding: 0; border-radius: 16px; font-weight: 800; font-size: 15px; white-space: nowrap; background: #FFFFFF; border: {{ prevBorder }}; color: {{ prevInk }}; box-shadow: {{ prevShadow }}; cursor: {{ prevCursor }}"><span lang="ja">まえへ</span>　Previous<span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">{{ prevTo }}</span></button>
+<button onClick="{{ next }}" style="height: 54px; border-radius: 16px; background: #2F4FD0; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; color: #FFFFFF; font-weight: 800; white-space: nowrap; font-size: {{ nextSize }}"><span lang="ja">{{ nextJa }}</span>　{{ nextEn }}<span class="yk-sr" style="position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; text-overflow: ellipsis">{{ nextTo }}</span></button>
 </div>
 </div>
 </sc-if>
@@ -1148,6 +1148,9 @@ else f[item.n] = true;
 this.setState({ flags: f });
 },
 first: s.i === 0,
+/* each says which question it leads to, so the second tap of a double tap finds another button (Shell.dc.html, K4) */
+prevTo: s.i === 0 ? '' : ': question ' + s.i,
+nextTo: last ? '' : ': question ' + (s.i + 2),
 prevBorder: s.i === 0 ? '2px solid #DDE1EC' : '2px solid #1B2440',
 prevInk: s.i === 0 ? '#C9D0E3' : '#1B2440',
 prevShadow: s.i === 0 ? 'none' : '0 4px 0 #1B2440',
