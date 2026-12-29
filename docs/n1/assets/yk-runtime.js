@@ -284,6 +284,8 @@
   /* state changes land on the logic object at once, as the screens expect; the redraw follows */
   Host.prototype.__setLogicState = function (patch, done) {
     var now = this.logic.state;
+    /* the state the screen was last drawn with, for componentDidUpdate */
+    if (!this.__was) this.__was = now;
     var add = typeof patch === 'function' ? patch(now) : patch;
     var next = {};
     var k;
@@ -298,8 +300,10 @@
   };
   Host.prototype.componentDidUpdate = function (prev) {
     var logic = this.logic;
+    var was = this.__was || logic.state;
+    this.__was = null;
     logic.props = userProps(this.props);
-    safely(this.props.__name + '.componentDidUpdate', function () { logic.componentDidUpdate(prev); });
+    safely(this.props.__name + '.componentDidUpdate', function () { logic.componentDidUpdate(prev, was); });
   };
   Host.prototype.componentWillUnmount = function () {
     var logic = this.logic;

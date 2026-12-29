@@ -1,8 +1,9 @@
-// A finger's pace for the main app's checks. The app takes two quick taps at one place for a double tap, and lets the
-// second go when another button has come there since the first, a row scrolled there too (Shell.dc.html, K4). A check
-// taps faster than anyone means to: with this loaded (run-app.sh and run.sh do it), a locator's click() at the place of
-// the click before it waits until that moment has passed. page.mouse and page.touchscreen keep their own pace: the checks
-// of double taps use them.
+// A finger's pace for the checks. Both apps take two quick taps at one place for a double tap, and let the second go when
+// another button has come there since the first, a row scrolled there too (Shell.dc.html, K4). A check taps faster than
+// anyone means to: with this loaded (run-app.sh does it, and run.sh for the main app), a locator's click() at the place
+// of the click before it waits until that moment has passed. page.mouse and page.touchscreen keep their own pace: the
+// checks of double taps use them. The app goes by the page's clock: a check that holds that clock still has to run it on
+// between two such taps itself.
 const { chromium } = require('playwright');
 const MS = 380;
 const NEAR = 45;

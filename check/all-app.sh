@@ -56,6 +56,8 @@ run "fixes: grammar"              timeout 600 bash run-app.sh fix-grammar-n1.js
 run "fixes: kanji and words"      timeout 600 bash run-app.sh fix-scene-n1.js
 run "fixes: reading, listening"   timeout 600 bash run-app.sh fix-skills-n1.js
 run "fixes: progress, mocks"      timeout 600 bash run-app.sh fix-progress-n1.js
+# every button of a mini mock, and those of the other screens whose place something else takes, tapped twice
+run "double taps"                 timeout 300 bash run-app.sh taps-n1.js
 # the play-test fixes (C3), each package's own proof: Round and the five games (about a minute and a half); the games'
 # engine, the hub, the second eye and the games' content (about a minute); the app's own screens, the plan engine and
 # the shell (about two and a half minutes, 136 checks)

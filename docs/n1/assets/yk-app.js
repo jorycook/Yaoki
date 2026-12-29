@@ -474,12 +474,12 @@
   document.addEventListener('keydown', function () { touched = true; }, true);
   /* an iPhone shows a button's pressed look (:active, app.css data-press) only where something listens for touchstart */
   document.addEventListener('touchstart', function () {}, { passive: true });
-  /* Switch to a newer stored copy at a quiet moment only: on the week path or the goal screen, never in a
-     lesson or a mock. Just after opening it may happen before anything was tapped; later it waits for the
-     next return to the week path, and not at all if progress could not be saved across the restart. */
+  /* Switch to a newer stored copy at a quiet moment only: just after opening, on the week path or the goal screen,
+     before anything was tapped; later at the next return to the week path (never on arriving at the goal screen, where
+     it would swallow the tap that opened it), and not at all if progress could not be saved across the restart. */
   function restartIfUpdated(justOpened) {
     if (!updateReady || restarting) return;
-    if (screenNow !== 'Main' && screenNow !== 'Goal' && screenNow !== '') return;
+    if (screenNow !== 'Main' && screenNow !== '' && !(justOpened && screenNow === 'Goal')) return;
     if (justOpened ? touched : !canSave) return;
     restarting = true;
     location.reload();

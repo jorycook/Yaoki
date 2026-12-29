@@ -256,7 +256,7 @@ Saved to your mistake notebook. Back tomorrow.
 </div>
 <div style="display: flex; gap: 8px; flex-shrink: 0">
 <sc-if value="{{ ks.hasPrev }}" hint-placeholder-val="{{ true }}"><button onClick="{{ ks.prev }}" data-press="true" style="width: 54px; height: 54px; border-radius: 16px; background: #FFFFFF; border: 2px solid #1B2440; box-shadow: 0 4px 0 #1B2440; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><span class="yk-sr">Back to <span lang="ja">{{ ks.prevC }}</span></span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1B2440" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></sc-if>
-<button onClick="{{ ks.next }}" aria-disabled="{{ ks.locked }}" data-press="{{ ks.btn.press }}" style="flex: 1 1 0; min-width: 0; height: 54px; padding: 0 10px; border-radius: 16px; font-weight: 800; font-size: 17px; white-space: nowrap; display: flex; align-items: center; justify-content: center; border: {{ ks.btn.border }}; background: {{ ks.btn.bg }}; color: {{ ks.btn.color }}; box-shadow: {{ ks.btn.shadow }}; cursor: {{ ks.btn.cursor }}"><span lang="ja">{{ ks.nextJa }}</span>　{{ ks.nextEn }}</button>
+<button onClick="{{ ks.next }}" aria-disabled="{{ ks.locked }}" data-press="{{ ks.btn.press }}" style="flex: 1 1 0; min-width: 0; height: 54px; padding: 0 10px; border-radius: 16px; font-weight: 800; font-size: 17px; white-space: nowrap; display: flex; align-items: center; justify-content: center; border: {{ ks.btn.border }}; background: {{ ks.btn.bg }}; color: {{ ks.btn.color }}; box-shadow: {{ ks.btn.shadow }}; cursor: {{ ks.btn.cursor }}"><span lang="ja">{{ ks.nextJa }}</span>　{{ ks.nextEn }}<sc-if value="{{ ks.nextC }}" hint-placeholder-val="{{ false }}"><span class="yk-sr">: <span lang="ja">{{ ks.nextC }}</span></span></sc-if></button>
 </div>
 </div>
 </div>
@@ -718,6 +718,8 @@ btn: locked
 : { border: '2px solid #1B2440', bg: '#2F4FD0', color: '#FFFFFF', shadow: '0 4px 0 #1B2440', cursor: 'pointer', press: true },
 nextJa: locked ? '書いてから' : last ? 'とじる' : 'つぎの漢字',
 nextEn: locked ? 'Write it 3 times' : last ? 'Close' : 'Next kanji',
+/* it says which kanji it leads to, so the second tap of a double tap finds another button (Shell.dc.html, K4) */
+nextC: locked || last ? '' : kanji[o + 1].c,
 next: () => { if (locked) return; if (last) { this.hush(); this.setState({ open: -1 }); } else open(o + 1); },
 };
 }
